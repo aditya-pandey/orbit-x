@@ -1,0 +1,474 @@
+{
+  "title": "Online shop",
+  "description": "Products, basket, checkout and orders, with audiences for browsers, basket abandoners and repeat buyers, offers for the home page and basket, and draft journeys for abandoned baskets, new subscribers and after an order.",
+  "schemas": [
+    {
+      "type": "product.viewed",
+      "sourceKind": "web",
+      "labelSingular": "product view",
+      "labelPlural": "product views",
+      "payloadSchema": {
+        "type": "object",
+        "required": [
+          "productId",
+          "name",
+          "price"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,60}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      }
+    },
+    {
+      "type": "cart.item_added",
+      "sourceKind": "web",
+      "labelSingular": "add to basket",
+      "labelPlural": "adds to basket",
+      "payloadSchema": {
+        "type": "object",
+        "required": [
+          "productId",
+          "price",
+          "quantity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,60}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    {
+      "type": "cart.item_removed",
+      "sourceKind": "web",
+      "labelSingular": "removal from basket",
+      "labelPlural": "removals from basket",
+      "payloadSchema": {
+        "type": "object",
+        "required": [
+          "productId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,60}$"
+          }
+        }
+      }
+    },
+    {
+      "type": "checkout.started",
+      "sourceKind": "web",
+      "labelSingular": "checkout start",
+      "labelPlural": "checkout starts",
+      "payloadSchema": {
+        "type": "object",
+        "required": [
+          "value",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        }
+      }
+    },
+    {
+      "type": "order.completed",
+      "sourceKind": "any",
+      "labelSingular": "order",
+      "labelPlural": "orders",
+      "payloadSchema": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "value",
+          "currency"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{3,60}$"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        }
+      }
+    },
+    {
+      "type": "search.performed",
+      "sourceKind": "web",
+      "labelSingular": "search",
+      "labelPlural": "searches",
+      "payloadSchema": {
+        "type": "object",
+        "required": [
+          "query",
+          "results"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "results": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      }
+    },
+    {
+      "type": "newsletter.subscribed",
+      "sourceKind": "any",
+      "labelSingular": "newsletter sign-up",
+      "labelPlural": "newsletter sign-ups",
+      "payloadSchema": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "topic": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          }
+        }
+      }
+    },
+    {
+      "type": "profile.updated",
+      "sourceKind": "any",
+      "labelSingular": "profile update",
+      "labelPlural": "profile updates",
+      "payloadSchema": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": true,
+        "properties": {
+          "newsletter": {
+            "type": "string",
+            "enum": [
+              "subscribed",
+              "unsubscribed"
+            ]
+          },
+          "loyaltyTier": {
+            "type": "string",
+            "enum": [
+              "Bronze",
+              "Silver",
+              "Gold"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "segments": [
+    {
+      "name": "Browsing, not buying",
+      "description": "Looked at two or more products in the last 30 days but hasn't ordered.",
+      "rule": {
+        "all": [
+          {
+            "kind": "event_count",
+            "eventType": "product.viewed",
+            "operator": ">=",
+            "count": 2,
+            "withinDays": 30
+          },
+          {
+            "kind": "event_count",
+            "eventType": "order.completed",
+            "operator": "=",
+            "count": 0,
+            "withinDays": 30
+          }
+        ]
+      }
+    },
+    {
+      "name": "Basket abandoners",
+      "description": "Added something to the basket in the last 7 days but didn't order.",
+      "rule": {
+        "all": [
+          {
+            "kind": "event_count",
+            "eventType": "cart.item_added",
+            "operator": ">=",
+            "count": 1,
+            "withinDays": 7
+          },
+          {
+            "kind": "event_count",
+            "eventType": "order.completed",
+            "operator": "=",
+            "count": 0,
+            "withinDays": 7
+          }
+        ]
+      }
+    },
+    {
+      "name": "Recent buyers",
+      "description": "Ordered in the last 30 days.",
+      "rule": {
+        "all": [
+          {
+            "kind": "event_count",
+            "eventType": "order.completed",
+            "operator": ">=",
+            "count": 1,
+            "withinDays": 30
+          }
+        ]
+      }
+    },
+    {
+      "name": "Repeat buyers",
+      "description": "Ordered two or more times in the last 90 days.",
+      "rule": {
+        "all": [
+          {
+            "kind": "event_count",
+            "eventType": "order.completed",
+            "operator": ">=",
+            "count": 2,
+            "withinDays": 90
+          }
+        ]
+      }
+    },
+    {
+      "name": "Newsletter subscribers",
+      "description": "Signed up to the newsletter.",
+      "rule": {
+        "all": [
+          {
+            "kind": "attribute_equals",
+            "key": "newsletter",
+            "value": "subscribed"
+          }
+        ]
+      }
+    }
+  ],
+  "placements": [
+    {
+      "key": "home-banner",
+      "name": "Home page banner",
+      "description": "The strip under the header on the home page."
+    },
+    {
+      "key": "basket",
+      "name": "Basket card",
+      "description": "Under the basket, before checkout."
+    },
+    {
+      "key": "product-page",
+      "name": "Product page card",
+      "description": "Beside the add-to-basket button."
+    }
+  ],
+  "offers": [
+    {
+      "name": "Basket reminder",
+      "placement": "home-banner",
+      "segmentName": "Basket abandoners",
+      "priority": 40,
+      "maxImpressions7d": 6,
+      "headline": "Your basket is waiting",
+      "body": "We've kept your items for you. Checkout takes a minute.",
+      "ctaLabel": "Go to basket",
+      "ctaTarget": "/basket"
+    },
+    {
+      "name": "First order 10% off",
+      "placement": "home-banner",
+      "segmentName": "Browsing, not buying",
+      "priority": 20,
+      "maxImpressions7d": 5,
+      "headline": "10% off your first order",
+      "body": "Use code WELCOME10 at checkout.",
+      "ctaLabel": "Start shopping",
+      "ctaTarget": "/shop"
+    },
+    {
+      "name": "Welcome",
+      "placement": "home-banner",
+      "segmentName": null,
+      "priority": 0,
+      "headline": "New this week",
+      "body": "Fresh arrivals and restocks, picked for you.",
+      "ctaLabel": "See what's new",
+      "ctaTarget": "/new"
+    },
+    {
+      "name": "Free delivery",
+      "placement": "basket",
+      "segmentName": null,
+      "priority": 0,
+      "headline": "Free delivery over \u00a340",
+      "body": "Add a little more to skip the delivery charge.",
+      "ctaLabel": "Keep shopping",
+      "ctaTarget": "/shop"
+    },
+    {
+      "name": "Thanks for coming back",
+      "placement": "product-page",
+      "segmentName": "Repeat buyers",
+      "priority": 10,
+      "headline": "Thanks for shopping with us again",
+      "body": "Repeat customers get early access to sales.",
+      "ctaLabel": "See early access",
+      "ctaTarget": "/early-access"
+    }
+  ],
+  "journeys": [
+    {
+      "name": "Abandoned basket",
+      "triggerType": "event",
+      "triggerEventType": "cart.item_added",
+      "goalEventType": "order.completed",
+      "description": "Remind people who leave items in the basket: an offer on the home page, then emails. Ordering ends it.",
+      "steps": [
+        {
+          "kind": "wait",
+          "amount": 1,
+          "unit": "hours"
+        },
+        {
+          "kind": "show_offer",
+          "offerName": "Basket reminder",
+          "days": 3
+        },
+        {
+          "kind": "message",
+          "channel": "email",
+          "subject": "You left something in your basket"
+        },
+        {
+          "kind": "wait",
+          "amount": 1,
+          "unit": "days"
+        },
+        {
+          "kind": "message",
+          "channel": "email",
+          "subject": "Still thinking it over?"
+        }
+      ]
+    },
+    {
+      "name": "Welcome new subscribers",
+      "triggerType": "event",
+      "triggerEventType": "newsletter.subscribed",
+      "goalEventType": "order.completed",
+      "description": "Welcome people who join the newsletter; if they haven't ordered after three days, offer 10% off.",
+      "steps": [
+        {
+          "kind": "message",
+          "channel": "email",
+          "subject": "Welcome! Here's what's new"
+        },
+        {
+          "kind": "wait",
+          "amount": 3,
+          "unit": "days"
+        },
+        {
+          "kind": "message",
+          "channel": "email",
+          "subject": "10% off your first order"
+        }
+      ]
+    },
+    {
+      "name": "After an order",
+      "triggerType": "event",
+      "triggerEventType": "order.completed",
+      "description": "Thank people for ordering, then ask for a review a week later.",
+      "steps": [
+        {
+          "kind": "message",
+          "channel": "email",
+          "subject": "Thanks for your order"
+        },
+        {
+          "kind": "wait",
+          "amount": 7,
+          "unit": "days"
+        },
+        {
+          "kind": "message",
+          "channel": "email",
+          "subject": "How are you getting on with your order?"
+        }
+      ]
+    }
+  ]
+}

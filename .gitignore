@@ -1,0 +1,11 @@
+node_modules
+.env
+.env.*
+!.env.example
+.DS_Store
+# Generated test renders and preview sheets (rebuild with the logo skill)
+brand/**/renders*/
+brand/**/preview*.html
+
+# Database backups (pg_dump) stay local
+backups/

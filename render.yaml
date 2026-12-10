@@ -1,0 +1,41 @@
+# Render blueprint for orbit experience: one web service. The database lives on Postgres;
+# (see docs/deploy.md); paste its DIRECT connection string as DATABASE_URL.
+# In Render: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: orbit-experience
+    runtime: node
+    # One instance only: rate limits, the journey engine and profile refresh
+    # timers live in this process's memory.
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci
+    # Applies pending migrations to the control schema and every sandbox,
+    # then starts the server. A failed migration stops the deploy.
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ADMIN_USER
+        value: admin
+      # Make it locally with: npm run hash-password
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      # Signs session cookies; Render makes a long random one.
+      - key: SESSION_SECRET
+        generateValue: true
+      # Neon's DIRECT string (no "-pooler" in the host), ending ?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: RATE_LIMIT_COLLECT
+        value: "300"
+      - key: RATE_LIMIT_DECIDE
+        value: "120"

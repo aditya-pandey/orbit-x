@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin · orbit experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="/app/orbit.css" />
+  </head>
+  <body data-product="admin">
+    <main class="page">
+      <div class="page-header">
+        <div class="page-header-main">
+          <h1 id="view-title">Admin</h1>
+          <p id="view-text">Workspaces, the people who use them and what they may do, and a record of every change.</p>
+        </div>
+      </div>
+      <p id="page-message" class="form-message" aria-live="polite"></p>
+
+      <!-- ===== Workspaces ===== -->
+      <div class="view" data-view="workspaces">
+        <section class="card builder-drawer" id="create-card" hidden aria-labelledby="create-h">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2 id="create-h">New workspace</h2>
+              <p>Creates a prod and a dev sandbox, each with its own data, and a web and a server key for each. Keys are shown once.</p>
+            </div>
+          </div>
+          <form class="card-body builder" id="create-form" novalidate>
+            <div class="builder-fields">
+              <label>Name <input id="c-name" type="text" maxlength="80" placeholder="e.g. Northside Bikes" /></label>
+              <label>Short name (used in addresses) <input id="c-slug" type="text" maxlength="31" placeholder="northside-bikes" class="mono" /></label>
+              <label>Time zone <input id="c-tz" type="text" value="Europe/London" /></label>
+              <label>Currency <input id="c-currency" type="text" maxlength="3" value="GBP" class="mono" /></label>
+              <label>Main conversion (event) <input id="c-conv" type="text" value="order.completed" class="mono" /></label>
+              <label>Its name in reports <input id="c-conv-label" type="text" maxlength="40" value="Orders" /></label>
+              <label>Days to keep events <input id="c-retention" type="number" min="1" value="395" /></label>
+              <label>Websites allowed (comma between) <input id="c-origins" type="text" placeholder="https://northside.example, http://localhost:5173" /></label>
+            </div>
+            <label class="chk-inline"><input id="c-test" type="checkbox" /> Accept test traffic (for a testing workspace only)</label>
+            <div class="builder-actions">
+              <button type="submit" class="primary">Create workspace</button>
+              <span id="create-message" class="form-message" aria-live="polite"></span>
+            </div>
+            <div id="create-keys" class="keys" hidden></div>
+          </form>
+        </section>
+        <div id="workspaces"></div>
+      </div>
+
+      <!-- ===== Users ===== -->
+      <div class="view" data-view="users" hidden>
+        <section class="card" aria-labelledby="add-user-h">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2 id="add-user-h">Add a person</h2>
+              <p>They get a temporary password, shown once, and choose their own when they first sign in. Then give them a role in a workspace.</p>
+            </div>
+          </div>
+          <form class="card-body builder" id="user-form" novalidate>
+            <div class="builder-fields">
+              <label>Login (email or short name) <input id="u-login" type="text" maxlength="120" placeholder="sam@northside.example" autocomplete="off" /></label>
+              <label>Name <input id="u-name" type="text" maxlength="80" placeholder="Sam Patel" autocomplete="off" /></label>
+            </div>
+            <label class="chk-inline"><input id="u-admin" type="checkbox" /> Platform admin (can do everything, in every workspace)</label>
+            <div class="builder-actions">
+              <button type="submit" class="primary">Add person</button>
+              <span id="user-message" class="form-message" aria-live="polite"></span>
+            </div>
+            <div id="user-secret" class="keys" hidden></div>
+          </form>
+        </section>
+        <section class="card" aria-labelledby="users-h">
+          <div class="card-head"><div class="card-head-title"><h2 id="users-h">People</h2><p>Roles are per workspace: viewer looks, editor builds, owner also runs the workspace.</p></div></div>
+          <div class="table-wrap"><table id="users-table"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== Audit log ===== -->
+      <div class="view" data-view="audit" hidden>
+        <section class="card" aria-labelledby="audit-h">
+          <div class="card-head">
+            <div class="card-head-title"><h2 id="audit-h">Every change</h2><p>Who changed what, where, and whether it worked. Reads and website events aren't listed.</p></div>
+            <label for="audit-ws" class="visually-hidden">Workspace</label>
+            <select id="audit-ws"><option value="">All workspaces</option></select>
+          </div>
+          <div class="table-wrap"><table id="audit-table"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== My account ===== -->
+      <div class="view" data-view="account" hidden>
+        <section class="card" aria-labelledby="account-h">
+          <div class="card-head"><div class="card-head-title"><h2 id="account-h">Your password</h2><p id="account-sub">At least 10 characters. A few unrelated words make a strong one.</p></div></div>
+          <form class="card-body builder" id="account-form" novalidate>
+            <div class="builder-fields">
+              <label>Current password <input id="a-current" type="password" autocomplete="current-password" /></label>
+              <label>New password <input id="a-next" type="password" autocomplete="new-password" /></label>
+              <label>New password again <input id="a-again" type="password" autocomplete="new-password" /></label>
+            </div>
+            <div class="builder-actions">
+              <button type="submit" class="primary">Change password</button>
+              <span id="account-message" class="form-message" aria-live="polite"></span>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/app/admin.js"></script>
+  </body>
+</html>

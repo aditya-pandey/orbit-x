@@ -1,0 +1,70 @@
+{
+  "title": "App onboarding",
+  "description": "For a mobile app or web app: sign-ups, onboarding, feature use and subscriptions, with audiences for new, stuck, active and dormant users, in-app offers, and draft journeys to finish onboarding and win back dormant users.",
+  "schemas": [
+    { "type": "app.opened", "sourceKind": "any", "labelSingular": "app open", "labelPlural": "app opens",
+      "payloadSchema": { "type": "object", "required": ["platform"], "additionalProperties": false,
+        "properties": { "platform": { "enum": ["ios", "android", "web"] }, "appVersion": { "type": "string", "pattern": "^[0-9A-Za-z.+-]{1,30}$" } } } },
+    { "type": "screen.viewed", "sourceKind": "any", "labelSingular": "screen view", "labelPlural": "screen views",
+      "payloadSchema": { "type": "object", "required": ["screen"], "additionalProperties": false,
+        "properties": { "screen": { "type": "string", "pattern": "^[a-z0-9_./-]{1,60}$" } } } },
+    { "type": "account.created", "sourceKind": "any", "labelSingular": "sign-up", "labelPlural": "sign-ups",
+      "payloadSchema": { "type": "object", "required": ["method"], "additionalProperties": false,
+        "properties": { "method": { "enum": ["email", "google", "apple", "phone"] } } } },
+    { "type": "onboarding.completed", "sourceKind": "any", "labelSingular": "finished onboarding", "labelPlural": "finished onboardings",
+      "payloadSchema": { "type": "object", "required": [], "additionalProperties": false,
+        "properties": { "steps": { "type": "integer", "minimum": 1, "maximum": 50 } } } },
+    { "type": "feature.used", "sourceKind": "any", "labelSingular": "feature use", "labelPlural": "feature uses",
+      "payloadSchema": { "type": "object", "required": ["feature"], "additionalProperties": false,
+        "properties": { "feature": { "type": "string", "pattern": "^[a-z0-9_.-]{1,60}$" } } } },
+    { "type": "subscription.started", "sourceKind": "any", "labelSingular": "subscription", "labelPlural": "subscriptions",
+      "payloadSchema": { "type": "object", "required": ["plan", "value", "currency"], "additionalProperties": false,
+        "properties": { "plan": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" }, "value": { "type": "number", "minimum": 0, "maximum": 100000 },
+          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } } } },
+    { "type": "profile.updated", "sourceKind": "any", "labelSingular": "profile update", "labelPlural": "profile updates",
+      "payloadSchema": { "type": "object", "minProperties": 1, "additionalProperties": true,
+        "properties": { "plan": { "type": "string", "enum": ["free", "pro", "team"] } } } }
+  ],
+  "segments": [
+    { "name": "New users", "description": "Signed up in the last 7 days.",
+      "rule": { "all": [ { "kind": "event_count", "eventType": "account.created", "operator": ">=", "count": 1, "withinDays": 7 } ] } },
+    { "name": "Stuck in onboarding", "description": "Signed up in the last 14 days but hasn't finished onboarding.",
+      "rule": { "all": [ { "kind": "event_count", "eventType": "account.created", "operator": ">=", "count": 1, "withinDays": 14 },
+                         { "kind": "event_count", "eventType": "onboarding.completed", "operator": "=", "count": 0, "withinDays": 14 } ] } },
+    { "name": "Active this week", "description": "Opened the app three or more times in the last 7 days.",
+      "rule": { "all": [ { "kind": "event_count", "eventType": "app.opened", "operator": ">=", "count": 3, "withinDays": 7 } ] } },
+    { "name": "Dormant", "description": "Used the app in the last 60 days, but not in the last 14.",
+      "rule": { "all": [ { "kind": "event_count", "eventType": "app.opened", "operator": ">=", "count": 1, "withinDays": 60 },
+                         { "kind": "event_count", "eventType": "app.opened", "operator": "=", "count": 0, "withinDays": 14 } ] } },
+    { "name": "Free plan", "description": "On the free plan.",
+      "rule": { "all": [ { "kind": "attribute_equals", "key": "plan", "value": "free" } ] } }
+  ],
+  "placements": [
+    { "key": "home-card", "name": "Home screen card", "description": "The card at the top of the app's home screen." },
+    { "key": "upgrade-sheet", "name": "Upgrade sheet", "description": "Shown when someone reaches a paid feature." }
+  ],
+  "offers": [
+    { "name": "Finish setting up", "placement": "home-card", "segmentName": "Stuck in onboarding", "priority": 30, "maxImpressions7d": 7,
+      "headline": "Two steps left", "body": "Finish setting up to get the most out of the app.", "ctaLabel": "Carry on", "ctaTarget": "/onboarding" },
+    { "name": "Welcome back", "placement": "home-card", "segmentName": "Dormant", "priority": 20, "maxImpressions7d": 3,
+      "headline": "Good to see you again", "body": "Here's what's new since your last visit.", "ctaLabel": "See what's new", "ctaTarget": "/whats-new" },
+    { "name": "Tip of the day", "placement": "home-card", "segmentName": null, "priority": 0,
+      "headline": "Tip: pin your favourites", "body": "Long-press anything to keep it on your home screen.", "ctaLabel": "Show me", "ctaTarget": "/tips" },
+    { "name": "Try Pro", "placement": "upgrade-sheet", "segmentName": "Free plan", "priority": 10,
+      "headline": "Try Pro free for 14 days", "body": "Unlimited projects, sharing and support.", "ctaLabel": "Start free trial", "ctaTarget": "/upgrade" }
+  ],
+  "journeys": [
+    { "name": "Finish onboarding", "triggerType": "event", "triggerEventType": "account.created", "goalEventType": "onboarding.completed",
+      "description": "New users who haven't finished onboarding after a day get a nudge in the app and by email. Finishing ends it.",
+      "steps": [ { "kind": "wait", "amount": 1, "unit": "days" },
+                 { "kind": "show_offer", "offerName": "Finish setting up", "days": 7 },
+                 { "kind": "branch", "condition": { "test": "did_event", "eventType": "feature.used" },
+                   "yes": [ { "kind": "message", "channel": "email", "subject": "Nice start! Two more things to try" } ],
+                   "no": [ { "kind": "message", "channel": "email", "subject": "Need a hand getting started?" } ] } ] },
+    { "name": "Win back dormant users", "triggerType": "audience", "entrySegmentName": "Dormant",
+      "description": "When someone goes quiet for two weeks, say hello, then show what's new in the app.",
+      "steps": [ { "kind": "message", "channel": "email", "subject": "We've missed you" },
+                 { "kind": "wait", "amount": 3, "unit": "days" },
+                 { "kind": "show_offer", "offerName": "Welcome back", "days": 7 } ] }
+  ]
+}

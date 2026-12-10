@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in · orbit experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" />
+    <link rel="stylesheet" href="/app/orbit.css" />
+    <link rel="icon" type="image/svg+xml" href="/app/brand/orbit-favicon.svg" />
+  </head>
+  <body data-product="home">
+    <main class="login-page">
+      <form id="login-form" class="card login-card" novalidate>
+        <img src="/app/brand/orbit-experience-lockup-light.svg" alt="orbit experience" class="login-logo" />
+        <h1>Sign in to orbit experience</h1>
+        <p class="login-sub">Enter your console credentials to manage Signals, Graph, Profiles, Pulse, Cohorts, Nudges, and Loops.</p>
+        <label>
+          Email or username
+          <input id="username" name="username" type="text" autocomplete="username" required />
+        </label>
+        <label>
+          Password
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" class="primary">Sign in</button>
+        <p id="login-message" class="form-message" aria-live="polite"></p>
+      </form>
+    </main>
+    <script type="module" src="/app/login.js"></script>
+  </body>
+</html>

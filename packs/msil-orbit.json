@@ -1,0 +1,535 @@
+{
+  "title": "MSIL orbit Employee Experience",
+  "description": "Multi-app employee experience pack for Maruti Suzuki India (orbit Web, Mobile, Kiosk, BFF, and NEEV Portal): Experience Score schemas, workforce cohorts, shift-aware nudges, and onboarding loops.",
+  "replaceStarter": true,
+  "sources": [
+    { "id": "orbit-web", "name": "orbit Web", "kind": "web", "writeKey": "orbit_msil_web_dev" },
+    { "id": "orbit-mobile", "name": "orbit Mobile", "kind": "mobile", "writeKey": "orbit_msil_mobile_dev" },
+    { "id": "orbit-kiosk", "name": "orbit Kiosk", "kind": "web", "writeKey": "orbit_msil_kiosk_dev" },
+    { "id": "orbit-server", "name": "orbit BFF", "kind": "server", "writeKey": "orbit_msil_server_dev" },
+    { "id": "neev-portal", "name": "NEEV Portal", "kind": "web", "writeKey": "orbit_neev_web_dev" }
+  ],
+  "schemas": [
+    {
+      "type": "screen.viewed",
+      "sourceKind": "any",
+      "labelSingular": "screen view",
+      "labelPlural": "screen views",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["screen"],
+        "additionalProperties": true,
+        "properties": {
+          "screen": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "referrerScreen": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "channel": { "type": "string", "enum": ["web", "mobile", "kiosk"] }
+        }
+      }
+    },
+    {
+      "type": "task.started",
+      "sourceKind": "any",
+      "labelSingular": "task start",
+      "labelPlural": "task starts",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["task"],
+        "additionalProperties": true,
+        "properties": {
+          "task": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "taskRunId": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "channel": { "type": "string", "enum": ["web", "mobile", "kiosk"] }
+        }
+      }
+    },
+    {
+      "type": "task.completed",
+      "sourceKind": "any",
+      "labelSingular": "task completion",
+      "labelPlural": "task completions",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["task", "clicks", "ms"],
+        "additionalProperties": true,
+        "properties": {
+          "task": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "taskRunId": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "clicks": { "type": "integer", "minimum": 0, "maximum": 500 },
+          "ms": { "type": "integer", "minimum": 0, "maximum": 3600000 }
+        }
+      }
+    },
+    {
+      "type": "task.abandoned",
+      "sourceKind": "any",
+      "labelSingular": "task drop-off",
+      "labelPlural": "task drop-offs",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["task", "atStep"],
+        "additionalProperties": true,
+        "properties": {
+          "task": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "taskRunId": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "atStep": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "clicks": { "type": "integer", "minimum": 0, "maximum": 500 },
+          "ms": { "type": "integer", "minimum": 0, "maximum": 3600000 }
+        }
+      }
+    },
+    {
+      "type": "flow.step",
+      "sourceKind": "any",
+      "labelSingular": "flow step",
+      "labelPlural": "flow steps",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["flow", "step"],
+        "additionalProperties": true,
+        "properties": {
+          "flow": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "step": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      }
+    },
+    {
+      "type": "approval.decided",
+      "sourceKind": "any",
+      "labelSingular": "approval decision",
+      "labelPlural": "approval decisions",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["source", "action", "undone"],
+        "additionalProperties": true,
+        "properties": {
+          "source": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "action": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "undone": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "type": "request.committed",
+      "sourceKind": "server",
+      "labelSingular": "committed approval",
+      "labelPlural": "committed approvals",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["source", "action", "msToDecide"],
+        "additionalProperties": true,
+        "properties": {
+          "source": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "action": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "msToDecide": { "type": "number", "minimum": 0, "maximum": 86400000 }
+        }
+      }
+    },
+    {
+      "type": "leave.applied",
+      "sourceKind": "server",
+      "labelSingular": "leave application",
+      "labelPlural": "leave applications",
+      "payloadSchema": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": true,
+        "properties": {
+          "type": { "type": "string", "minLength": 1, "maxLength": 30 },
+          "leaveType": { "type": "string", "minLength": 1, "maxLength": 30 },
+          "days": { "type": "number", "minimum": 0, "maximum": 365 }
+        }
+      }
+    },
+    {
+      "type": "leave.decided",
+      "sourceKind": "server",
+      "labelSingular": "leave outcome",
+      "labelPlural": "leave outcomes",
+      "payloadSchema": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": true,
+        "properties": {
+          "status": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "outcome": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "days": { "type": "number", "minimum": 0, "maximum": 365 }
+        }
+      }
+    },
+    {
+      "type": "meeting.booked",
+      "sourceKind": "server",
+      "labelSingular": "meeting booked",
+      "labelPlural": "meetings booked",
+      "payloadSchema": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": true,
+        "properties": {
+          "roomSize": { "type": "integer", "minimum": 1, "maximum": 500 },
+          "durationMin": { "type": "integer", "minimum": 1, "maximum": 1440 }
+        }
+      }
+    },
+    {
+      "type": "meeting.cancelled",
+      "sourceKind": "server",
+      "labelSingular": "meeting cancelled",
+      "labelPlural": "meetings cancelled",
+      "payloadSchema": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": true,
+        "properties": {
+          "meetingId": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "leadHours": { "type": "number", "minimum": 0, "maximum": 2000 }
+        }
+      }
+    },
+    {
+      "type": "shift.checked_in",
+      "sourceKind": "any",
+      "labelSingular": "shift check-in",
+      "labelPlural": "shift check-ins",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["shiftCode"],
+        "additionalProperties": true,
+        "properties": {
+          "shiftCode": { "type": "string", "minLength": 1, "maxLength": 12 },
+          "locationId": { "type": "string", "minLength": 1, "maxLength": 60 }
+        }
+      }
+    },
+    {
+      "type": "payslip.viewed",
+      "sourceKind": "any",
+      "labelSingular": "payslip view",
+      "labelPlural": "payslip views",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["cycle"],
+        "additionalProperties": true,
+        "properties": {
+          "cycle": { "type": "string", "minLength": 1, "maxLength": 30 }
+        }
+      }
+    },
+    {
+      "type": "kiosk.qr_scanned",
+      "sourceKind": "any",
+      "labelSingular": "kiosk scan",
+      "labelPlural": "kiosk scans",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["locationId"],
+        "additionalProperties": true,
+        "properties": {
+          "locationId": { "type": "string", "minLength": 1, "maxLength": 60 }
+        }
+      }
+    },
+    {
+      "type": "search.submitted",
+      "sourceKind": "any",
+      "labelSingular": "search query",
+      "labelPlural": "search queries",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["resultCount"],
+        "additionalProperties": true,
+        "properties": {
+          "resultCount": { "type": "integer", "minimum": 0, "maximum": 10000 }
+        }
+      }
+    },
+    {
+      "type": "search.queried",
+      "sourceKind": "any",
+      "labelSingular": "search queried",
+      "labelPlural": "searches queried",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["scope", "resultsCount"],
+        "additionalProperties": true,
+        "properties": {
+          "scope": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "resultsCount": { "type": "integer", "minimum": 0, "maximum": 10000 }
+        }
+      }
+    },
+    {
+      "type": "pulse.answered",
+      "sourceKind": "any",
+      "labelSingular": "micro-pulse answer",
+      "labelPlural": "micro-pulse answers",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["task", "helpful"],
+        "additionalProperties": true,
+        "properties": {
+          "task": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "helpful": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "type": "experiment.exposed",
+      "sourceKind": "any",
+      "labelSingular": "experiment exposure",
+      "labelPlural": "experiment exposures",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["experimentKey", "variant"],
+        "additionalProperties": true,
+        "properties": {
+          "experimentKey": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "variant": { "type": "string", "enum": ["control", "treatment"] }
+        }
+      }
+    },
+    {
+      "type": "error.shown",
+      "sourceKind": "any",
+      "labelSingular": "UI error",
+      "labelPlural": "UI errors",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["code", "screen"],
+        "additionalProperties": true,
+        "properties": {
+          "code": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "screen": { "type": "string", "minLength": 1, "maxLength": 160 }
+        }
+      }
+    },
+    {
+      "type": "nudge.displayed",
+      "sourceKind": "any",
+      "labelSingular": "nudge shown",
+      "labelPlural": "nudges shown",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["placement"],
+        "additionalProperties": true,
+        "properties": {
+          "placement": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" },
+          "nudgeId": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "offerId": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      }
+    },
+    {
+      "type": "nudge.clicked",
+      "sourceKind": "any",
+      "labelSingular": "nudge click",
+      "labelPlural": "nudge clicks",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["placement"],
+        "additionalProperties": true,
+        "properties": {
+          "placement": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" },
+          "nudgeId": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "offerId": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      }
+    },
+    {
+      "type": "profile.updated",
+      "sourceKind": "any",
+      "labelSingular": "profile update",
+      "labelPlural": "profile updates",
+      "payloadSchema": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": true,
+        "properties": {
+          "persona": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "locationId": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "shiftCode": { "type": "string", "minLength": 1, "maxLength": 12 },
+          "grade": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "language": { "type": "string", "minLength": 2, "maxLength": 12 },
+          "joinedOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+        }
+      }
+    }
+  ],
+  "segments": [
+    {
+      "name": "Supervisors & managers",
+      "description": "People managers and line supervisors who process leave and NEEV approvals.",
+      "rule": { "all": [{ "kind": "attribute_in", "key": "persona", "values": ["supervisor", "manager"] }] }
+    },
+    {
+      "name": "Plant associates",
+      "description": "Shop-floor associates and operators using shift-aware services.",
+      "rule": { "all": [{ "kind": "attribute_in", "key": "persona", "values": ["associate", "operator", "plant"] }] }
+    },
+    {
+      "name": "Gurgaon Plant",
+      "description": "Workforce members based at the Gurgaon campus.",
+      "rule": { "all": [{ "kind": "attribute_equals", "key": "locationId", "value": "plant_gurgaon" }] }
+    },
+    {
+      "name": "Multi-app orbit users",
+      "description": "Colleagues active in both orbit Web and NEEV Portal.",
+      "rule": {
+        "all": [
+          { "kind": "source_used", "sourceId": "orbit-web" },
+          { "kind": "source_used", "sourceId": "neev-portal" }
+        ]
+      }
+    },
+    {
+      "name": "High-frequency approvers",
+      "description": "Committed at least 3 approval decisions in the last 30 days.",
+      "rule": { "all": [{ "kind": "event_count", "eventType": "request.committed", "operator": ">=", "count": 3, "withinDays": 30 }] }
+    },
+    {
+      "name": "Active orbit users",
+      "description": "Completed at least one core task in orbit during the last 30 days.",
+      "rule": { "all": [{ "kind": "event_count", "eventType": "task.completed", "operator": ">=", "count": 1, "withinDays": 30 }] }
+    }
+  ],
+  "placements": [
+    { "key": "home-nudge", "name": "Home Nudge", "description": "Primary context banner on the orbit Home screen.", "pageUrl": "http://localhost:5173/" },
+    { "key": "inbox-nudge", "name": "Inbox Nudge", "description": "Approval guidance banner inside the orbit Inbox.", "pageUrl": "http://localhost:5173/inbox" },
+    { "key": "services-nudge", "name": "Services Nudge", "description": "Contextual shortcut prompt inside Services.", "pageUrl": "http://localhost:5173/services" },
+    { "key": "pulse-nudge", "name": "Pulse Nudge", "description": "Micro-feedback card inside Me & Preferences.", "pageUrl": "http://localhost:5173/me" }
+  ],
+  "offers": [
+    {
+      "name": "Supervisor morning approvals",
+      "placement": "home-nudge",
+      "segmentName": "Supervisors & managers",
+      "priority": 40,
+      "maxImpressions7d": 5,
+      "quietDuringShift": false,
+      "headline": "Pending team requests await review",
+      "body": "Approve leave and travel requests before shift handover — every action has a 5-second undo window.",
+      "ctaLabel": "Review inbox",
+      "ctaTarget": "/inbox"
+    },
+    {
+      "name": "Plant associate quick leave",
+      "placement": "home-nudge",
+      "segmentName": "Plant associates",
+      "priority": 35,
+      "maxImpressions7d": 3,
+      "quietDuringShift": true,
+      "headline": "Apply for casual or earned leave in 3 taps",
+      "body": "Pre-filled with your current shift calendar and supervisor approval route.",
+      "ctaLabel": "Apply for leave",
+      "ctaTarget": "/services"
+    },
+    {
+      "name": "Home workspace guide",
+      "placement": "home-nudge",
+      "segmentName": null,
+      "priority": 0,
+      "quietDuringShift": false,
+      "headline": "Your daily workday in one place",
+      "body": "Check The Line for your shift timeline, review inbox approvals, or open quick services.",
+      "ctaLabel": "Open services",
+      "ctaTarget": "/services"
+    },
+    {
+      "name": "Inbox undo safeguard",
+      "placement": "inbox-nudge",
+      "segmentName": "High-frequency approvers",
+      "priority": 25,
+      "maxImpressions7d": 4,
+      "quietDuringShift": false,
+      "headline": "Decided by mistake? Undo within 5 seconds",
+      "body": "All NEEV, Ringi, Q2T, and MSILQG2 actions wait briefly before syncing downstream.",
+      "ctaLabel": "Open Inbox",
+      "ctaTarget": "/inbox"
+    },
+    {
+      "name": "Inbox fallback card",
+      "placement": "inbox-nudge",
+      "segmentName": null,
+      "priority": 0,
+      "quietDuringShift": false,
+      "headline": "Unified MSIL approval queue",
+      "body": "Filter by urgent SLAs or source system to clear requests faster.",
+      "ctaLabel": "Filter urgent",
+      "ctaTarget": "/inbox"
+    },
+    {
+      "name": "NEEV unified inbox nudge",
+      "placement": "services-nudge",
+      "segmentName": "Multi-app orbit users",
+      "priority": 30,
+      "maxImpressions7d": 3,
+      "quietDuringShift": false,
+      "headline": "Skip switching tabs — NEEV requests sync into orbit",
+      "body": "Handle all pending NEEV workflows directly from your orbit Inbox.",
+      "ctaLabel": "Go to Inbox",
+      "ctaTarget": "/inbox"
+    },
+    {
+      "name": "Gurgaon Kiosk self-service",
+      "placement": "services-nudge",
+      "segmentName": "Gurgaon Plant",
+      "priority": 20,
+      "maxImpressions7d": 4,
+      "quietDuringShift": true,
+      "headline": "Gurgaon gate pass & canteen services ready",
+      "body": "Download payslips and request gate passes without queuing at HR desks.",
+      "ctaLabel": "Browse services",
+      "ctaTarget": "/services"
+    },
+    {
+      "name": "Workflow micro-pulse",
+      "placement": "pulse-nudge",
+      "segmentName": null,
+      "priority": 0,
+      "maxImpressions7d": 2,
+      "quietDuringShift": false,
+      "headline": "How smooth was your last orbit workflow?",
+      "body": "Anonymous micro-pulse feedback helps improve Experience Score across all MSIL apps.",
+      "ctaLabel": "Share quick rating",
+      "ctaTarget": "/me"
+    }
+  ],
+  "journeys": [
+    {
+      "name": "Day-1 orbit activation",
+      "description": "Welcomes newly identified colleagues and guides them to finish their first self-service workflow.",
+      "triggerType": "event",
+      "triggerEventType": "user.identified",
+      "goalEventType": "task.completed",
+      "publish": true,
+      "steps": [
+        { "kind": "message", "channel": "in_app", "subject": "Welcome to orbit — try applying leave or viewing your schedule" },
+        { "kind": "wait", "amount": 2, "unit": "days" },
+        {
+          "kind": "branch",
+          "condition": { "test": "did_event", "eventType": "task.completed" },
+          "yes": [
+            { "kind": "message", "channel": "in_app", "subject": "First task complete — pin your favourite service" }
+          ],
+          "no": [
+            { "kind": "show_offer", "offerName": "Home workspace guide", "days": 5 },
+            { "kind": "message", "channel": "push", "subject": "Finish your first quick workflow in orbit" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "NEEV to orbit adoption loop",
+      "description": "Guides multi-app NEEV users into orbit unified Inbox approvals.",
+      "triggerType": "audience",
+      "entrySegmentName": "Multi-app orbit users",
+      "goalEventType": "request.committed",
+      "publish": false,
+      "steps": [
+        { "kind": "show_offer", "offerName": "NEEV unified inbox nudge", "days": 7 },
+        { "kind": "wait", "amount": 3, "unit": "days" },
+        { "kind": "message", "channel": "in_app", "subject": "Track all MSIL approvals with 5-second undo inside orbit" }
+      ]
+    }
+  ]
+}

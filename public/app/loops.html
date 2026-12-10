@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loops · orbit experience</title>
+    <link rel="stylesheet" href="/app/orbit.css" />
+  </head>
+  <body data-product="loops">
+    <main class="page">
+      <div class="page-header">
+        <div class="page-header-main">
+          <h1>Loops</h1>
+          <p>Orchestrate automated onboarding, return-from-leave, and friction-recovery flows triggered by Cohorts or Signals.</p>
+        </div>
+        <div class="page-actions">
+          <a href="/app/nudges" class="btn secondary sm">Open Nudges</a>
+          <button type="button" id="new-loop" class="btn primary sm">New loop</button>
+        </div>
+      </div>
+
+      <section id="stats" class="stats" aria-label="Loop metrics"></section>
+
+      <section id="editor" class="card builder-drawer" aria-labelledby="editor-h" hidden>
+        <div class="card-head">
+          <div class="card-head-title">
+            <h2 id="editor-h">New loop</h2>
+            <p>Start from a blueprint or compose your own branching flow.</p>
+          </div>
+          <button type="button" id="editor-close" class="btn ghost sm">Close</button>
+        </div>
+        <div class="detail-body jx-editor">
+          <div id="templates" class="jx-templates"></div>
+
+          <div class="builder-fields">
+            <label>Loop name <input id="j-name" type="text" maxlength="80" placeholder="e.g. D1–D90 New Joiner Onboarding" /></label>
+            <label>Description <input id="j-description" type="text" maxlength="240" placeholder="What this loop guides people to accomplish" /></label>
+          </div>
+
+          <div class="builder-fields">
+            <label>Start trigger type
+              <select id="j-trigger-type">
+                <option value="event">Signal (when an event happens)</option>
+                <option value="audience">Cohort (when someone qualifies)</option>
+              </select>
+            </label>
+            <label id="j-trigger-label">Signal <select id="j-trigger"></select></label>
+            <label>Conversion goal (optional) <select id="j-goal"></select></label>
+          </div>
+
+          <div class="flow-canvas">
+            <div id="edit-canvas" class="jc"></div>
+          </div>
+
+          <p id="editor-message" class="form-message"></p>
+          <div class="builder-actions">
+            <button type="button" id="save-draft" class="btn secondary sm">Save as draft</button>
+            <button type="button" id="save-publish" class="btn primary sm">Publish loop</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="split">
+        <aside class="card directory-card" aria-label="Loop directory">
+          <div class="directory-controls">
+            <p class="text-sm font-semibold">Workspace loops</p>
+          </div>
+          <ul id="loop-list" class="directory-list"></ul>
+        </aside>
+
+        <section id="detail" class="card" aria-live="polite"></section>
+      </div>
+    </main>
+
+    <script type="module" src="/app/loops.js"></script>
+  </body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signals · orbit experience</title>
+    <link rel="stylesheet" href="/app/orbit.css" />
+  </head>
+  <body data-product="signals">
+    <main class="page">
+      <div class="page-header">
+        <div class="page-header-main">
+          <h1>Signals</h1>
+          <p>Monitor live privacy-safe signal streams across orbit and connected apps, inspect quarantined payloads, and govern event contracts.</p>
+        </div>
+        <div class="page-actions">
+          <a href="/app/connect" class="btn secondary sm">Connect app</a>
+          <a href="/app/graph" class="btn primary sm">Open Graph</a>
+        </div>
+      </div>
+
+      <section id="stats" class="stats" aria-label="Collection summary"></section>
+
+      <section class="card" aria-labelledby="pipe-h">
+        <div class="card-head">
+          <div class="card-head-title">
+            <h2 id="pipe-h">Ingestion pipeline</h2>
+            <p>Every incoming signal follows a validated, zero-PII contract before updating Graph and Profiles.</p>
+          </div>
+          <a href="/app/connect#contracts" class="btn ghost sm">Manage contracts</a>
+        </div>
+        <div class="detail-body">
+          <div class="rule-steps-grid">
+            <div class="rule-step-card">
+              <div class="rule-step-badge">1</div>
+              <h3>Ingest</h3>
+              <p>Apps send signals to <code>POST /collect</code> or <code>/collect/server</code> with <code>X-Orbit-Key</code> (header or <code>?k=</code>).</p>
+            </div>
+            <div class="rule-step-card">
+              <div class="rule-step-badge">2</div>
+              <h3>Validate</h3>
+              <p>Each payload is validated against its workspace JSON Schema contract; mismatched requests go to Quarantine.</p>
+            </div>
+            <div class="rule-step-card">
+              <div class="rule-step-badge">3</div>
+              <h3>Stitch &amp; Materialize</h3>
+              <p>Anonymous visitor tokens merge into resolved employee/user IDs inside Graph and Profiles in real time.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="view-stream" class="view">
+        <section class="card" aria-labelledby="stream-h">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2 id="stream-h">Live signal stream</h2>
+              <p id="stream-meta">Polling newest signals automatically.</p>
+            </div>
+            <div class="card-tools">
+              <select id="source-filter" aria-label="Filter by app source">
+                <option value="all">All connected apps</option>
+              </select>
+              <div id="traffic-filter" class="segmented" role="group" aria-label="Traffic filter">
+                <button type="button" data-traffic="real" aria-pressed="true">Real</button>
+                <button type="button" data-traffic="test" aria-pressed="false">Test</button>
+                <button type="button" data-traffic="all" aria-pressed="false">All</button>
+              </div>
+              <div class="input-with-icon t-filter">
+                <span aria-hidden="true"></span>
+                <input id="stream-search" type="search" placeholder="Filter type, app, ID…" aria-label="Filter signals" />
+              </div>
+              <button type="button" id="pause-btn" class="btn secondary sm">Pause</button>
+              <button type="button" id="refresh-btn" class="btn ghost sm">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Signal</th>
+                  <th>App</th>
+                  <th>Person</th>
+                  <th>Visitor / Device</th>
+                </tr>
+              </thead>
+              <tbody id="stream-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div id="view-quarantine" class="view" hidden>
+        <section class="card" aria-labelledby="rej-h">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2 id="rej-h">Quarantined payloads</h2>
+              <p>Requests refused at ingestion due to unknown type, schema violation, or missing write key.</p>
+            </div>
+            <span id="rejected-count" class="pill tone-grey">0</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Received</th>
+                  <th>Code</th>
+                  <th>Reason</th>
+                  <th>Raw body</th>
+                </tr>
+              </thead>
+              <tbody id="rejected-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div id="view-schemas" class="view" hidden>
+        <section class="card" aria-labelledby="sch-h">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2 id="sch-h">Active signal contracts</h2>
+              <p>Ajv JSON Schema Draft-07 contracts enforced in this workspace.</p>
+            </div>
+            <a href="/app/connect#contracts" class="btn secondary sm">Edit or add schema</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Event type</th>
+                  <th>Kind</th>
+                  <th>Label</th>
+                  <th>Required fields</th>
+                  <th class="num">Signals</th>
+                  <th>Last seen</th>
+                </tr>
+              </thead>
+              <tbody id="schemas-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="/app/signals.js"></script>
+  </body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Graph · orbit experience</title>
+    <link rel="stylesheet" href="/app/orbit.css" />
+  </head>
+  <body data-product="graph">
+    <main class="page">
+      <div class="page-header">
+        <div class="page-header-main">
+          <h1>Graph</h1>
+          <p>Cross-device and cross-app identity stitching connecting anonymous browser tokens with verified employee or user IDs.</p>
+        </div>
+        <div class="page-actions">
+          <a href="/app/signals" class="btn secondary sm">Live Signals</a>
+          <a href="/app/profiles" class="btn primary sm">View Profiles</a>
+        </div>
+      </div>
+
+      <section id="stats" class="stats" aria-label="Identity graph metrics"></section>
+
+      <div id="view-graph" class="view">
+        <section class="card" aria-labelledby="graph-h">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2 id="graph-h">Resolved identities</h2>
+              <p id="graph-meta">Every person alongside linked devices and connected applications.</p>
+            </div>
+            <div class="card-tools">
+              <div id="kind-filter" class="segmented" role="group" aria-label="Identity filter">
+                <button type="button" data-kind="all" aria-pressed="true">All</button>
+                <button type="button" data-kind="identified" aria-pressed="false">Identified</button>
+                <button type="button" data-kind="multi" aria-pressed="false">Multi-device / app</button>
+              </div>
+              <div id="traffic-filter" class="segmented" role="group" aria-label="Traffic">
+                <button type="button" data-traffic="real" aria-pressed="true">Real</button>
+                <button type="button" data-traffic="test" aria-pressed="false">Test</button>
+              </div>
+              <div class="input-with-icon t-filter">
+                <span aria-hidden="true"></span>
+                <input id="graph-search" type="search" placeholder="Search ID, device, app…" aria-label="Search identity graph" />
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Identity</th>
+                  <th>Connected apps</th>
+                  <th>Linked devices</th>
+                  <th class="num">Signals</th>
+                  <th>Last active</th>
+                </tr>
+              </thead>
+              <tbody id="graph-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div id="view-rules" class="view" hidden>
+        <section class="card" aria-labelledby="rules-h">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2 id="rules-h">How Graph resolves identities</h2>
+              <p>Deterministic, privacy-safe identity stitching without storing third-party cookies or PII in telemetry.</p>
+            </div>
+          </div>
+          <div class="detail-body">
+            <div class="rule-steps-grid">
+              <div class="rule-step-card">
+                <div class="rule-step-badge">1</div>
+                <h3>Anonymous visitor token</h3>
+                <p>The web/mobile SDK generates a random <code>visitorId</code> per browser or device install until sign-in occurs.</p>
+              </div>
+              <div class="rule-step-card">
+                <div class="rule-step-badge">2</div>
+                <h3>Deterministic sign-in bridge</h3>
+                <p>Calling <code>Orbit.identify(id)</code> or receiving a server signal maps that <code>visitorId</code> to the workspace's resolved ID.</p>
+              </div>
+              <div class="rule-step-card">
+                <div class="rule-step-badge">3</div>
+                <h3>Cross-app &amp; retroactive merge</h3>
+                <p>All earlier anonymous signals from any device or MSIL app roll up under one unified identity in Profiles, Pulse, and Loops.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="/app/graph.js"></script>
+  </body>
+</html>

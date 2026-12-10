@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try the orbit experience web SDK</title>
+  <meta name="robots" content="noindex">
+  <style>
+    body { font: 15px/1.5 Inter, system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #0C0E2A; background: #F3F5FB; }
+    code { font: 13px ui-monospace, monospace; background: #EEF0FB; padding: 1px 6px; border-radius: 6px; color: #171C8F; }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+    button { font: 600 14px Inter, system-ui; padding: .55rem .9rem; border-radius: 10px; border: 1px solid #E2E4EC; background: #fff; color: #01044B; cursor: pointer; }
+    #log { font: 13px/1.6 ui-monospace, monospace; background: #01044B; color: #EEF0FB; padding: 1rem; border-radius: 14px; min-height: 8rem; white-space: pre-wrap; }
+  </style>
+  <script>
+    !function(w,d,u,c){var o=w.Orbit=w.Orbit||{q:[],config:c};
+    ["track","identify","consent","pageView","decide","refreshPlacements","showConsentBanner","debug"]
+    .forEach(function(m){o[m]=o[m]||function(){var a=arguments;return new Promise(function(r){o.q.push([m,a,r])})}});
+    var s=d.createElement("script");s.async=1;s.src=u;d.head.appendChild(s)
+    }(window,document,"/sdk/v1/orbit.js",{key:new URLSearchParams(location.search).get("key")||"",consent:"external",debug:"on"});
+    Orbit.track("page.viewed", { url: location.origin + "/queued-before-load" });
+  </script>
+</head>
+<body>
+  <h1>Try the orbit experience web SDK</h1>
+  <p>For developers. Open this page with <code>?key=YOUR_WEB_KEY</code> (a <strong>dev</strong> sandbox key), then watch below and in the browser console.</p>
+  <div class="row">
+    <button id="allow" type="button">Consent: allow</button>
+    <button id="deny" type="button">Consent: decline</button>
+    <button id="burst" type="button">Track 5 events at once</button>
+    <button id="route" type="button">Change route (pushState)</button>
+    <button id="bad" type="button">Send an event orbit refuses</button>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <script>
+    const log = (text) => { document.getElementById("log").textContent += text + "\n"; };
+    for (const name of ["delivered", "retrying", "rejected", "consent"]) {
+      window.addEventListener("orbit:" + name, (e) => log(name + " " + JSON.stringify(e.detail.type ? { type: e.detail.type, code: e.detail.code, duplicate: e.detail.duplicate } : e.detail)));
+    }
+    document.getElementById("allow").onclick = () => Orbit.consent(true);
+    document.getElementById("deny").onclick = () => Orbit.consent(false);
+    document.getElementById("burst").onclick = () => { for (let i = 1; i <= 5; i++) Orbit.track("page.viewed", { url: location.origin + "/burst-" + i }); };
+    document.getElementById("route").onclick = () => history.pushState({}, "", "/sdk/v1/try-" + Math.random().toString(36).slice(2, 6) + location.search);
+    document.getElementById("bad").onclick = () => Orbit.track("no.such_type", {});
+  </script>
+</body>
+</html>

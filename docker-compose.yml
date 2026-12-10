@@ -1,0 +1,18 @@
+# Local Postgres for the mini CDP. This is the "event log" storage.
+# Dev-only credentials; never reuse them anywhere real.
+services:
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: cdp
+      POSTGRES_PASSWORD: cdp
+      POSTGRES_DB: cdp
+    ports:
+      # Host port 5433, not 5432, because another Postgres already uses 5432 on this machine.
+      - "5433:5432"
+    volumes:
+      # Postgres 18+ images keep data under /var/lib/postgresql/<major>/, so mount the parent.
+      - pgdata:/var/lib/postgresql
+
+volumes:
+  pgdata:
