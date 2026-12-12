@@ -1,0 +1,11 @@
+# What `gcloud run deploy --source .` sends to Google Cloud Build.
+# Secrets and local files stay on this Mac. The image itself only copies
+# what the Dockerfile names; this keeps the upload small and clean too.
+.gcloudignore
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules
+#!include:.gitignore

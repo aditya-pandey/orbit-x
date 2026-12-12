@@ -56,9 +56,9 @@ const GROUPS = [
     ["--muted-2", "Muted, light", "Placeholders only"],
   ]],
   ["Status", "Only ever means good, watch, poor or none, and always with a word", [
-    ["--green", "Good", "Better, measured, healthy"],
-    ["--amber", "Watch", "Mixed, waiting, provisional"],
-    ["--red", "Poor", "Worse, refused, failing"],
+    ["--green", "Good", "Better, measured, healthy, on target"],
+    ["--amber", "Watch", "Mixed, waiting, provisional, off target"],
+    ["--red", "Poor", "Worse, refused, failing, far off target"],
     ["--grey", "None", "Not measured, off"],
     ["--green-soft", "Good, soft", "Behind a good pill"],
     ["--amber-soft", "Watch, soft", "Behind a watch pill"],

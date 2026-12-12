@@ -19,7 +19,7 @@ Employee data should stay in India (DPDP Act). Where it runs for real is IT Secu
 
 Use whichever cloud MSIL IT already has an account with. `Dockerfile` runs on any container host, so moving later means pointing a new host at the same database.
 
-`render.yaml` (a free Render service in Singapore, with a free Neon database in Singapore) is for a free trial with made-up people only. Don't send real employee signals to it. The step-by-step for that trial is [test-demo.md](test-demo.md).
+`render.yaml` (a free Render service in Singapore, with a free Neon database in Singapore) is for a free trial with made-up people only. Don't send real employee signals to it. The step-by-step for that trial is [test-demo.md](test-demo.md). To make the trial fast and keep its data in India, [gcp.md](gcp.md) moves it to Google Cloud Run and Cloud SQL in Mumbai. The same set-up also suits the pilot if MSIL IT chooses Google.
 
 ## 2. Make the database
 

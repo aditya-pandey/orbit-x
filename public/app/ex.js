@@ -24,6 +24,19 @@ export function stateOf(score) {
   if (score >= 50) return { key: "mixed", text: "Fair" };
   return { key: "poor", text: "Poor" };
 }
+// A measure against its target. Its score is 100 at the target and 0 at the
+// worst value expected (src/ex/score.ts), so 100 means met. Anything short
+// of the target never says "Good", however close it is.
+export function targetState(score) {
+  if (score === null || score === undefined) return { key: "none", text: "Not measured yet" };
+  if (score >= 99.5) return { key: "good", text: "On target" };
+  if (score >= 50) return { key: "mixed", text: "Off target" };
+  return { key: "poor", text: "Far off target" };
+}
+export function targetTag(score) {
+  const s = targetState(score);
+  return el("span", `state state-${s.key}`, s.text);
+}
 export function stateTag(score, text) {
   const s = stateOf(score);
   return el("span", `state state-${s.key}`, text ?? s.text);
@@ -68,7 +81,7 @@ export function measureText(key, value, { withUnit = true } = {}) {
     case "reliability": return `${trim(value)}%`;
     case "continuity": return trim(value);
     case "sentiment": return `${Math.round(value)}%`;
-    default: return value >= 0.995 ? "None" : `${percent(100 * (1 - value))} behind`;
+    default: return value >= 0.995 ? "No gap" : `${percent(100 * (1 - value))} behind`;
   }
 }
 // The same measure's target. goal is a task's published targets.
@@ -80,7 +93,7 @@ export function targetText(key, goal) {
     case "reliability": return `${goal.reliability[1]}%`;
     case "continuity": return String(goal.switches[0]);
     case "sentiment": return `${goal.sentiment[1]}%`;
-    default: return "None";
+    default: return "No gap";
   }
 }
 

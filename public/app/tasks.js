@@ -3,7 +3,7 @@
 // measure against its target.
 
 import { el, formatNumber } from "/app/console.js";
-import { frictionWords, gainOf, hint, measureText, minutes, stateOf, stateTag, targetText, whole } from "/app/ex.js";
+import { frictionWords, gainOf, hint, measureText, minutes, stateOf, stateTag, targetState, targetTag, targetText, whole } from "/app/ex.js";
 import { beforeName, linkTo } from "/app/filters.js";
 import { ABOUT, DIMENSIONS, spark } from "/app/charts.js";
 import { MEASURES, scoreChange } from "/app/measures.js";
@@ -33,12 +33,18 @@ export function againstTarget(t) {
       { key: "name", name: "Measure", cell: (r) => { const s = el("span", "", r.name); hint(s, () => [r.name, r.about]); return s; } },
       { key: "now", name: "Current", num: true, cell: (r) => (r.value === null ? null : el("strong", "", r.now)) },
       { key: "target", name: "Target", num: true, cell: (r) => r.target },
-      { key: "state", name: "Status", cell: (r) => (r.value === null ? el("span", "none", r.n ? `${formatNumber(r.n)} of 30 needed` : "No data") : stateTag(r.score)) },
+      { key: "state", name: "Status", cell: (r) => {
+        if (r.value === null) return el("span", "none", r.n ? `${formatNumber(r.n)} of 30 needed` : "No data");
+        const tag = targetTag(r.score);
+        hint(tag, () => [`${r.name}: ${targetState(r.score).text.toLowerCase()}`, `${r.now} now, target ${r.target}`,
+          r.score >= 99.5 ? "" : `${whole(r.score)} of 100 on the way from the worst expected value (0) to the target (100)`]);
+        return tag;
+      } },
     ],
   });
 }
 
-// The measured value that scores lowest: where to look first.
+// The measured value furthest from its target: where to look first.
 function furthest(t) {
   const measured = rowsOf(t).filter((r) => r.value !== null && r.score !== null);
   return measured.sort((a, b) => a.score - b.score)[0] ?? null;
@@ -83,7 +89,7 @@ function taskCard(t, report, filters) {
   const line = spark(report.trend.map((p) => p.byTask?.[t.task] ?? null), { width: 110, height: 34, least: 20 });
   const gap = el("span", "task-card-gap");
   const worst = furthest(t);
-  gap.append(worst && worst.score < 70 ? `Look at: ${worst.name.toLowerCase()}` : "On target");
+  gap.append(worst && worst.score < 99.5 ? `Look at: ${worst.name.toLowerCase()}` : "Every measure on target");
   // A change is named only when it is bigger than chance.
   if (moved.tone) gap.append(el("span", `delta ${moved.tone}`, moved.text));
   b.append(name, score, line, gap);
