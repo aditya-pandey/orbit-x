@@ -58,7 +58,7 @@ async function describeWorkspaces(ids: Set<string>) {
     }
     const members = allUsers()
       .filter((u) => u.memberships.has(w.id))
-      .map((u) => ({ userId: u.id, login: u.login, name: u.name, role: u.memberships.get(w.id), disabled: u.disabled }))
+      .map((u) => ({ userId: u.id, login: u.login, name: u.name, role: u.memberships.get(w.id), profileAccess: u.profileAccess.has(w.id), disabled: u.disabled }))
       .sort((a, b) => a.login.localeCompare(b.login));
     out.push({
       id: w.id, slug: w.slug, name: w.name, createdAt: w.created_at,
@@ -281,6 +281,21 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     }
     await loadUsers();
     return { login: target.login, workspace: space.workspaceSlug, role };
+  });
+
+  // Let a member open one employee's profile in this workspace, or stop them.
+  // Platform admins only: owners can give roles, but not this.
+  app.put<{ Body: { login?: unknown; workspace?: unknown; profileAccess?: unknown } }>("/api/admin/profile-access", async (request, reply) => {
+    const w = who(request);
+    if (!w.platformAdmin) return fail(reply, 403, "ADMINS_ONLY", "only a platform admin can let someone open profiles");
+    const space = typeof request.body?.workspace === "string" ? workspaceBySlug(request.body.workspace) : undefined;
+    if (!space) return fail(reply, 404, "WORKSPACE_NOT_FOUND", "no such workspace");
+    const target = typeof request.body?.login === "string" ? userByLogin(request.body.login) : undefined;
+    if (!target || !target.memberships.has(space.workspaceId)) return fail(reply, 404, "USER_NOT_FOUND", "give them a role in this workspace first");
+    if (typeof request.body?.profileAccess !== "boolean") return fail(reply, 400, "INVALID_ACCESS", "profileAccess is true or false");
+    await controlPool.query("UPDATE memberships SET profile_access = $3 WHERE user_id = $1 AND workspace_id = $2", [target.id, space.workspaceId, request.body.profileAccess]);
+    await loadUsers();
+    return { login: target.login, workspace: space.workspaceSlug, profileAccess: request.body.profileAccess };
   });
 
   // The audit log: everything for an admin, else the workspaces you own.

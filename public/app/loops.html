@@ -3,29 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Loops · orbit experience</title>
+    <script src="/app/theme-boot.js"></script>
+    <meta name="theme-color" content="#F3F5FB" />
+    <title>Journeys · orbit experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="/app/workbench.css" />
     <link rel="stylesheet" href="/app/orbit.css" />
   </head>
-  <body data-product="loops">
+  <body data-tool="loops">
     <main class="page">
       <div class="page-header">
         <div class="page-header-main">
-          <h1>Loops</h1>
-          <p>Orchestrate automated onboarding, return-from-leave, and friction-recovery flows triggered by Cohorts or Signals.</p>
+          <h1>Journeys</h1>
         </div>
         <div class="page-actions">
-          <a href="/app/nudges" class="btn secondary sm">Open Nudges</a>
-          <button type="button" id="new-loop" class="btn primary sm">New loop</button>
+          <button type="button" id="new-loop" class="btn primary">New journey</button>
         </div>
       </div>
 
-      <section id="stats" class="stats" aria-label="Loop metrics"></section>
+      <div id="charts" class="board"></div>
 
       <section id="editor" class="card builder-drawer" aria-labelledby="editor-h" hidden>
         <div class="card-head">
           <div class="card-head-title">
-            <h2 id="editor-h">New loop</h2>
-            <p>Start from a blueprint or compose your own branching flow.</p>
+            <h2 id="editor-h">New journey</h2>
+            <p>Start from a ready-made one, or build your own.</p>
           </div>
           <button type="button" id="editor-close" class="btn ghost sm">Close</button>
         </div>
@@ -33,19 +37,19 @@
           <div id="templates" class="jx-templates"></div>
 
           <div class="builder-fields">
-            <label>Loop name <input id="j-name" type="text" maxlength="80" placeholder="e.g. D1–D90 New Joiner Onboarding" /></label>
-            <label>Description <input id="j-description" type="text" maxlength="240" placeholder="What this loop guides people to accomplish" /></label>
+            <label>Journey name <input id="j-name" type="text" maxlength="80" placeholder="e.g. D1–D90 New Joiner Onboarding" /></label>
+            <label>Description <input id="j-description" type="text" maxlength="240" placeholder="What this journey guides people to accomplish" /></label>
           </div>
 
           <div class="builder-fields">
-            <label>Start trigger type
+            <label>Starts when
               <select id="j-trigger-type">
-                <option value="event">Signal (when an event happens)</option>
-                <option value="audience">Cohort (when someone qualifies)</option>
+                <option value="event">Something happens</option>
+                <option value="audience">Someone joins an audience</option>
               </select>
             </label>
             <label id="j-trigger-label">Signal <select id="j-trigger"></select></label>
-            <label>Conversion goal (optional) <select id="j-goal"></select></label>
+            <label>Goal (optional) <select id="j-goal"></select></label>
           </div>
 
           <div class="flow-canvas">
@@ -55,15 +59,15 @@
           <p id="editor-message" class="form-message"></p>
           <div class="builder-actions">
             <button type="button" id="save-draft" class="btn secondary sm">Save as draft</button>
-            <button type="button" id="save-publish" class="btn primary sm">Publish loop</button>
+            <button type="button" id="save-publish" class="btn primary sm">Publish journey</button>
           </div>
         </div>
       </section>
 
       <div class="split">
-        <aside class="card directory-card" aria-label="Loop directory">
+        <aside class="card directory-card" aria-label="Journey directory">
           <div class="directory-controls">
-            <p class="text-sm font-semibold">Workspace loops</p>
+            <p class="text-sm font-semibold">All journeys</p>
           </div>
           <ul id="loop-list" class="directory-list"></ul>
         </aside>
@@ -72,6 +76,7 @@
       </div>
     </main>
 
+    <script type="module" src="/app/shell.js"></script>
     <script type="module" src="/app/loops.js"></script>
   </body>
 </html>

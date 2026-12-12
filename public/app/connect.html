@@ -3,18 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Connect · orbit experience</title>
+    <script src="/app/theme-boot.js"></script>
+    <meta name="theme-color" content="#F3F5FB" />
+    <title>Connected apps · orbit experience</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="/app/workbench.css" />
     <link rel="stylesheet" href="/app/orbit.css" />
   </head>
-  <body data-product="collect">
+  <body data-tool="connect">
     <main class="page">
       <div class="page-header">
         <div class="page-header-main">
-          <h1 id="view-title">Connect</h1>
-          <p id="view-text">Connect a website, app or server, describe the events it sends, or start from a template.</p>
+          <h1 id="view-title">Connected apps</h1>
+          <p id="view-text">Every app that sends signals here, each with its own key.</p>
+        </div>
+        <div class="page-actions">
+          <button type="button" class="btn primary" id="go-connect" data-jump-to="new-source-h">Connect an app</button>
         </div>
       </div>
       <p id="page-message" class="form-message" aria-live="polite"></p>
@@ -24,28 +30,28 @@
         <section class="card builder-drawer" aria-labelledby="new-source-h">
           <div class="card-head">
             <div class="card-head-title">
-              <h2 id="new-source-h">Add a source</h2>
-              <p>A source is one website, app or server that sends events here. It gets its own write key, shown once.</p>
+              <h2 id="new-source-h">Connect an app</h2>
+              <p>One app, website or server. It gets its own key, shown once.</p>
             </div>
           </div>
           <form class="card-body builder" id="source-form" novalidate>
             <div class="builder-fields">
-              <label>Name <input id="s-name" type="text" maxlength="80" placeholder="e.g. Main website" /></label>
+              <label>Name <input id="s-name" type="text" maxlength="80" placeholder="e.g. NEEV Portal" /></label>
             </div>
             <div class="kind-picker" role="radiogroup" aria-label="Kind of source">
               <label class="kind"><input type="radio" name="kind" value="web" checked /><strong>Website</strong><span>A script tag on every page. Handles consent, queues and retries.</span></label>
-              <label class="kind"><input type="radio" name="kind" value="mobile" /><strong>Mobile app</strong><span>Sends the same events over HTTPS. Native SDKs come in a later phase.</span></label>
-              <label class="kind"><input type="radio" name="kind" value="server" /><strong>Server</strong><span>Your back end sends events about known customers, like "payment confirmed".</span></label>
+              <label class="kind"><input type="radio" name="kind" value="mobile" /><strong>Mobile app</strong><span>Install the orbit kit (React Native and Expo). It queues offline and retries.</span></label>
+              <label class="kind"><input type="radio" name="kind" value="server" /><strong>Server</strong><span>Sends outcomes, like &ldquo;leave approved&rdquo;, for people who are signed in.</span></label>
             </div>
             <div class="builder-actions">
-              <button type="submit" class="primary">Create source and key</button>
+              <button type="submit" class="primary">Connect and get a key</button>
               <span id="source-message" class="form-message" aria-live="polite"></span>
             </div>
           </form>
         </section>
         <div id="setup-panel"></div>
         <section class="card" aria-labelledby="sources-h">
-          <div class="card-head"><div class="card-head-title"><h2 id="sources-h">Sources in this sandbox</h2><p id="sources-sub">Each key works only here, in this workspace and sandbox.</p></div></div>
+          <div class="card-head"><div class="card-head-title"><h2 id="sources-h">Connected now</h2><p id="sources-sub">Each key works only here, in this workspace and sandbox.</p></div></div>
           <div id="sources-list" class="source-list"></div>
         </section>
         <section class="card" aria-labelledby="sites-h">
@@ -60,15 +66,15 @@
           <div class="card-head">
             <div class="card-head-title">
               <h2 id="builder-h">Describe an event</h2>
-              <p>Name it like <span class="mono">task.completed</span>, then list its fields. orbit refuses events that don't match, and keeps refusals in Signals Quarantine so you can inspect them.</p>
+              <p>Name it like <span class="mono">task.completed</span>, then list its fields. Anything that doesn't match is refused.</p>
             </div>
             <button type="button" class="ghost sm" id="b-reset">Start again</button>
           </div>
           <form class="card-body builder" id="builder" novalidate>
             <div class="builder-fields">
-              <label>Event name <input id="b-type" type="text" maxlength="80" placeholder="order.completed" class="mono" /></label>
-              <label>Called (one) <input id="b-one" type="text" maxlength="60" placeholder="order" /></label>
-              <label>Called (many) <input id="b-many" type="text" maxlength="60" placeholder="orders" /></label>
+              <label>Event name <input id="b-type" type="text" maxlength="80" placeholder="task.completed" class="mono" /></label>
+              <label>Called (one) <input id="b-one" type="text" maxlength="60" placeholder="finished task" /></label>
+              <label>Called (many) <input id="b-many" type="text" maxlength="60" placeholder="finished tasks" /></label>
               <label>Who may send it
                 <select id="b-kind">
                   <option value="any">Any source</option>
@@ -101,7 +107,7 @@
           <div class="card-head">
             <div class="card-head-title">
               <h2 id="import-h">Import a CSV file</h2>
-              <p>Each row becomes one event about a known customer: orders, or details for their profile. Check the file first; nothing is stored until you import.</p>
+              <p>Each row becomes one signal about one employee ID. Check the file first; nothing is stored until you import.</p>
             </div>
           </div>
           <form class="card-body builder" id="import-form" novalidate>
@@ -129,6 +135,7 @@
         <div id="packs" class="pack-grid"></div>
       </div>
     </main>
+    <script type="module" src="/app/shell.js"></script>
     <script type="module" src="/app/connect.js"></script>
   </body>
 </html>

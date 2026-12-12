@@ -6,12 +6,15 @@
 import { currentSpace, pool, runInSpace } from "./db.ts";
 import { evaluateSegments } from "./segments.ts";
 import { enterJourneys } from "./journeys.ts";
+import { forgetRuns } from "./ex/report.ts";
 
 const REFRESH_DELAY_MS = 2000;
 
 // CONCURRENTLY: readers keep seeing the old answer until the new one is
 // ready, instead of waiting. It needs the unique index from 004_profiles.sql.
 const REFRESH_SQL = "REFRESH MATERIALIZED VIEW CONCURRENTLY profiles";
+// Task runs, which the EX Index is worked out from (024_ex_index.sql).
+const REFRESH_RUNS_SQL = "REFRESH MATERIALIZED VIEW CONCURRENTLY ex_instances";
 
 type Log = { info: (message: string) => void; error: (message: string) => void };
 
@@ -33,6 +36,8 @@ function enqueue(job: () => Promise<void>): Promise<void> {
 export async function refreshProfiles(): Promise<number> {
   const started = performance.now();
   await pool.query(REFRESH_SQL);
+  await pool.query(REFRESH_RUNS_SQL);
+  forgetRuns();
   return Math.round(performance.now() - started);
 }
 

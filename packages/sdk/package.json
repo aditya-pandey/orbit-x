@@ -1,0 +1,34 @@
+{
+  "name": "@orbit-experience/sdk",
+  "version": "0.1.0",
+  "description": "The kit an app adds to send employee-experience signals to orbit experience: task timing, consent, an offline queue, and nudges.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "react-native": "./dist/react-native.js",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./react-native": { "types": "./dist/react-native.d.ts", "default": "./dist/react-native.js" },
+    "./web": { "types": "./dist/web.d.ts", "default": "./dist/web.js" },
+    "./react": { "types": "./dist/react.d.ts", "default": "./dist/react.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "react-native", "web", "react", "README.md"],
+  "sideEffects": false,
+  "peerDependencies": {
+    "react": ">=18",
+    "react-native": ">=0.72"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true },
+    "react-native": { "optional": true }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --import tsx --import ./test/stubs/register.mjs --test test/*.test.ts",
+    "prepack": "npm run build"
+  }
+}

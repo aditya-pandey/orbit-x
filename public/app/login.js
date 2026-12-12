@@ -1,5 +1,7 @@
 // orbit experience sign-in: posts credentials, then redirects to ?next= or Overview.
 
+import "/app/theme.js";
+
 const form = document.getElementById("login-form");
 const message = document.getElementById("login-message");
 

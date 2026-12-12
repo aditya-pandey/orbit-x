@@ -10,6 +10,7 @@ import { currentSpace, currentSpaceOrNull, pool } from "../db.ts";
 import { authenticateSource } from "../schemas.ts";
 import { parseFilters, reportTimeZone, sendError as sendReportError } from "./reports.ts";
 import { PROFILE_IS_TEST } from "../traffic.ts";
+import { pseudonym } from "../identity.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CUSTOMER_PATTERN = /^[A-Za-z0-9._@:+-]{1,128}$/;
@@ -256,7 +257,7 @@ export async function offersRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 400, "INVALID_KEY", "key must be lowercase letters, digits and dashes");
     }
     let h = 2166136261;
-    const input = `${key}:${customerId}`;
+    const input = `${key}:${pseudonym(customerId)}`;
     for (let i = 0; i < input.length; i++) h = Math.imul(h ^ input.charCodeAt(i), 16777619);
     const bucket = (h >>> 0) % 100;
     const variant = bucket < 50 ? "control" : "treatment";
@@ -302,7 +303,7 @@ export async function offersRoutes(app: FastifyInstance): Promise<void> {
       return sendError(reply, 400, "INVALID_VISITOR_ID", "visitorId must be a UUID");
     }
 
-    const person = await resolvePerson(rawVisitor, rawCustomer);
+    const person = await resolvePerson(rawVisitor, rawCustomer && pseudonym(rawCustomer));
     const personId = person?.person_id ?? null;
     const allIds = Array.from(new Set([...(person?.visitor_ids ?? []), ...(rawVisitor ? [rawVisitor] : []), ...(personId ? [personId] : [])]));
     const inActiveShift = isInShift(person?.attributes?.shiftCode);

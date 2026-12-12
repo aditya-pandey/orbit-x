@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot and the bumpy road</title>
+<meta name="claude:search" content="An interactive picture-book guide to orbit experience, a platform that measures how easy work feels. The reader smooths bumps in a road, tries a pretend task, slides seven clues to make a score, changes a score ring, visits four rooms and checks if a fix worked. Bright indigo hills with an orange ball called Dot. Also known as an explainer, onboarding guide or tutorial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap">
+<style>
+/* VOICE occasion: a picture book for a small child, with notes for grown-ups
+   IDEA one long road; the orbit logo's orange dot is the person travelling it
+   PICTURE a road with six real bumps that flatten when pressed, Dot rolling over them
+   COLOUR orbit indigo and lilac sky, white; orange only for Dot; coral only for bumps
+   TYPE Manrope 800 + Inter, from the orbit design system
+   LAYOUT laptop: road full width, title in the sky; phone: title, road, buttons */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#070A2E);--tint:light-dark(#E9ECFD,#0E1247);--ink:light-dark(#0C0E2A,#F1F2FF);--soft:light-dark(#4A4F72,#B9BDF0);
+--line:light-dark(#CFD5F3,#2C327A);--blue:light-dark(#171C8F,#A9B0FF);--fill:light-dark(#4A50C8,#8189F2);--card:light-dark(#fff,#141958);
+--dot:#F7A21B;--bump:light-dark(#DE6758,#F08A7C);--sky1:light-dark(#B9C3FB,#070A2E);--sky2:light-dark(#F3F4FF,#252C92);
+--h1:light-dark(#9CA7F2,#1C2270);--h2:light-dark(#6F7BE0,#171C5E);--road:light-dark(#171C8F,#0B0F45);--good:light-dark(#1E7B4A,#7FD9A6)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,button{font-family:Manrope,system-ui,sans-serif}
+h1,h2{margin:0;font-weight:800;line-height:1.06;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,60px)}
+h2{font-size:clamp(30px,3.8vw,46px)}
+h3{margin:0;font-size:20px;line-height:1.25;font-weight:800}
+p{margin:0;text-wrap:pretty}
+.say{font-size:19px;max-width:60ch;margin-top:14px}
+.band{padding:clamp(48px,6vw,92px) max(5vw,18px)}
+.in{max-width:1160px;margin:0 auto}
+.tint{background:var(--tint)}
+.deep{background:#171C8F;color:#fff;--soft:#C9CDF7;--ink:#fff;--line:#4950C4;--fill:#A5ADFF;--bump:#FF9385;--card:#232AA6;--blue:#fff}
+:focus-visible{outline:3px solid var(--dot);outline-offset:3px;border-radius:8px}
+button{font-weight:700;font-size:16px;color:inherit;cursor:pointer;min-height:48px;padding:10px 20px;border:2px solid var(--line);border-radius:16px;background:var(--card)}
+button:hover{border-color:var(--fill)}
+button.go{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0C0E2A)}
+.deep button.go{color:#171C8F}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0C0E2A)}
+button:disabled{opacity:.45;cursor:default}
+details{margin-top:30px;border-top:2px solid var(--line);padding-top:14px;max-width:76ch}
+summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:32px}
+details p,details li{font-size:16px;color:var(--soft)}
+details ul{padding-left:20px;margin:8px 0 0}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:var(--line)}
+input[type=range]::-moz-range-track{height:12px;border-radius:9px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-10px;border-radius:50%;background:var(--dot);border:4px solid var(--card)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--dot);border:4px solid var(--card)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+nav{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:2px solid var(--line)}
+nav .in{display:flex;align-items:center;gap:6px 22px;padding:0 18px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:var(--soft);text-decoration:none;font-weight:600;font-size:15px;padding:13px 0}
+nav a:hover{color:var(--ink)}
+nav .logo{display:flex;align-items:center;gap:8px;color:var(--ink);font-family:Manrope;font-weight:800;margin-right:auto}
+nav svg{width:26px;height:26px}
+
+.hero{position:relative;background:linear-gradient(var(--sky1),var(--sky2) 72%);overflow:hidden}
+.hero .top{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:start;padding:clamp(26px,4vw,52px) max(5vw,18px) 0;max-width:1290px;margin:0 auto}
+.hero .say{max-width:46ch}
+.mark{text-align:right}
+.big{font-weight:800;font-size:clamp(64px,9vw,112px);line-height:.9;letter-spacing:-.06em}
+.mark span{display:block;font-weight:600}
+#road{display:block;width:100%;height:clamp(230px,34vw,360px);margin-top:-12px}
+.bumps{background:light-dark(#171C8F,#0B0F45);color:#fff;padding:6px max(5vw,18px) 34px}
+.bumps .in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.bumps button{background:#262DAE;border-color:#262DAE;padding:12px 8px;line-height:1.25;font-size:15px}
+.bumps button:hover{border-color:#fff}
+.bumps button[aria-pressed=true]{background:#fff;border-color:#fff;color:#171C8F}
+.bumps p{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;min-height:48px}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:34px;align-items:start}
+.phone{background:var(--card);border:8px solid light-dark(#0C0E2A,#2C327A);border-radius:34px;padding:22px;max-width:400px;width:100%;display:grid;gap:16px;min-height:300px;align-content:start}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.days button{padding:0;min-height:54px}
+.phone .row button{flex:1 1 40%}
+.dings{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.dings li{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:11px 16px;font-size:16px}
+.dings i,.k i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--dot)}
+.dings li.no{background:none;border:2px dashed var(--line);color:var(--soft)}
+
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:clamp(24px,4vw,56px);margin-top:30px}
+.q{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 62px;gap:2px 22px;align-items:center;padding:13px 0;border-top:2px solid var(--line)}
+.q:first-child{border-top:0}
+.q p{font-size:15.5px;color:var(--soft);line-height:1.45}
+.q output{font:800 26px Manrope;text-align:right}
+.q .v{font-size:15px;font-weight:600}
+.q label{font-size:14px;color:var(--soft);display:inline-flex;gap:7px;align-items:center;min-height:32px;cursor:pointer}
+.q input[type=checkbox]{width:20px;height:20px;accent-color:#4A50C8}
+.q.off .s,.q.off output{opacity:.35}
+.sum{position:sticky;top:74px;align-self:start;background:#171C8F;color:#fff;border-radius:28px;padding:24px}
+.jar{display:flex;flex-direction:column-reverse;height:210px;border:4px solid #fff;border-top:0;border-radius:6px 6px 24px 24px;overflow:hidden;margin:14px 0}
+.jar i{display:block;background:#A5ADFF;border-top:2px solid #171C8F;transition:height .3s}
+.jar i:nth-child(even){background:#7E87F0}
+.sum .big{font-size:74px}
+
+.ring{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:center;margin-top:26px}
+.ring svg{width:100%;height:auto;display:block}
+.slice{cursor:pointer}
+.slice:focus{outline:none}
+.slice:focus-visible .tr,.slice:hover .tr{fill:#5A61D8}
+.panel{display:grid;gap:14px}
+.note{border-radius:18px;background:var(--card);padding:16px 20px;font-size:17px;min-height:88px}
+
+.rooms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:30px}
+.rooms button{display:grid;gap:8px;justify-items:start;text-align:left;padding:20px;border-radius:24px;align-content:start}
+.rooms svg{width:54px;height:54px}
+.rooms span{font:500 15.5px/1.45 Inter,sans-serif}
+.rooms button[aria-pressed=true] svg{--m:light-dark(#fff,#0C0E2A)}
+.inside{margin-top:14px;background:var(--tint);border-radius:28px;padding:clamp(18px,3vw,36px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:center;min-height:400px}
+.inside ol,.inside ul{margin:12px 0 0;padding-left:22px}
+.inside li{margin:7px 0}
+table.g{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.g th{font:600 14px/1.2 Inter,sans-serif;text-align:left;width:29%;padding-right:4px}
+.g thead th{width:auto;text-align:center;font-size:13px;color:var(--soft);padding:0 0 4px}
+.g thead th:first-child{width:29%}
+.g button{width:100%;min-height:44px;padding:0;border:0;border-radius:10px;font-size:15px;color:#0C0E2A}
+.g button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.bars{display:grid;gap:10px}
+.bars div{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;gap:12px;align-items:center;font-weight:600;font-size:15.5px}
+.bars b{display:block;height:24px;border-radius:0 8px 8px 0;background:var(--fill)}
+.bars b.low{background:var(--bump)}
+.fig{position:relative;height:290px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif}
+
+.win{border:10px solid #fff;border-radius:26px;background:#2C34B8;min-height:270px;position:relative;overflow:hidden;display:flex;flex-wrap:wrap;gap:12px;align-content:center;justify-content:center;padding:26px}
+.win i{width:34px;height:34px;border-radius:50%;background:var(--dot)}
+.win .shut{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#8189F2 0 26px,#6F78E6 26px 52px);color:#0C0E2A;display:grid;place-items:center;text-align:center;font:800 24px/1.2 Manrope;padding:20px;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.win.open .shut{transform:translateY(-102%)}
+.vows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 34px;margin-top:40px}
+.vows p{color:var(--soft);font-size:16.5px;margin-top:4px}
+
+.words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin-top:24px}
+.words div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;padding:16px 0;border-top:2px solid var(--line);align-items:center}
+.words svg{width:52px;height:52px}
+.words p{font-size:16px;color:var(--soft);line-height:1.45}
+.quiz{display:grid;gap:26px;margin-top:26px}
+.quiz .row{margin-top:10px}
+.quiz button.yes{background:var(--good);border-color:var(--good);color:light-dark(#fff,#0C0E2A);opacity:1}
+.quiz button.oops{text-decoration:line-through}
+.try{counter-reset:t;list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}
+.try li{counter-increment:t;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;align-items:start}
+.try li::before{content:counter(t);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--dot);color:#0C0E2A;font:800 18px Manrope}
+.foot{font-size:15px;color:var(--soft);margin-top:40px}
+code{overflow-wrap:anywhere}
+
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}.sum{order:-1;top:58px;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;align-items:center;padding:12px 20px;border-radius:20px}.jar{display:none}.sum .big{font-size:46px;grid-row:span 2}.sum p{font-size:14px;line-height:1.35}.inside{grid-template-columns:minmax(0,1fr)}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.vows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.ring,.two,.words{grid-template-columns:minmax(0,1fr)}.bumps .in{grid-template-columns:repeat(2,minmax(0,1fr))}.q{grid-template-columns:minmax(0,1fr) 54px}.q .t{grid-column:1/-1}.phone{margin:0 auto;min-height:0}}
+@media(max-width:560px){.hero .top{grid-template-columns:minmax(0,1fr)}.mark{text-align:left;display:flex;align-items:baseline;gap:12px}.mark .big{font-size:58px}.vows{grid-template-columns:minmax(0,1fr)}.rooms button{padding:15px}.rooms span{font-size:14.5px}.bars div{grid-template-columns:96px minmax(0,1fr) 36px}.g th{font-size:13px}.g thead th{font-size:0}.g button{font-size:13px}table.g{border-spacing:3px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* For new developers: the same story, in engineering words */
+.dev-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:30px;align-items:stretch}
+.dev-box{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;font-size:15px;line-height:1.45}
+.dev-box b{display:block;font-family:Manrope,system-ui,sans-serif;font-size:16px;margin-bottom:4px}
+.dev-box small{display:block;margin-top:8px;color:var(--soft);font-size:13.5px}
+.dev-box:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);z-index:1;font:800 18px Manrope;color:var(--fill)}
+.dev-box.me{border-color:var(--fill);box-shadow:inset 0 -4px 0 var(--fill)}
+.dev-steps{margin:28px 0 0;padding-left:22px;display:grid;gap:12px;max-width:84ch}
+.dev-steps li{font-size:16.5px}
+.dev-steps code,.dev-table code{font:500 14px "JetBrains Mono",ui-monospace,monospace;background:var(--card);padding:1px 5px;border-radius:6px}
+.dev-table{width:100%;border-collapse:collapse;margin-top:26px;font-size:15px}
+.dev-table th,.dev-table td{text-align:left;vertical-align:top;padding:10px 12px;border-top:2px solid var(--line)}
+.dev-table thead th{border-top:0;color:var(--soft);font-size:13.5px;text-transform:uppercase;letter-spacing:.04em}
+.dev-wrap{overflow-x:auto}
+@media (max-width:860px){.dev-flow{grid-template-columns:minmax(0,1fr)}.dev-box:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-17px;transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<nav aria-label="Parts of the guide"><div class="in">
+<a class="logo" href="#road-top"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="var(--blue)" d="M35 22A106 106 0 0 1 35 234L35 182A54 54 0 0 0 35 74ZM195 234A106 106 0 0 1 142 36.2L168 81.2A54 54 0 0 0 195 182Z"/><circle cx="195" cy="48" r="26" fill="#F7A21B"/></svg>orbit experience</a>
+<a href="#listen">Listening</a><a href="#score">The score</a><a href="#ring">The ring</a><a href="#rooms">Four rooms</a><a href="#better">Did it help?</a><a href="#promise">Promises</a><a href="#dev">For developers</a><a href="#words">Word book</a>
+</div></nav>
+
+<header class="hero" id="road-top">
+<div class="top"><div><h1>Dot goes to work on a bumpy road</h1>
+<p class="say">Every job at work is a little road. Bumps make it hard. orbit experience finds the bumps, so people can flatten them. Press a bump!</p></div>
+<div class="mark" aria-live="polite"><span>Road score</span><div class="big" id="hs">53</div><span>out of 100</span></div></div>
+<svg id="road" role="img" aria-label="Dot, an orange ball, rolling along a road with bumps"></svg>
+</header>
+<div class="bumps"><div class="in" id="bb"></div></div>
+
+<section class="band" id="listen"><div class="in">
+<h2>How does it know about the bumps?</h2>
+<p class="say">It listens. When you do something in the work app, the app goes <b>ding!</b> Try it: ask for a day off.</p>
+<div class="two"><div class="phone" id="ph"></div>
+<div><h3>The dings it hears</h3><ul class="dings" id="dg" aria-live="polite"></ul></div></div>
+<details><summary>For grown-ups: what a ding really is</summary><p>A ding is called a <b>signal</b>. The app sends one when someone starts, finishes or gives up on a task, when an error shows, when they say how it went, and when their request gets an answer. Signals carry codes, counts and times, never names, typed words or money. The platform checks the shape of every signal, though it can't yet spot a name sent by mistake. All the signals about one try share one secret number, so the platform can follow that try from start to answer. They are deleted after about 13 months.</p></details>
+</div></section>
+
+<section class="band tint" id="score"><div class="in">
+<h2>Seven clues make one score</h2>
+<p class="say">Think of a job: “I forgot to clock in. Please fix it!” Nobody fills in a form. The platform <b>sees</b> six clues all by itself, from what people do. It <b>asks</b> about only one, and only now and then. Slide the clues. Can you get the jar above 70?</p>
+<div class="lab"><div id="qs"></div>
+<aside class="sum" aria-live="polite"><div class="big" id="ls">53</div><div class="jar" id="jar" aria-hidden="true"></div><p id="lw"></p></aside></div>
+<div class="row"><button id="lr" type="button">Put it back</button><button id="lb" type="button">Make it perfect</button></div>
+<details><summary>For grown-ups: how marks are worked out</summary><ul>
+<li><b>Six clues come from actions.</b> Steps, time, giving up, waiting and errors are counted as people work. “Fair” compares groups using those same counts. Moves between apps need other apps to be connected, so the employee app doesn't send that one yet.</li>
+<li><b>One clue is asked.</b> “Was that easy?” is a single tap, shown at most twice a week, never at each step. Without it, the other six still make a score.</li>
+<li>Every clue has a <b>target</b> (100 marks) and a <b>worst</b> value (0 marks). In between is a straight line.</li>
+<li>The clues don't count the same. Effort and how it felt count 20 each. Right first time, waiting and breaking count 15 each. Staying in one place counts 10, and being fair counts 5.</li>
+<li>Effort is the average of two marks: steps and minutes. Waiting uses the time three in four people can count on.</li>
+<li>A clue needs at least 30 readings. If it has fewer, it drops out. It never counts as zero.</li>
+<li>If the clues we have add up to less than half the weight, there is no score at all.</li>
+<li>70 or more is “working well”, 50 to 69 is “uneven”, and under 50 is “struggling”.</li></ul></details>
+</div></section>
+
+<section class="band deep" id="ring"><div class="in">
+<h2>All the roads join into a ring</h2>
+<p class="say">Each slice is a family of jobs. A <b>wide</b> slice matters to lots of people. A <b>tall</b> slice is going well. The dotted one is a mystery: nobody has measured it yet. Press a slice and move it.</p>
+<div class="ring"><svg id="rg" viewBox="-282 -186 564 372" role="group" aria-label="The score ring"></svg>
+<div class="panel"><h3 id="rn"></h3><input type="range" id="rs" min="0" max="100" aria-label="Score of the chosen slice">
+<div class="row"><button type="button" id="rb">Break the payslip</button><button type="button" id="rr">Put it back</button></div>
+<p class="note" id="rt" aria-live="polite"></p></div></div>
+<details><summary>For grown-ups: the EX Index</summary><ul>
+<li>A slice is a <b>journey</b>, such as Pay and finances. Its score is the average of its tasks, weighted by how often each is done.</li>
+<li>Its width is how many people it reaches, times how often they need it. A journey marked critical counts half as much again.</li>
+<li><b>The cap:</b> the whole score can't be more than 15 above the weakest critical journey. Good small things can't hide a broken big thing.</li>
+<li>Next to the score you'll see a likely range. The platform re-draws the same tries 200 times; 95% of the answers land in that range.</li>
+<li>The dotted slice is journeys nobody has measured yet. They lower “measured”, not the score.</li></ul></details>
+</div></section>
+
+<section class="band" id="rooms"><div class="in">
+<h2>The platform is a house with four rooms</h2>
+<p class="say">You can go in any room. Most days you only need the first one.</p>
+<div class="rooms" id="rm"></div>
+<div class="inside" id="ri"></div>
+</div></section>
+
+<section class="band tint" id="better"><div class="in">
+<h2>We fixed a bump. Did it help?</h2>
+<p class="say">Asking for a day off used to take 10 steps. Someone made it shorter. Move Dot along the weeks and look.</p>
+<div class="two" style="align-items:center"><div class="fig"><svg id="bf" role="img" aria-label="Marks for how little work it was, week by week"></svg></div>
+<div class="panel"><div class="big" id="bs"></div><h3 id="bv" aria-live="polite"></h3><p id="bt"></p>
+<label for="bw"><b>Weeks since the fix</b></label><input type="range" id="bw" min="0" max="10" value="2"></div></div>
+<details><summary>For grown-ups: how a fix is judged</summary><p>When you start a fix, the platform remembers the day. It compares the four weeks before with the latest four weeks since. With too few tries it says “Too early to tell”. If the difference could just be luck, it says “No clear change”. It tells you what changed <i>after</i> the fix, not that the fix was the reason, because other things change too. This line uses the demo's made-up numbers; the app does the real luck test.</p></details>
+</div></section>
+
+<section class="band deep" id="promise"><div class="in">
+<h2>Groups first. One person only with a key.</h2>
+<p class="say">For almost everyone, the window only opens when a big enough group stands behind it. How many friends do you need?</p>
+<div class="two" style="align-items:center"><div class="win" id="wn"></div>
+<div class="panel"><h3 id="wt" aria-live="polite"></h3><input type="range" id="wr" min="1" max="24" value="6" aria-label="How many people"><p style="color:var(--soft)">With one person, or only a few, you could guess who it was. That isn't fair, so the curtain stays shut. A few grown-ups have a special key that opens one person's page, to help them. Every time they use it, it is written in a book that can't be rubbed out.</p></div></div>
+<div class="vows"><div><h3>No names, no secrets</h3><p>The dings never say your name, what you typed, or how much money. Even your staff number is turned into a secret code before it is kept.</p></div><div><h3>Nobody gets told off</h3><p>It checks if the <b>road</b> is good. It never checks if <b>you</b> are good.</p></div><div><h3>“I don't know” is allowed</h3><p>If it hasn't heard enough, it says so. It never makes up a number.</p></div></div>
+</div></section>
+
+
+<section class="band tint" id="dev"><div class="in">
+<h2>For new developers: how it all fits together</h2>
+<p class="say">Everything above, in engineering words. Follow one tap from the employee's phone to a number on a manager's screen. Comparisons are to Adobe Experience Platform, which many people at work already know.</p>
+
+<div class="dev-flow" role="list" aria-label="How a signal travels">
+<div class="dev-box" role="listitem"><b>One App, web and phone</b>React web app (port 5173) and a phone app. Sends a signal when a task starts, finishes or stops.<small>Adobe: Web SDK / Mobile SDK</small></div>
+<div class="dev-box" role="listitem"><b>One App's server</b>The "BFF" (port 4000). Talks to HR systems, and sends the outcomes only it knows, such as "leave approved".<small>Adobe: server-side API</small></div>
+<div class="dev-box me" role="listitem"><b>orbit experience server</b>Fastify on Node (port 3003). Checks each signal, swaps the employee ID for a code, stores it.<small>Adobe: Edge Network + XDM checks</small></div>
+<div class="dev-box me" role="listitem"><b>Postgres database</b>One schema per workspace (<code>ws_msil_prod</code>). Signals, then profiles and task runs built from them.<small>Adobe: data lake + Profile store</small></div>
+<div class="dev-box me" role="listitem"><b>Console</b>Plain HTML and JavaScript pages: Overview, Analytics (Scorecard, Compare groups, Usage, Explore, People), Actions, Data.<small>Adobe: Analysis Workspace + profile viewer</small></div>
+</div>
+
+<h3 style="margin-top:44px">One tap, step by step</h3>
+<ol class="dev-steps">
+<li><b>Sign in.</b> Priya (employee 108812) signs in to One App with "Help improve orbit" switched on. The web app sends <code>user.identified</code> with her employee ID, and <code>profile.updated</code> with work details only: worker type, location, shift, language. Never a name. (<code>packages/telemetry</code> in One App.)</li>
+<li><b>The ID becomes a code.</b> orbit experience receives it at <code>POST /collect</code> and, before saving, replaces 108812 with <code>emp_ceb5cd6b…</code>: a keyed hash (HMAC-SHA-256) that only this server can make, because only it holds the secret key (<code>IDENTITY_SECRET</code>). The real ID is never stored. (<code>src/identity.ts</code>.) Adobe would call this a hashed identity namespace.</li>
+<li><b>She applies for leave.</b> Opening the page sends <code>task.started</code>; sending it sends <code>task.completed</code> with taps and active time. Both carry the same <code>taskRunId</code>, so they join into one attempt.</li>
+<li><b>Her manager approves.</b> One App's server sends <code>request.resolved</code> to <code>POST /collect/server</code> with her ID and the same <code>taskRunId</code>, using a secret server key. Same code, same profile.</li>
+<li><b>Signals become people and attempts.</b> About 2 seconds after a signal arrives, the database rebuilds two saved views: <code>profiles</code> (one row per person) and <code>ex_instances</code> (one row per attempt). (<code>src/profiles.ts</code>.) Adobe: Real-Time Customer Profile.</li>
+<li><b>Attempts become a score.</b> Each task is scored 0 to 100 on seven measures against targets in <code>methods/msil.json</code>; tasks roll into journeys, journeys into the EX Index. (<code>src/ex/score.ts</code>.) This part is ours: Adobe has nothing like it.</li>
+<li><b>People look at it.</b> Most users see groups of 10 or more: Overview, Analytics, and Explore, where you drag dimensions and metrics to build your own table (Adobe: a Freeform table). A few people a platform admin chooses can open People and type 108812 to see Priya's own page, live. Each look is written to the audit log.</li>
+</ol>
+
+<div class="dev-wrap"><table class="dev-table">
+<thead><tr><th>Piece</th><th>What it does</th><th>Where it lives</th><th>Adobe equivalent</th></tr></thead>
+<tbody>
+<tr><td>Signal types</td><td>The shape each signal must have; anything else is refused and kept for inspection</td><td><code>packs/msil-orbit.json</code>, Data, Signals</td><td>XDM schemas</td></tr>
+<tr><td>Write keys</td><td>Say which app is sending, and which workspace it lands in</td><td>Data, Connected apps</td><td>Datastreams</td></tr>
+<tr><td>Identity</td><td>Joins web, phone and server signals into one employee, by a code made from the employee ID</td><td><code>src/identity.ts</code></td><td>Identity Service, hashed namespace</td></tr>
+<tr><td>Profile</td><td>Everything known about one employee: work details, apps, tasks, audiences</td><td>Analytics, People (restricted)</td><td>Real-Time Customer Profile</td></tr>
+<tr><td>Explore</td><td>Drag dimensions, metrics and segments to build a table. Break down one row or every row; a chart follows the table; start from a ready-made view, save yours, share a link, download a CSV</td><td>Analytics, Explore</td><td>Analysis Workspace: Freeform table, breakdowns, linked visualisation, projects</td></tr>
+<tr><td>Segments and audiences</td><td>Saved filters for analysis; saved groups of people for action</td><td>Explore; Actions, Audiences</td><td>Segments; Audiences</td></tr>
+<tr><td>Personalization and journeys</td><td>A message in the app (a nudge), and a sequence of steps over days</td><td>Actions, Personalization; Actions, Journeys</td><td>Target; Journey Optimizer</td></tr>
+<tr><td>EX Index</td><td>How easy work is, 0 to 100, with targets, fairness and an evidence check</td><td><code>src/ex/score.ts</code>, <code>methods/msil.json</code></td><td>None</td></tr>
+</tbody></table></div>
+
+<h3 style="margin-top:44px">ACT and ACTT, and where they went</h3>
+<p style="max-width:84ch">The EX-Next concept set two targets: <b>ACT</b>, average clicks per transaction (cut it by 40%), and <b>ACTT</b>, average cycle time per transaction (cut it by 20%). orbit experience measures both on every task, from the taps and active time between <code>task.started</code> and <code>task.completed</code>. On Overview they are <b>Avg. steps</b> (ACT) and <b>Avg. time</b> (ACTT). In the score, both feed the Steps measure, which carries the biggest weight (20 of 100). How long a request waits for a decision is measured on its own, as Turnaround. The concept warns that MSIL documents give each acronym two meanings (ACT is also "average case turnaround time"), so the console uses the plain names and keeps the acronyms in the hover text.</p>
+<div class="dev-wrap"><table class="dev-table"><thead><tr><th>EX-Next name</th><th>Means</th><th>Console name</th><th>Where to see it</th></tr></thead><tbody>
+<tr><td>ACT</td><td>Average clicks (taps) per task</td><td>Avg. steps</td><td>Overview strip; Explore, metric "Avg. steps"</td></tr>
+<tr><td>ACTT</td><td>Average active time per task</td><td>Avg. time</td><td>Overview strip; Usage table; Explore</td></tr>
+<tr><td>(none)</td><td>Request to decision, 3 in 4 answered within</td><td>Turnaround</td><td>Overview strip; Scorecard</td></tr>
+</tbody></table></div>
+
+<h3 style="margin-top:44px">A menu that keeps its shape, and charts that answer one question each</h3>
+<p style="max-width:84ch">For a day the left rail opened into a sidebar listing all 15 pages. It felt wrong: four icons became nineteen lines, and daily pages sat beside setup pages as equals. So now there is one menu that never changes shape. The four places sit in the top bar beside the logo (they moved there from an indigo rail on the left on 12 December, so pages get the full width). The pages of the place you are in are tabs along the top of the page, like the tabs across an Adobe Analytics project. Setup pages (Connected apps, Destinations, Access) sit behind the gear in the top bar, the way Adobe keeps its Admin Console apart from Journey Optimizer or Analytics. Think of a building: the top bar is the floors, the tabs are the rooms on your floor, and the gear is the plant room. The menu is drawn by one file, <code>public/app/shell.js</code>, from one list (<code>PLACES</code>), so a new page appears on the rail, the tabs, the search and the Overview map at once. On Usage, <b>Tasks a day</b> now shows the total each day with a 7-day average line, so the weekend dips stop hiding the trend. Weekends are shaded and today is drawn lighter because the day isn’t over. <b>By device</b> switches to one line each for web, phone and kiosk on the same scale; stacked colours made only the bottom one easy to compare. <b>Busiest times</b> leaves out the quiet night hours and says how many tasks they held, adds totals for each hour and each day, and rings the busiest hour. Adobe comparison: a Freeform line visualisation with a rolling average, and a cohort-style heat grid. The code is in <code>public/app/charts.js</code> (<code>dailyChart</code>, <code>weekGrid</code>).</p>
+
+<h3 style="margin-top:44px">Light and dark</h3>
+<p style="max-width:84ch">The gear in the top bar has an Appearance switch: System, Light or Dark. System is the default and follows the computer, so a laptop set to dark at night shows the console dark too. The choice is kept in the browser, like Adobe Experience Cloud's Appearance setting.</p>
+<p style="max-width:84ch">How it works, for a junior developer: every colour in the stylesheet is a named token (<code>--surface</code>, <code>--ink</code>, <code>--line</code>…), and dark mode is one block that gives each token a second value. A tiny script, <code>theme-boot.js</code>, runs before the page draws and puts <code>data-theme="dark"</code> on the page, so it never flashes white. Charts drawn by script use fixed colours, so <code>theme.js</code> swaps each one for a dark partner that was checked for colour-blind separation and contrast on the dark background. Think of it as one Photoshop document with two colour swatches libraries: the layers stay, the swatches change.</p>
+<p style="max-width:84ch">The Signals page also changed. Its "Signals a day" chart showed the same weekday shape as Usage and could not tell you which app had stopped sending. It is now a table, one row per connected app, with a small line for the last 28 days, the count, the last day a signal came in and a status: Sending, Quiet, or Nothing yet, with the last day underneath. That is the question a data page should answer first, the way Adobe's data-flow monitoring does. Later the same day the live feed, Arriving now, moved to the top of the page beside that table, so you see signals land without scrolling. The four number tiles above it went; their numbers now sit in the table's heading.</p>
+
+<h3 style="margin-top:44px">Going live: what it takes for One App</h3>
+<p style="max-width:84ch">Until now orbit experience only ran on a laptop, and One App's deployed settings switch the link off (<code>ADAPTER_EXPERIENCE=noop</code>). Three new pieces make it something IT can host:</p>
+<ul style="max-width:84ch">
+<li><b>A container recipe</b> (<code>Dockerfile</code>). One box with Node and our code, nothing else. Any host can run it. Think of it as the packaged version of what <code>npm run dev</code> does on your laptop.</li>
+<li><b>A Fly setting file</b> (<code>fly.toml</code>) that puts that box in Mumbai, next to One App's own server, always on and exactly one copy (some counters live in its memory). The database is a Postgres in Mumbai from AWS, Azure or Google.</li>
+<li><b>A go-live command</b> (<code>scripts/go-live.ts</code>). It does what you would otherwise click through: make the MSIL workspace, allow One App's website, load the signal types and the score, and make <b>new random keys</b>. The keys in the pack file are dev keys that anyone with the code knows, so they never work in production. At the end it prints the exact lines to paste into One App.</li>
+</ul>
+<p style="max-width:84ch">In Adobe terms: the container is the Edge Network and the console, the database is the data lake, and go-live is creating the production datastream and copying its ID into the app's configuration. One App changes settings, plus one fix: its phone app must read the person's “Help improve orbit” answer before sending, which today it never does. Its server gets the address and server key; its website and phone app get theirs when they are next built. <code>docs/deploy.md</code> walks through every step, including backups and what to do when something is wrong. <code>docs/test-demo.md</code> is the shorter path for a live demo: a test copy on Render and an APK.</p>
+
+<h3 style="margin-top:44px">From a dashboard to something an app can install</h3>
+<p style="max-width:84ch">The console is only the last of three parts. The first is a <b>kit</b> inside each app that counts taps and time per task (Adobe: the Web or Mobile SDK). The second is the <b>collector</b> that checks each signal’s key and shape, turns the employee ID into a code, and stores it (Adobe: the Edge Network and a datastream). Two documents now explain this. <code>docs/orbit-implementation.html</code> is for managers: how an app joins in five steps, what it sends and never sends, where it runs, how data is kept, why each decision was made, what is ready, and the plan to a pilot. <code>docs/orbit-build-guide.html</code> is for a junior developer: 15 steps from an empty folder, each with one sentence to say out loud, a small piece of code, a check, and the real file in this repository. The web kit is ready. The phone kit works inside One App but isn’t yet one package any app can install, so packaging it is the first implementation job.</p>
+
+<h3 style="margin-top:44px">The app kit is now one package any app can install</h3>
+<p style="max-width:84ch">The kit is now a package called <code>@orbit-experience/sdk</code>, in <code>packages/sdk</code>. An app team installs it, gives it the app’s key and the platform’s address, and calls <code>startTask</code>, <code>click</code> and <code>complete</code>. Think of it as a postbox inside the phone. Signals go into the postbox first, which is saved on the phone, so closing the app doesn’t lose them. Every second or so the kit sends what is waiting in one bundle of up to 50. The collector answers for each signal on its own. “Stored” and “already had it” leave the postbox. “Refused” (a wrong shape) is thrown away, because sending it again won’t help. “No answer” stays in the postbox and is tried again after 2, 4, 8 seconds and so on, up to a minute. The task clock only runs while the app is on screen. Before anything is saved, the kit removes names, emails, phone numbers, amounts and typed text. Nothing is saved at all until the employee says yes. There is one core and three thin wrappers: <code>/react-native</code> (watches whether the app is on screen), <code>/web</code> (browser storage, and sends when the tab closes) and <code>/react</code> (a hook that starts a task when a screen opens and reports it as given up if the screen closes unfinished). Adobe comparison: this is the Adobe Experience Platform Mobile SDK with the Edge extension. The key plays the part of the datastream ID, the per-signal answers play the part of Assurance’s event validation, and <code>npm pack</code> making a <code>.tgz</code> file is how you would ship a private build before it goes into a company package registry. Three checks prove it fits the platform:</p>
+<ul style="max-width:84ch">
+<li><code>npm run sdk:test</code>: 16 tests (consent, the on-screen clock, retry when offline, surviving a restart, sign-out).</li>
+<li><code>test/sdk-contract.test.ts</code>: every signal the kit builds passes the collector’s own checks and the MSIL pack’s shapes.</li>
+<li><code>npm run smoke</code>: sends through the kit to the running platform, then reads the signal back and checks the email it was given was removed.</li>
+</ul>
+<p style="max-width:84ch">What is left: One App still uses its older built-in version. Switching it over takes a few lines, shown in <code>packages/sdk/README.md</code>. After that it needs a try on a real Android phone and iPhone.</p>
+
+<h3 style="margin-top:44px">Motion that explains, not decorates</h3>
+<p style="max-width:84ch">The console now moves the way Apple’s apps do: quickly, quietly, and only to show what changed. When a page opens, the title and then each block rise a few pixels into place, a beat apart, so the eye reads them in order. Changing a filter doesn’t replay that. The new numbers just fade in where they stand, so you can tell the page updated without losing your place. Charts draw themselves once: bars grow from the baseline, left to right; lines trace from the first day to the last; the busiest-times grid sweeps across the hours; the EX Index ring blooms journey by journey. Tooltips and menus settle in instead of blinking. Buttons sink slightly when pressed. Task cards lift by one pixel under the pointer. The top bar is frosted glass and gains a hairline edge once the page scrolls under it. The line under the chosen tab grows in from its centre. Everything uses one pair of easing curves (fast start, slow settle), lasts between 0.15 and 0.7 seconds, and is switched off for anyone whose computer asks for reduced motion. Adobe comparison: Adobe’s Spectrum design system has the same rules (short, purposeful motion; respect reduced motion). Analysis Workspace animates its charts on first draw in the same way. The code is the Motion section at the end of <code>public/app/orbit.css</code>, plus two small helpers in <code>public/app/console.js</code> (<code>entering</code>, <code>delay</code>).</p>
+
+<details><summary>Run the live demo yourself</summary>
+<ul>
+<li>Start orbit experience (<code>npm run dev</code>, port 3003) and One App (<code>npm run dev</code> in <code>one-app</code>, ports 5173 and 4000). Start One App from a terminal without a web proxy, or with <code>NO_PROXY=localhost,127.0.0.1</code>.</li>
+<li>In One App, switch on "Help improve orbit" in Me, sign in as Priya Singh and apply for a day of leave.</li>
+<li>In orbit experience, choose the Live workspace, open Journeys, People, and type 108812. Each new signal appears within a few seconds.</li>
+<li>Overview stays empty in Live until 10 people have used the app. That is the privacy rule working. The Demo workspace shows every page with made-up people, IDs 500001 to 501400.</li>
+</ul></details>
+</div></section>
+
+<section class="band"><div class="in">
+<h3>The console now behaves like one application, not a set of pages</h3>
+<p style="max-width:84ch">On 12 December we checked every page side by side, the way a design reviewer would, and fixed what made it feel like separate pages put together. Think of a well-run office building. Every floor has the same signs in the same places, a directory in the lobby, and the stockroom sits behind the shop floor, not in front of it. The fixes follow the same idea.</p>
+<ul style="max-width:84ch">
+<li><strong>A sign that says where you are.</strong> The top bar shows a short trail, such as Analytics / Usage. Adobe Experience Platform shows the same trail above every page.</li>
+<li><strong>A top bar that starts from where you stand.</strong> Adobe puts the sandbox (“Prod”) on the right and the product name on the left, as separate things. Ours reads as one path, left to right: the sandbox badge, the workspace, then the place (<em>Demo · Maruti Suzuki India / Analytics</em>); the page itself is the underlined tab below. Click the first part to change workspace. On the right sit Search, Alerts and Help.</li>
+<li><strong>Alerts about the experience, not the system.</strong> Adobe’s bell tells you a job finished. Ours tells you a journey moved more than normal variation, a change you are tracking improved or got worse, an app went quiet this week, or signals were refused. It is the same idea as Adobe Analytics’ Intelligent Alerts, worked out from reports the console already has (<code>public/app/alerts.js</code>). The red number is what you haven’t opened yet on this browser.</li>
+<li><strong>A directory in the lobby.</strong> The Search box, or Cmd+K, finds any page, journey or task by name and keeps your filters. Before you type, it lists the pages you opened last, like Adobe’s “Recently accessed”. It works like the search at the top of Adobe Experience Cloud.</li>
+<li><strong>Every page is laid out the same way.</strong> The title and its main button sit on one line, any tabs sit under them, and the filters sit on their own line. It is the same order on every page.</li>
+<li><strong>A number with its context.</strong> Each big number now has one small line under it, such as “205 a day” or “5,007 of 5,741 tasks”. Analysis Workspace does the same with the comparison line in its summary numbers.</li>
+<li><strong>Empty places say what to do next.</strong> An empty page says what belongs there, with a button to start, instead of a grey line of text.</li>
+<li><strong>The stockroom stays behind the shop floor.</strong> On Connected apps and Access, the list of what already exists comes first. The form to add something new sits below it, and a button in the header takes you to it.</li>
+<li><strong>Long lists stay inside their card.</strong> The Signals feed scrolls inside its own box under a header that stays put. A test workspace with 37 keys shows 8 and a “Show all 37” button.</li>
+
+<li><strong>Our own dropdowns and date picker.</strong> Before, every dropdown opened the computer’s own list: grey and plain on Windows, a scroll wheel on an iPhone. Now orbit draws its own list and calendar, so it looks and works the same on every device, keyboard included (arrows, a letter to jump, Enter, Esc). Adobe’s Spectrum “Picker” does the same job. The browser’s own control is still there underneath, hidden, holding the value, so the forms work as before.</li>
+<li><strong>A design system you can open.</strong> Help → Design system (<code>/app/design</code>) shows every colour, type size, spacing, mark, control, chart and card, with the rules for using them. It is live: it reads the console’s own stylesheet and draws with the console’s own code, so it can never fall out of date. Adobe’s equivalent is the Spectrum website; ours is a page inside the product.</li>
+<li><strong>One way to do each thing.</strong> Building the design system showed where the console did one job two or three ways: two kinds of card, three kinds of “nothing here yet”, Contracts in two places, and three ways to say the demo data is synthetic. Each now has one way, the way Adobe’s Spectrum allows one button style per job. We also checked the app colours as a set with a colour-blindness checker: the kiosk and server colours were too close to others (server cyan was nearly the phone’s teal), so kiosk is now orange and server olive.</li>
+<li><strong>Lighter, more modern type.</strong> The console now uses one typeface, Geist, for headings, numbers and text (and Geist Mono for code), and every weight is one step lighter: titles are semi-bold, not bold. Adobe does the same with its own Adobe Clean across Experience Cloud: one family, light weights, so the numbers stand out rather than the labels. Explore was tidied at the same time: its buttons moved up beside the title and the four drop zones became one low strip, so the answer starts near the top of the screen.</li>
+</ul>
+<p style="max-width:84ch"><em>In our code:</em> <code>public/app/jump.js</code> (search), <code>shell.js</code> (trail, header order, the scroll-to-form button), <code>tile({ note })</code> in <code>charts.js</code>, <code>emptyState()</code> in <code>console.js</code>, and the “application frame” section at the end of <code>orbit.css</code>.</p>
+</div></section>
+
+<section class="band" id="words"><div class="in">
+<h2>The word book</h2>
+<p class="say">The platform uses some big words. Here is what they mean.</p>
+<div class="words" id="wd"></div>
+</div></section>
+
+<section class="band tint" id="end"><div class="in"><div class="two" style="margin-top:0">
+<div><h2>Did you get it?</h2><div class="quiz" id="qz"></div></div>
+<div><h2>Now try the real one</h2>
+<p class="say">Open the platform and pick the Demo workspace. Everyone in it is pretend.</p>
+<ol class="try"><li><span>Look at the <b>ring</b>. Find the coral slice. That road is the bumpiest.</span></li><li><span>In the <b>Tasks</b> table, find a <b>red number with a ▼</b>.</span></li><li><span>Open <b>Improvements</b> and pick it. The panel beside it says <b>why</b>, and which groups find it hardest.</span></li><li><span>Press <b>Create a nudge</b> to show a little helper message, or <b>Track a process change</b>.</span></li><li><span>Come back in a few weeks and look at <b>Changes being tracked</b>.</span></li></ol>
+<p class="foot">It runs at <code>localhost:3003/app</code>, only on the computer where it is installed.</p></div></div>
+<p class="foot">The numbers in this guide are from the platform's demo, rounded. They describe no real people.</p>
+</div></section>
+
+<script>{
+const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),R=Math.round;
+const heat=s=>{const p=[[25,[222,103,88]],[50,[246,205,197]],[62,[238,239,245]],[75,[186,191,240]],[95,[129,137,242]]];if(s<=25)return`rgb(${p[0][1]})`;for(let i=1;i<5;i++){const[a,c]=p[i-1],[b,d]=p[i];if(s<=b)return`rgb(${c.map((v,k)=>R(v+(d[k]-v)*(s-a)/(b-a)))})`}return`rgb(${p[4][1]})`};
+
+/* The road */
+const B=[['Too much to do',47,20,'Eight steps and three minutes. Three steps would be enough.'],['Had to do it twice',51,15,'One in five people gave up, or had it sent back.'],['Waiting and waiting',58,15,'The answer took more than two days.'],['It broke',61,15,'Four times in a hundred, something went wrong.'],['Running around',67,10,'People had to go and use another app too.'],['It felt yucky',33,20,'Only about half the people said it went well.']];
+const flat=B.map(()=>0),h=B.map(b=>(100-b[1])/67);let px=0.04,said='Bigger bumps hurt more. Which one would you flatten first?';
+const heroScore=()=>R(B.reduce((n,b,i)=>n+b[2]*(flat[i]?100:b[1]),0)/100+5);
+const cx=i=>(i+.75)/6.5;
+const ground=(x,W,H)=>{let y=H*.70;B.forEach((b,i)=>{const d=(x/W-cx(i))/(W<600?.027:.023);y-=Math.max(0,h[i])*H*.33*Math.exp(-d*d/2)});return y};
+const hill=(W,H,base,amp,f,p)=>{let d=`M0 ${H}`;for(let x=0;x<=W+20;x+=20)d+=`L${x} ${H*base-Math.sin(x/W*f+p)*H*amp-Math.sin(x/W*f*2.3+p)*H*amp*.35}`;return d+`L${W+20} ${H}Z`};
+const road=$('road');let face;
+const paint=()=>{const W=road.clientWidth,H=road.clientHeight;if(!W)return;let d=`M0 ${H}L0 ${ground(0,W,H)}`,top='';for(let x=0;x<=W;x+=4){const y=ground(x,W,H).toFixed(1);d+=`L${x} ${y}`;top+=`${x?'L':'M'}${x} ${y}`}
+let b='';B.forEach((_,i)=>{if(h[i]<.04)return;const c=cx(i)*W,w=W*.05;let q=`M${c-w} ${ground(c-w,W,H)}`;for(let x=c-w;x<=c+w;x+=4)q+=`L${x} ${ground(x,W,H).toFixed(1)}`;b+=`<path data-b="${i}" d="${q}" fill="none" stroke="var(--bump)" stroke-width="12" stroke-linecap="round" style="cursor:pointer"/>`});
+road.innerHTML=`<circle cx="${W*.8}" cy="${H*.2}" r="${H*.12}" fill="#fff" opacity=".55"/><path d="${hill(W,H,.56,.1,7,1)}" fill="var(--h1)"/><path d="${hill(W,H,.7,.08,9,3.4)}" fill="var(--h2)"/><path d="${d}L${W} ${H}Z" fill="var(--road)"/><path d="${top}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>${b}<g id="dot"></g>`;face=road.querySelector('#dot');place()};
+const place=()=>{const W=road.clientWidth,H=road.clientHeight;if(!face||!W)return;const r=clamp(W*.022,16,26),x=px*W,y=ground(x,W,H)-r-6,s=(ground(x+6,W,H)-ground(x-6,W,H))/12,sad=Math.abs(s)>.22||h.some((v,i)=>v>.2&&Math.abs(px-cx(i))<.045);
+face.setAttribute('transform',`translate(${x} ${y})`);face.innerHTML=`<circle r="${r}" fill="#F7A21B"/><circle cx="${r*.02}" cy="${-r*.12}" r="${r*.12}" fill="#0C0E2A"/><circle cx="${r*.52}" cy="${-r*.12}" r="${r*.12}" fill="#0C0E2A"/><path d="${sad?`M${r*.06} ${r*.46}Q${r*.28} ${r*.22} ${r*.5} ${r*.46}`:`M${r*.02} ${r*.22}Q${r*.28} ${r*.58} ${r*.54} ${r*.22}`}" fill="none" stroke="#0C0E2A" stroke-width="${r*.11}" stroke-linecap="round"/>`;return s};
+const chips=()=>{$('bb').innerHTML=B.map((b,i)=>`<button type="button" data-b="${i}" aria-pressed="${!!flat[i]}">${flat[i]?'Smooth!':b[0]}</button>`).join('')+`<p aria-live="polite"><span>${said}</span><button type="button" data-b="all">${flat.every(Boolean)?'Bumpy again':'Flatten them all'}</button></p>`;$('hs').textContent=heroScore()};
+const press=k=>{if(k==='all'){const v=flat.every(Boolean)?0:1;flat.fill(v);said=v?'So smooth! Dot is happy, and the score is 100.':'Oh no, bumps! Which one would you flatten first?'}else{flat[k]=flat[k]?0:1;said=flat[k]?`${B[k][3]} Now it's smooth.`:`The bump is back. ${B[k][3]}`}chips();if(calm){B.forEach((b,i)=>h[i]=flat[i]?0:(100-b[1])/67);paint()}};
+$('bb').onclick=e=>{const b=e.target.closest('[data-b]');if(b){const k=b.dataset.b;press(k==='all'?k:+k);$('bb').querySelector(`[data-b="${k}"]`)?.focus()}};
+road.onclick=e=>{const b=e.target.closest('[data-b]');if(b)press(+b.dataset.b)};
+const roadWatch=new ResizeObserver(paint);roadWatch.observe(road);chips();
+let seen=true,last=0;const roadSeen=new IntersectionObserver(e=>{seen=e[0].isIntersecting});roadSeen.observe(road);
+if(!calm)requestAnimationFrame(function roll(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(seen){let moved=false;B.forEach((b,i)=>{const go=flat[i]?0:(100-b[1])/67;if(Math.abs(h[i]-go)>.004){h[i]+=(go-h[i])*Math.min(1,dt*7);moved=true}else h[i]=go});if(moved)paint();const s=place()||0;px+=dt*.13*(s<0?1/(1-s*3.2):1+s*.8);if(px>1.04)px=-.04}requestAnimationFrame(roll)});
+else{px=cx(0)-.07}
+
+/* A pretend task: counts the reader's own taps and time */
+let T;const fresh=()=>{T={at:'start',taps:0,day:null,t0:0,d:[]}};fresh();
+const ding=(s,no)=>T.d.push([s,no]);
+const phone=()=>{const p=$('ph');
+p.innerHTML=T.at==='start'?`<h3>Work app</h3><p>Dot wants a day off to visit Grandma.</p><button class="go" data-a="go">Ask for a day off</button>`
+:T.at==='day'?`<h3>Which day?</h3><div class="days">${['Mon','Tue','Wed','Thu','Fri'].map(d=>`<button data-a="day" data-d="${d}" aria-pressed="${T.day===d}">${d}</button>`).join('')}</div><div class="row"><button data-a="quit">Give up</button><button class="go" data-a="why" ${T.day?'':'disabled'}>Next</button></div>`
+:T.at==='why'?`<h3>Why?</h3><p>Pick one.</p><div class="row">${['Family','Rest','A party'].map(d=>`<button data-a="send">${d}</button>`).join('')}</div><button data-a="quit">Give up</button>`
+:T.at==='felt'?`<h3>Sent!</h3><p>Was that easy? (It only asks this now and then.)</p><div class="row"><button data-a="yes">Yes</button><button data-a="no">Not really</button></div>`
+:T.at==='gone'?`<h3>Dot gave up</h3><p>That's useful to know too. Now we can see where the bump is.</p><button class="go" data-a="again">Try again</button>`
+:`<h3>All done</h3><p>${T.day} off. Have fun at Grandma's!</p><button class="go" data-a="again">Do it again</button>`;
+$('dg').innerHTML=T.d.length?T.d.map(([s,no])=>`<li class="${no?'no':''}">${no?'':'<i></i>'}<span>${s}</span></li>`).join(''):'<li class="no"><span>Quiet so far. Press the button in the app.</span></li>'};
+$('ph').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;T.taps++;const sec=()=>Math.max(1,R((performance.now()-T.t0)/1000));
+if(a==='go'){T.t0=performance.now();T.at='day';ding('<b>Ding!</b> Someone started “ask for a day off”.')}
+else if(a==='day')T.day=b.dataset.d;
+else if(a==='why')T.at='why';
+else if(a==='send'){const s=sec();T.at='felt';ding(`<b>Ding!</b> They finished. ${T.taps} taps, ${s} ${s===1?'second':'seconds'}.`);ding('Not heard: who it was, which day, or why.',1)}
+else if(a==='quit'){ding(`<b>Ding!</b> They gave up at “${T.at==='day'?'pick a day':'say why'}”, after ${T.taps} taps.`);T.at='gone'}
+else if(a==='yes'||a==='no'){ding(`<b>Ding!</b> They said: ${a==='yes'?'easy':'not easy'}.`);ding('<b>Ding!</b> The boss said yes, one day later.');T.at='end'}
+else fresh();phone()};phone();
+
+/* Seven clues, with the platform's own targets for this task */
+const Q=[
+['Was it a lot of work?','We see it: steps and minutes.',3,12,.1,8.2,20,v=>`${v.toFixed(1)} steps, ${(1+(v-3)*.4544).toFixed(1)} min`,v=>((12-v)/9+(6-(1+(v-3)*.4544))/5)*50],
+['Did it work the first time?','We see it: finished, and not sent back.',60,98,1,79.5,15,v=>`${R(v)} in 100 people`],
+['Did they wait long?','We see it: from asking until the answer.',24,96,1,54,15,v=>v<48?`${R(v)} hours`:`${(v/24).toFixed(1)} days`],
+['Did it break?','We see it: errors on the screen.',.5,10,.1,4.2,15,v=>`${v.toFixed(1)} in 100 tries`],
+['Could they stay in one place?','We see it: moves to another app.',0,3,.1,1,10,v=>`${v.toFixed(1)} extra apps`],
+['How did it feel?','We ask this one. One tap, now and then.',30,90,1,50,20,v=>`${R(v)} in 100 happy`],
+['Is it the same for everyone?','We see it: the unluckiest group against all the others.',70,100,1,100,5,v=>v>99?'Same for all':`${R(v)}% as good for some`]];
+/* slider goes from worst (left) to target (right); up: a bigger value is better */
+const up=[0,1,0,0,0,1,1],st=Q.map(q=>({v:q[5],on:true}));
+const marks=(q,i)=>{const[, ,lo,hi]=q,v=st[i].v;return clamp(q[8]?q[8](v):up[i]?100*(v-lo)/(hi-lo):100*(hi-v)/(hi-lo),0,100)};
+$('qs').innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><div class="t"><h3>${q[0]}</h3><p>${q[1]} Counts ${q[6]}.</p></div><div class="s"><span class="v" id="v${i}"></span><input type="range" id="r${i}" min="${q[2]}" max="${q[3]}" step="${q[4]}" ${up[i]?'':'style="direction:rtl"'} aria-label="${q[0]}"></div><output id="o${i}" for="r${i}"></output><label><input type="checkbox" id="c${i}">We don't know</label></div>`).join('');
+const lab=()=>{let sum=0,w=0;Q.forEach((q,i)=>{const s=st[i],m=marks(q,i);if(s.on){sum+=m*q[6];w+=q[6]}$('q'+i).className=s.on?'q':'q off';$('r'+i).value=s.v;$('r'+i).disabled=!s.on;$('r'+i).setAttribute('aria-valuetext',q[7](s.v));$('c'+i).checked=!s.on;$('v'+i).textContent=s.on?q[7](s.v):'No clue yet';$('o'+i).textContent=s.on?R(m):'–'});
+const ok=w>=50,t=ok?R(sum/w):null;$('ls').textContent=ok?t:'?';$('jar').innerHTML=ok?Q.map((q,i)=>st[i].on?`<i style="height:${marks(q,i)*q[6]/w}%"></i>`:'').join(''):'';
+$('lw').textContent=!ok?`We only know ${w} out of 100 of the story. That's less than half, so there is no score. Guessing isn't allowed!`:(t>=70?'Working well! That road is nice and smooth.':t>=50?'Uneven. Some bumps left.':'Struggling. Lots of bumps.')+(w<100?` We know ${w} out of 100 of the story.`:'')};
+$('qs').oninput=e=>{const i=+e.target.id.slice(1);if(e.target.type==='range')st[i].v=+e.target.value;else st[i].on=!e.target.checked;lab()};
+$('lr').onclick=()=>{Q.forEach((q,i)=>st[i]={v:q[5],on:true});lab()};
+$('lb').onclick=()=>{Q.forEach((q,i)=>st[i]={v:up[i]?q[3]:q[2],on:true});lab()};lab();
+
+/* The ring, with the platform's own weights and cap */
+const J=[['Pay and money',.567,71,1],['Days off and clocking in',.944,76,1],['Everyday work',.39,82],['Meetings',.286,79],['Trips and receipts',.075,46],['Asking for help',.061,54],['Starting a new job',.021,63],['Nobody knows yet',.25,null]];
+let js=J.map(j=>j[2]),pick=4;
+const wedge=(a,b,r1,r2)=>{const p=(r,t)=>`${(r*Math.cos(t)).toFixed(1)} ${(r*Math.sin(t)).toFixed(1)}`,f=b-a>Math.PI?1:0;return`M${p(r2,a)}A${r2} ${r2} 0 ${f} 1 ${p(r2,b)}L${p(r1,b)}A${r1} ${r1} 0 ${f} 0 ${p(r1,a)}Z`};
+const ring=()=>{const tiny=innerWidth<560;$('rg').setAttribute('viewBox',tiny?'-172 -172 344 344':'-282 -186 564 372');let sum=0,w=0,worst=0;J.forEach((j,i)=>{if(js[i]===null)return;sum+=j[1]*js[i];w+=j[1];if(j[3]&&js[i]<js[worst])worst=i});const mean=sum/w,cap=js[worst]+15,held=cap<mean,total=R(Math.min(mean,cap));
+const open=.28,all=2*Math.PI-open,least=.11,raw=J.map(j=>Math.max(least,j[1]/2.6*all)),k=all/raw.reduce((a,b)=>a+b);let a=-Math.PI/4+open/2,s='';
+J.forEach((j,i)=>{const b=a+raw[i]*k,m=(a+b)/2,v=js[i];s+=v===null?`<path d="${wedge(a+.02,b-.02,88,158)}" fill="none" stroke="#7E87F0" stroke-dasharray="4 5"/>`:`<g class="slice" tabindex="0" role="button" data-i="${i}" aria-pressed="${i===pick}" aria-label="${j[0]}, ${v}"><path class="tr" d="${wedge(a+.02,b-.02,88,158)}" fill="#2C34B8" ${i===pick?'stroke="#fff" stroke-width="4"':''}/><path d="${wedge(a+.02,b-.02,88,88+70*Math.max(.04,v/100))}" fill="${v<50?'#FF9385':'#C9CDF7'}" pointer-events="none"/></g>`;
+if(!tiny&&raw[i]*k>.5&&v!==null){const x=174*Math.cos(m),y=174*Math.sin(m),c=Math.cos(m),wds=j[0].split(' '),h2=Math.ceil(wds.length/2),ls=wds.length>2?[wds.slice(0,h2).join(' '),wds.slice(h2).join(' ')]:[j[0]];s+=ls.map((l,n)=>`<text x="${x}" y="${y+5+(n-(ls.length-1)/2)*17}" fill="#C9CDF7" font-size="14" text-anchor="${c>.25?'start':c<-.25?'end':'middle'}">${l}</text>`).join('')}a=b});
+const keep=document.activeElement?.dataset?.i;$('rg').innerHTML=s+`<text y="20" fill="#fff" text-anchor="middle" style="font:800 78px Manrope;letter-spacing:-.05em">${total}</text><text y="46" fill="#C9CDF7" font-size="15" text-anchor="middle">the whole score</text>`;if(keep)$('rg').querySelector(`[data-i="${keep}"]`)?.focus();
+$('rn').textContent=`${J[pick][0]}: ${js[pick]}`;$('rs').value=js[pick];
+$('rt').textContent=held?`${J[worst][0]} is super important, and it's in trouble. So the whole score can't go above ${R(cap)}, even though the rest adds up to ${R(mean)}. We can't pretend everything is fine!`:J[pick][1]<.1?`${J[pick][0]} is a thin slice. Moving it barely changes the big number, but for the people who need it, it matters a lot.`:J[pick][3]?`${J[pick][0]} is a wide, very important slice. Move it and the big number moves too.`:`${J[pick][0]} is a middle-sized slice. Slide it and watch the big number.`};
+const choose=e=>{const g=e.target.closest('[data-i]');if(g){pick=+g.dataset.i;ring()}};
+$('rg').onclick=choose;$('rg').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e)}};
+$('rs').oninput=e=>{js[pick]=+e.target.value;ring()};$('rb').onclick=()=>{pick=0;js[0]=15;ring()};$('rr').onclick=()=>{js=J.map(j=>j[2]);ring()};addEventListener('resize',ring);ring();
+
+/* Marks from the real tool logos */
+const D='<circle cx="184.6" cy="71.4" r="30" fill="#F7A21B"/>',ln=(d,w)=>`<path fill="none" stroke="var(--m,var(--blue))" stroke-width="${w}" d="${d}"/>`,sh=d=>`<path fill="var(--m,var(--blue))" d="${d}"/>`,ci=(x,y,r)=>`<circle fill="var(--m,var(--blue))" cx="${x}" cy="${y}" r="${r}"/>`;
+const M={today:'<path fill="var(--m,var(--blue))" d="M35 22A106 106 0 0 1 35 234L35 182A54 54 0 0 0 35 74ZM195 234A106 106 0 0 1 142 36.2L168 81.2A54 54 0 0 0 195 182Z"/><circle cx="195" cy="48" r="26" fill="#F7A21B"/>',
+signals:ln('M184.6 145.4A74 74 0 0 1 110.6 71.4M184.6 203.4A132 132 0 0 1 52.6 71.4',36)+D,graph:ln('M184.6 71.4L62 98L148 202Z',20)+ci(62,98,34)+ci(148,202,34)+D,profiles:ln('M208 130.8A80 80 0 0 1 136.4 207.6M119.6 207.6A80 80 0 0 1 48.4 136.4M48.4 119.6A80 80 0 0 1 125.2 48',44)+D,pulse:sh('M36 166h40V222h-40ZM100 136h40V222h-40ZM164.6 118h40V222h-40Z')+D,cohorts:ci(71.6,71.4,38)+ci(71.6,184.4,38)+ci(184.6,184.4,38)+D,nudges:ln('M36 126H130V220',44)+D,loops:ln('M202 136A79 79 0 0 1 44 136A50 50 0 0 1 144 136A23 23 0 0 1 98 136',29)+D,journeys:ln('M56 204H120A64.6 64.6 0 0 0 184.6 139.4V118',40)+ci(56,204,34)+D,friction:ln('M32 214L72 140L114 196L154 122',36)+D,trust:sh('M40 44H138.4A52 52 0 0 0 200 121V130C200 178 164 212 120 230C76 212 40 178 40 130Z')+D};
+const mk=n=>`<svg viewBox="0 0 256 256" aria-hidden="true">${M[n]}</svg>`;
+
+/* Four rooms */
+const RM=[['today','Overview','How is everyone doing?'],['journeys','Analytics','Why is it hard, and for who?'],['nudges','Actions','What are we fixing?'],['signals','Data','Are the dings arriving?']];
+const C=['Work','First time','Wait','Broke','One place','Felt','Fair'],G=[['Bring a receipt',[53,33,74,62,46,0,100]],['Fix a clock-in',[48,51,58,61,68,33,100]],['See your payslip',[71,86,88,80,77,56,41]],['Ask for a day off',[86,82,91,87,88,81,79]]];
+const WHY=[['is too much work. People do far more steps than they should.','Take some steps away.'],['often has to be done twice. People stop in the middle, or it comes back.','Find the step where people stop.'],['takes too long to answer.','Ask who is holding it up.'],['breaks too often.','Tell the team that looks after it.'],['sends people off to other apps.','Put it all in one place.'],['makes people feel bad.','Ask them what went wrong, then fix that first.'],['is much harder for one group than for the others.','Look at who it is. Maybe the words are in the wrong language.']];
+let room=0,sq=[0,5],lens=0;
+const L=[['Scorecard',[['Trips, receipts',46],['Asking for help',54],['New job',63],['Pay and money',71],['Days off',76]],'Which job is bumpy? Trips and receipts!'],['Compare groups',[['Factory floor',67],['Managers',78],['Office',80],['New people',89]],'Who has it harder? People on the factory floor.'],['Usage',[['Monday',100],['Friday',98],['Saturday',29],['Sunday',2]],'When do people do these jobs? Mostly in the week. Sunday is for resting.']];
+const inside=()=>{const bars=(r,cut)=>`<div class="bars">${r.map(([n,v])=>`<div><span>${n}</span><b class="${cut&&v<50?'low':''}" style="width:${v}%"></b><span>${v}</span></div>`).join('')}</div>`;
+$('rm').innerHTML=RM.map((r,i)=>`<button type="button" data-r="${i}" aria-pressed="${i===room}">${mk(r[0])}<h3>${r[1]}</h3><span>${r[2]}</span></button>`).join('');
+const[a,b]=sq,s=G[a][1][b];
+$('ri').innerHTML=room===0?`<div><table class="g"><thead><tr><th></th>${C.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${G.map((g,y)=>`<tr><th>${g[0]}</th>${g[1].map((v,x)=>`<td><button type="button" data-s="${y},${x}" aria-pressed="${y===a&&x===b}" aria-label="${g[0]}, ${C[x]}: ${v}" style="background:${heat(v)}">${v}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div><div aria-live="polite"><h3>${G[a][0]}, “${C[b]}”: ${s}</h3><p style="margin-top:8px">${s>=70?'This one is nice and smooth. Leave it alone and pick a redder square.':`This job ${WHY[b][0]} <b>${WHY[b][1]}</b>`}</p><p style="margin-top:14px">This is the main trick of the whole platform: <b>red means hard. Press it, and it tells you why.</b></p></div>`
+:room===1?`<div><div class="row" style="margin-bottom:20px">${L.map((l,i)=>`<button type="button" data-l="${i}" aria-pressed="${i===lens}">${l[0]}</button>`).join('')}</div>${bars(L[lens][1],lens<2)}</div><div aria-live="polite"><h3>${L[lens][2]}</h3><p style="margin-top:10px">Same jobs, three ways to look. It's like looking at a toy from the front, the side and the top.</p>${lens===2?'<p style="margin-top:10px">Here 100 is the busiest day.</p>':''}</div>`
+:room===2?`<div><h3>Two ways to fix a bump</h3><ul><li><b>Fix the road.</b> Take steps away, or mend what is broken. This is usually best.</li><li><b>Put up a sign.</b> A little message in the app that helps at the right moment. That's called a nudge.</li></ul></div><div><h3>Then check if it worked</h3><ul><li>Ask for a day off: 10 steps, now 6. <b>Getting easier.</b></li><li>Book a room: 89, now 88. <b>No clear change.</b> Try something else.</li><li>Take out savings: <b>Too early to tell.</b> Wait a bit.</li></ul></div>`
+:`<div>${bars([['Web app',100],['Helper computer',63],['Phone app',63],['Factory screen',14],['Old app',6]])}<p style="margin-top:14px;font-size:15px;color:var(--soft)">How many dings come from each app. 100 is the noisiest one.</p></div><div><h3>The engine room</h3><p style="margin-top:8px">Grown-ups who look after the computers come here. They check that every app is ringing its bell, and that the dings are the right shape.</p><p style="margin-top:10px">If you're not one of them, you can skip this room.</p></div>`};
+$('rm').onclick=e=>{const b=e.target.closest('[data-r]');if(b){room=+b.dataset.r;inside();$('rm').querySelector(`[data-r="${room}"]`).focus()}};
+$('ri').onclick=e=>{const q=e.target.closest('[data-s]'),l=e.target.closest('[data-l]');if(q){sq=q.dataset.s.split(',').map(Number);inside();$('ri').querySelector(`[data-s="${sq}"]`).focus()}else if(l){lens=+l.dataset.l;inside();$('ri').querySelector(`[data-l="${lens}"]`).focus()}};inside();
+
+/* Before and after */
+const S=[45,44,44,43,43,45,48,55,65,74,81,85,86,86,86,86],from=5;
+const after=()=>{const n=+$('bw').value,s=$('bf'),W=s.clientWidth,H=s.clientHeight;if(W){const x=i=>44+i/15*(W-74),y=v=>H-40-(v-30)/70*(H-66),line=(a,b)=>S.slice(a,b+1).map((v,k)=>`${k?'L':'M'}${x(a+k)} ${y(v)}`).join('');
+s.innerHTML=[40,60,80,100].map(v=>`<line x1="44" x2="${W-20}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="34" y="${y(v)+5}" text-anchor="end" font-size="14" fill="var(--soft)">${v}</text>`).join('')+`<rect x="${x(0)}" y="${y(100)}" width="${x(from)-x(0)}" height="${y(30)-y(100)}" fill="var(--bump)" opacity=".16"/><text x="${x(0)+6}" y="${H-14}" font-size="14" fill="var(--soft)">Before</text><text x="${x(from)+6}" y="${H-14}" font-size="14" fill="var(--soft)">After the fix</text><line x1="${x(from)}" x2="${x(from)}" y1="${y(100)}" y2="${y(30)}" stroke="var(--ink)" stroke-width="3"/><path d="${line(0,from+n)}" fill="none" stroke="var(--fill)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x(from+n)}" cy="${y(S[from+n])}" r="14" fill="#F7A21B"/>`}
+const v=S[from+n];$('bs').textContent=v;$('bv').textContent=n===0?'Too early to tell':v-44<6?'No clear change yet':'Getting easier!';
+$('bt').textContent=n===0?'We only just fixed it. Nobody has tried the new way enough times.':v-44<6?'It moved a tiny bit. That could just be luck, so we wait.':`It was about 44 marks before. Now it's ${v}. ${n>5?'People need fewer steps, and it has stayed that way.':'It keeps climbing. Slide on and see if it stays.'}`};
+$('bw').oninput=after;const afterWatch=new ResizeObserver(after);afterWatch.observe($('bf'));after();
+
+/* The window */
+const win=()=>{const n=+$('wr').value;$('wn').className=n>=10?'win open':'win';$('wn').innerHTML='<i></i>'.repeat(n)+`<div class="shut">Too few to show</div>`;$('wt').textContent=n>=10?`${n} people. The curtain opens!`:`${n} ${n===1?'person':'people'}. The curtain stays shut. ${10-n} more, please.`};
+$('wr').oninput=()=>{const n=+$('wr').value,w=$('wn');w.querySelectorAll('i').forEach(i=>i.remove());w.insertAdjacentHTML('afterbegin','<i></i>'.repeat(n));w.classList.toggle('open',n>=10);$('wt').textContent=n>=10?`${n} people. The curtain opens!`:`${n} ${n===1?'person':'people'}. The curtain stays shut. ${10-n} more, please.`};win();
+
+/* Word book */
+$('wd').innerHTML=[['today','EX Index','The one big number. It says how smooth all the roads are together.'],['journeys','Journey','A family of jobs that go together, like everything about pay.'],['friction','Friction','A bump. Something that makes a job harder than it should be.'],['signals','Signal','A ding from an app. “Someone started.” “Someone finished.”'],['profiles','Profiles','The big crowd split into groups, like office people and factory people.'],['pulse','Pulse','When people do their jobs: which days, and which hours.'],['graph','Graph','How many people use the phone app and the web app too.'],['cohorts','Cohort','A group picked by a rule, like “everyone at one factory”.'],['nudges','Nudge','A little sign in the app that helps you at the right moment.'],['loops','Loop','Help that comes back by itself, like “How is your first week going?”'],['trust','Trust','The promises, and the rules for working out the score.'],['friction','Fix','A bump someone is flattening. We check before and after.']].map(([m,t,d])=>`<div>${mk(m)}<span><h3>${t}</h3><p>${d}</p></span></div>`).join('');
+
+/* Quiz */
+const Z=[['A number is red with a ▼. What does it mean?',['That job is hard','That job is easy','Someone was naughty'],0,'It is far from its target. Open the task to see why.'],['Only 4 people did a job. What do you see?',['Their names','Nothing. Too few people','A score of zero'],1,'The curtain stays shut until there are 10.'],['A clue is missing. What do we do?',['Make one up','Give it zero','Leave it out'],2,'A missing clue is never zero, and never a guess.']],zs=Z.map(()=>null);
+const quiz=()=>{$('qz').innerHTML=Z.map((z,i)=>`<div><h3>${z[0]}</h3><div class="row">${z[1].map((o,k)=>`<button type="button" data-z="${i},${k}" class="${zs[i]===null?'':k===z[2]&&zs[i]===k?'yes':k===zs[i]?'oops':''}">${o}</button>`).join('')}</div><p style="margin-top:8px" aria-live="polite">${zs[i]===null?'':zs[i]===z[2]?`Yes! ${z[3]}`:'Not quite. Have another go.'}</p></div>`).join('')};
+$('qz').onclick=e=>{const b=e.target.closest('[data-z]');if(b){const[i,k]=b.dataset.z.split(',').map(Number);zs[i]=k;quiz();$('qz').querySelector(`[data-z="${i},${k}"]`).focus()}};quiz();
+}</script>
+</body>
+</html>

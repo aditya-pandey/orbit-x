@@ -1,18 +1,21 @@
-# Render blueprint for orbit experience: one web service. The database lives on Postgres;
-# (see docs/deploy.md); paste its DIRECT connection string as DATABASE_URL.
-# In Render: New > Blueprint > pick this repository.
+# Render blueprint for a TEST copy of orbit experience: one web service and
+# its own Postgres, both in Singapore (Render's nearest region to India).
+# For showing the platform with demo data and test phones only. Real employee
+# signals go to the pilot set-up in docs/deploy.md, once IT Security agrees.
+# In Render: New > Blueprint > pick this repository. Step by step: docs/test-demo.md
 services:
   - type: web
     name: orbit-experience
-    runtime: node
+    # The same image as Fly (Dockerfile): Node 24, no build step.
+    runtime: docker
+    dockerfilePath: ./Dockerfile
     # One instance only: rate limits, the journey engine and profile refresh
-    # timers live in this process's memory.
+    # timers live in this process's memory. Starter never sleeps, so a phone's
+    # first signal after a quiet hour still arrives, and it has a Shell for go-live.
     plan: starter
-    region: frankfurt
-    buildCommand: npm ci
+    region: singapore
     # Applies pending migrations to the control schema and every sandbox,
     # then starts the server. A failed migration stops the deploy.
-    startCommand: npm start
     healthCheckPath: /healthz
     autoDeploy: true
     envVars:
@@ -20,6 +23,8 @@ services:
         value: production
       - key: HOST
         value: 0.0.0.0
+      - key: PORT
+        value: "3003"
       - key: TRUST_PROXY
         value: "true"
       - key: COOKIE_SECURE
@@ -32,10 +37,26 @@ services:
       # Signs session cookies; Render makes a long random one.
       - key: SESSION_SECRET
         generateValue: true
-      # Neon's DIRECT string (no "-pooler" in the host), ending ?sslmode=require
+      # Turns employee IDs into pseudonyms. Set once, never change.
+      - key: IDENTITY_SECRET
+        generateValue: true
+      # The database below, by its private address inside Render.
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: orbit-experience-db
+          property: connectionString
       - key: RATE_LIMIT_COLLECT
         value: "300"
       - key: RATE_LIMIT_DECIDE
         value: "120"
+
+databases:
+  # Free: 1 GB, no backups, and Render deletes it 30 days after it is made
+  # (14 more days to upgrade). Fine for a test; not for the pilot.
+  - name: orbit-experience-db
+    plan: free
+    region: singapore
+    databaseName: orbit_experience
+    user: orbit
+    # Reachable only from services inside Render, never from the internet.
+    ipAllowList: []

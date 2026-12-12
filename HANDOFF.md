@@ -1,0 +1,254 @@
+# Handoff: orbit experience
+
+Last updated: 11 December 2026. Read this whole file before changing anything. It takes about ten minutes.
+
+## 1. What this is
+
+orbit experience measures how easy work is for **groups** of employees. It collects signals from employee apps, scores each journey (leave, pay, travel…) from 0 to 100, says why a score is low, and checks whether a fix helped.
+
+Three projects are involved:
+
+| Project | What it is | Where |
+|---|---|---|
+| **orbit experience** (this repo) | Collects, scores, shows, sends messages. Port 3003 | Here |
+| **One App**, shown to users as "orbit" | The employee app that sends signals. Web 5173, server (BFF) 4000 | Repo `ex-oneapp`, usually checked out beside this one as `../one-app` |
+| **Facet** | The customer data platform this engine was copied from. About 78% of the server and SQL code is still the same | Separate project. **Never edit it from here** |
+
+For the full picture with a clickable map, open `docs/orbit-architecture.html` in a browser. `docs/orbit-guide.html` explains the same thing for a beginner. `docs/orbit-implementation.html` explains to managers how an app joins, where it runs, how data is kept, what is ready and the plan to a pilot. `docs/orbit-build-guide.html` takes a junior developer from an empty folder to the whole platform in 15 steps. `README.md` covers the console, the workspaces and the rules.
+
+**Stage:** working prototype. Not hosted, no real employees, no security review, no load test. The owner is using `docs/orbit-architecture.html` to get approval for a pilot.
+
+## 2. Set it up from nothing
+
+Needs Node 24 or newer, and Docker. Tested from a clean copy on 10 December 2026.
+
+```bash
+npm ci
+cp .env.example .env
+npm run db:up
+until docker compose exec db pg_isready -U cdp; do sleep 1; done
+npm run migrate
+
+# The MSIL workspace: live, then the demo with made-up data
+npm run workspace -- create msil "Maruti Suzuki India" --time-zone Asia/Kolkata --allow-test --origin http://localhost:5173 --origin http://127.0.0.1:5173 --origin http://localhost:3003
+npm run configure -- packs/msil-orbit.json --space msil/prod
+npm run ex -- method methods/msil.json --space msil/prod
+npm run workspace -- sandbox msil/demo
+npm run configure -- packs/msil-orbit.json --space msil/demo
+npm run ex -- method methods/msil.json --space msil/demo
+npm run ex -- demo --space msil/demo
+
+# The workspace the end-to-end checks use
+npm run workspace -- create smoke "Smoke tests" --keep-starter --dev-keys --allow-test --origin http://localhost:3001 --conversion booking.button_clicked --conversion-label Bookings --time-zone Asia/Kolkata
+npm run workspace -- individual-access smoke on
+```
+
+Then run `npm run dev`, open http://localhost:3003/app and choose the **Demo** workspace. The EX Index should be about 75.
+
+Things that look wrong but aren't:
+- "its key already belongs to msil/prod" appears when the demo is configured. That is the rule that one key belongs to one sandbox.
+- With no `ADMIN_PASSWORD_HASH`, the local console is open and you are the admin. In production the server refuses to start without it and `SESSION_SECRET`.
+
+**On the owner's own Mac, skip the setup.** The database already exists inside Facet's container, `martechstack-db-1`, on port 5433. `npm run db:up` from this folder would clash with it. Never remove that container or its volume: it also holds Facet's data.
+
+Signals and scores live in the database, not in this repo. A fresh setup has only demo data.
+
+## 3. Check your work
+
+```bash
+npx tsc --noEmit   # types
+npm test           # 32 tests: scoring, filters and privacy rules, no server needed
+npm run smoke      # 180 checks; needs npm run dev running in another terminal
+```
+
+All three passed on 10 December 2026, also from a clean copy. One smoke check (the audit log entry for a people download) failed once and passed afterwards. It looks like a timing race.
+
+For any change to the console, look at it in a browser, at phone width as well.
+
+## 4. Rules that must not break
+
+The owner decided these. Ask before changing any of them.
+
+1. **Groups only, except People.** No screen or console API may show one person, or a count from 1 to 9. `src/ex/guard.ts` enforces it for everything. Add new routes and people-count field names there, with a test. The one exception, decided by the owner on 11 December 2026: People (`/api/ex/people`, `src/ex/people.ts`) opens one employee's profile for users a platform admin has given profile access (Data, Access, "Can open profiles"; `memberships.profile_access`). Platform admins always have it. Every profile opened is written to the audit log (at most once per user, profile and 10 minutes). Aggregates in Explore and every other page stay groups only.
+   - **Employee IDs are never stored.** `src/identity.ts` turns every ID that arrives (in `/collect`, `/collect/server`, `/api/decide`, `/api/experiment`) into `emp_` plus 24 hex characters: HMAC-SHA-256 of the workspace and the ID, keyed with `IDENTITY_SECRET`. Test IDs (`TEST-`, `PF-9`) stay as they are. A lookup by ID is a POST (`/api/ex/people/find`) so the ID never appears in an address or a log. Never change `IDENTITY_SECRET` once real data exists: every profile would split in two.
+2. **Missing data is never a score.** No zeros, no defaults, no guesses. The measure drops out and the evidence figure falls.
+3. **No names, emails, typed text or amounts** in any signal.
+4. **The score follows the EX-Next concept** (section 6). Weights and targets live in `methods/msil.json`. A published version never changes: raise `version` and publish again.
+5. **Signals are added, never edited.** They are deleted only by retention and by a person's request (`src/privacy.ts`).
+6. **Migrations are add-only.** Never edit one that has been applied. The next is `migrations/028_…sql` (and `migrations/control/005_…sql`).
+7. **Few dependencies.** Four packages: `fastify`, `@fastify/static`, `pg`, `dotenv`. No framework or bundler. The console's security policy blocks inline scripts and styles; setting `el.style` from JavaScript is fine.
+
+How the console should feel, learned from the owner's feedback:
+- Charts first, words as labels. An early version was rejected as "too much text".
+- Four places only: Overview, Analytics, Actions, Data. Ten equal apps was "too many" and confusing.
+- Dark mode (12 Dec 2026, owner: "Provide dark and light mode feature"). Gear > Appearance: System (default), Light, Dark, saved in localStorage `ox-theme`. `theme-boot.js` is a plain blocking script in every page's `<head>` that sets `<html data-theme>` before anything draws (no white flash; allowed by the CSP because it is a file). `orbit.css` has every colour as a token with a dark value in `:root[data-theme="dark"]`; 85 raw colours were turned into tokens (`--line`, `--track`, `--accent` for filled buttons, ramps). Dark text all clears 4.5:1. Chart colours drawn by script are swapped by `theme.js` (light colour to dark partner, and back), which also swaps brand marks to their reversed versions; a MutationObserver applies it to anything drawn later. Dark app colours were chosen with the dataviz validator against #14172C: web #5076EA, phone #16B09B, kiosk #B6522D, NEEV #B93C8C, server #A69C13 (all pairs pass). Score and amount cells use their own dark stops in `charts.js`. A new hard-coded colour in CSS or JS will be light-only: add a token, or a pair in `theme.js`.
+- Signals: "Each app" replaced the "Signals a day" chart and "What they are" (12 Dec 2026, owner agreed). One row per connected app: sparkline, signals, status (Sending, Quiet, Nothing yet) with the last day underneath. Later the same day (owner: "I do not want to scroll so down to see the live arriving now"): the four tiles went (their numbers are in the card's heading), and the feed sits first, beside Each app (w7 and w5; stacked under 1180px). The feed says "Signed in (the employee ID stays private)" and "Viewed the home screen" instead of "Identified as undefined" and "Viewed /". The chart had Usage's weekday shape and could not show which app had stopped. The common signal kinds are one line under the table.
+- Going live (12 Dec 2026, owner said yes to Fly in Mumbai as the pilot host until IT Security decides). `docs/deploy.md` is the guide. `Dockerfile` (node:24-slim, runtime packages only, runs as `node`, `npm start`), `.dockerignore`, `fly.toml` (`bom`, one machine always on, `/healthz`). Fly's managed Postgres doesn't run in Mumbai, so the database is a Mumbai Postgres from AWS, Azure or Google. `scripts/go-live.ts` (`npm run go-live`, plain node so it runs in the image): makes the workspace, allows One App's site, applies the pack **without its dev keys** (packs may now leave `writeKey` out, which keeps an existing key), publishes the method, issues random keys for apps without one, removes the unused generic prod apps, and prints One App's settings. Safe to run again; `--new-keys` replaces all. Checked 12 Dec on throwaway databases (dropped afterwards): fresh run, second run (keys kept), image build, start, health, go-live inside the container, new key accepted about a second after issue (the server reloads keys on a Postgres notice), dev key refused, other websites refused.
+- Test demo (12 Dec 2026). `docs/test-demo.md`: orbit experience on Render (`render.yaml` now Docker, Singapore, Starter, with its own free Postgres reachable only inside Render), go-live and the Demo-area commands in Render's Shell, the One App changes, the APK build and a demo script. Checked in the image on a throwaway database (dropped): go-live, then `workspace.ts sandbox msil/demo`, `configure.ts` pack, `ex.ts method`, `ex.ts demo` all run with plain node; the data takes 83 MB of the free 1 GB. **Found in One App:** the phone app never calls `setMobileTelemetryConsent`, so an installed APK sends nothing; the one-line fix is D1 in the guide (not applied: One App is the owner's to change). The phone also never sends ratings or app switches, so sentiment and continuity stay blank for phone tasks.
+- Navigation along the top (12 Dec 2026, owner: "left navigation should be fit at top"). The four places are a `nav.places` in the top bar beside the logo (white pill for the current one; marks hide under 1060px); the workspace pill moved to the right with search, alerts, help and the gear (its name hides under 1420px); the "/ Analytics" trail is gone, since the place is highlighted. `--rail` is 0 and the `.rail` element now only shows at 860px and below, as the bottom bar on phones. The bar's edges line up with the 1500px page. The view tabs, gear and Settings place are unchanged. The bullets below describe the left rail as it was before this.
+- Navigation (12 Dec 2026, replaces the 11 Dec opening sidebar, which the owner disliked: "it shows 4 options, but then you expand… so many options"). An 80 px indigo rail (`--indigo-band`, full height, flush left; only the rail is indigo) with the four places, which never expands. The views of the place you are in are tabs at the top of the page (`.view-tabs`, underlined, built in `shell.js` from `PLACES`). Setup pages moved out of Data into a `setup: true` place, Settings, opened from the gear in the top bar (Connected apps, Destinations, Access); they get the same tabs when you are on one. The Overview map shows only the rail places. `orbit-nav` in `localStorage` is cleared on load; the `nav-open` styles and the rail view transitions were removed.
+- Day charts (11 Dec 2026, asked by the owner; Signals dropped its chart on 12 Dec): Usage and Signals used `dailyChart` (`charts.js`): Total (columns, 7-day average from day 7, weekends shaded, today lighter) or one line per device or app, same axis, named at the right end. `weekGrid` leaves out quiet night hours while together they hold under 1% of tasks and says how many underneath; totals per hour (top) and per day (right); the busiest cell is ringed. `columnsByDay` was removed, and so was a stray `.column:hover path` rule that dimmed every chart on hover.
+- Motion (11 Dec 2026, asked by the owner: "Apple design… smooth or subtle animations"): all in the Motion section at the end of `public/app/orbit.css`, with one curve family (`--ease`, `--ease-out`). A page's first content rises 8 px in turn (`html[data-enter]`, set in `shell.js`, cleared by `filters.js` after the first draw); later filter changes only fade (`#content[data-motion="fade"]`). Charts animate once, on first draw (`entering()` and `delay()` in `console.js`, used in `charts.js` and `ex.js`): bars grow, lines draw (`pathLength: 1`), the week grid sweeps, the score ring blooms. A redraw after a resize doesn't animate. The tooltip fades (`.tip.is-on`, not `hidden`). Opening or folding the tab underline grows in when a tab is chosen. (The sidebar's view transitions went with the opening sidebar on 12 Dec.) Without view transitions the toggle is instant. Every animation uses fill-mode `backwards`, so no block keeps a transform that would trap the `position: fixed` menus in Explore. `prefers-reduced-motion` turns all of it off (checked). A thin moving line under the top bar shows only when loading takes over 0.3 s.
+- Top bar (12 Dec 2026, asked by the owner after showing Adobe Journey Optimizer's bar: "something that Adobe does or Facet has, but in a different way"). Left: the path to the page, starting with the sandbox badge and workspace (`[Demo] Maruti Suzuki India / Analytics`), so the workspace switcher is the first step of the path rather than a separate control (Adobe keeps them apart). Right: Search (with Recent pages first, kept in `localStorage` as `orbit-recent`), Alerts, Help. Alerts (`public/app/alerts.js`) are about the experience, not the system: a journey or the EX Index that moved more than normal variation, a tracked change that improved or got worse, an app that sent nothing this week, refused signals. They are worked out in the browser from `/api/ex/index`, `/api/ex/fixes` and `/api/ex/signals` after the page has drawn, kept 5 minutes in `sessionStorage`, and the red count is what this browser hasn't seen. Phones under 430 px show only the logo symbol. No app switcher: there is one product, and the seven tools are already on the rail and its tabs.
+- UX audit (12 Dec 2026, asked by the owner: "look like a proper experience platform… a proper well designed modern enterprise application"). Changes to the frame every page shares: (1) top bar with a trail and a search (`public/app/jump.js`; button, Cmd/Ctrl+K or "/") that jumps to any page, journey or task with the filters kept; (2) one header shape: title and its buttons on one line, tabs, then the filters on their own line (`shell.js` moves `.filters` out of `.page-header`); (3) every number tile has a context line (`tile({ note })` in `charts.js`), e.g. "205 a day", "5,007 of 5,741 tasks"; (4) empty places use `emptyState()` from `console.js` (icon, what belongs here, next step); (5) Connected apps and Access list what exists first, with the create form below and a header button that scrolls to it (`data-jump-to`); (6) Signals' feed scrolls inside its card under a sticky header; Access folds a long key list ("× 30", "Show all 37"); Trust's tick grid fits its card; (7) one card inset (20px) and title size (16px) for old and new pages; (8) sign-in page has an indigo side panel with the three privacy promises. Styles are in the "application frame" section at the end of `orbit.css`.
+- Own controls (12 Dec 2026, asked by the owner: "Do not let devices or browsers have their own default dropdowns"). `public/app/controls.js` (imported by `shell.js`) replaces every `<select>` and `<input type=date>`, including ones added later (a body MutationObserver), with a `button.ox-select` trigger and a listbox or calendar popup on `body`. The native control stays in the DOM, hidden (`data-ox`), and still holds the value; `value`/`selectedIndex` are wrapped per element so code that sets them updates the label, and choosing fires `input` and `change`. Keyboard: arrows, Home/End, type-ahead, Enter, Esc; the calendar starts weeks on Monday and keeps `min`/`max`. Styles: "Dropdowns and date picker" in `orbit.css`. Checkboxes and radios are still native (styled with `accent-color`).
+- Design system (12 Dec 2026): `/app/design` (`design.html`, `design.js`, `design.css`), linked from Help and search. Live: colours and sizes are read from `orbit.css` with `getComputedStyle`, components are drawn with the real helpers (`tile`, `card`, `scoreGrid`, `rankedBars`, `emptyState`…). It sits outside the four places (`ASIDE` in `shell.js`: crumbs say Help, no tabs). Two tool marks were added so every view has one: Explore (two axes and points) and People (a viewfinder whose last corner is the person), in `brand/build_tools.py`.
+- Type and Explore (12 Dec 2026, owner: "slightly thinner text in the whole platform… slightly modern UI, better fonts", and Explore was "such a bad experience"):
+  - Fonts: Geist for everything (headings, numbers, text) and Geist Mono for code, from Google Fonts, on all 18 console pages. Inter, Manrope and JetBrains Mono are gone (Facet uses Inter and JetBrains Mono, so this also keeps the two apart).
+  - Every weight in `orbit.css`, `workbench.css` and `design.css` went one step lighter (600→500, 700→600, 800→700); `b, strong` are 600.
+  - Dropdown width is now the select's natural width (its longest option, measured once, at most 280px) with no percentage cap: the percentage made the Chart picker on Explore spill over "Hide chart".
+  - The shared card rules moved back above all components in `orbit.css` (they had ended up below and overrode the Explore zones' grid and the Components panel's padding).
+  - Explore: Views, Save view, Copy link and Download CSV sit in the title row (`#actions`); the four zones are one low strip with Metrics widest; zone names are shorter ("Breakdown"); the Components headings are sentence case.
+- UI fixes from the design-system review (12 Dec 2026, owner: "fix the open issues"):
+  - One card look: `.block` (from `card()`) and `.card` (with `.card-head`/`.card-body`, for edge-to-edge tables) share one rule set and an `--inset` (20px, 16px on phones) that edge-to-edge parts also use.
+  - One empty state: `blank()` in `filters.js` now draws `emptyState(..., { page: true })`; `.blank` is gone; `.empty` is only a single line inside a table or list.
+  - Contracts have one home: the Contracts tab was removed from Signals (it copied Settings > Connected apps > Contracts); `/app/signals#schemas` forwards there, and Refused links to it.
+  - Custom dates open in a panel under the Dates filter ("Choose dates…"), so the bar stays one row; the range in use shows as the Dates value.
+  - Overview task cards pick 5 + 5 over 4 + 4 + 2 when cards can narrow to 212px (`fit()` in `tasks.js`).
+  - App cards: one button plus ⋯ (`moreMenu()` in `controls.js`, floats over the page) holding New key and Switch off.
+  - Signals: the feed's filters sit on their own row; "Check now" shows only while paused (the feed checks every 4 seconds).
+  - Synthetic data: shown as "Demo · synthetic" inside the workspace pill at every width (the separate tag is gone).
+  - App colours re-checked as a set with the dataviz palette validator (every pair): kiosk is orange `#E0702A` (was violet, too close to web indigo), server is olive `#7A6A12` (was cyan, nearly the phone teal).
+  - Trust: the weights bar has seven distinct shades and a matching key; the readiness column is "Evidence" with "%" on each value.
+  - Smaller: ranked bars stack the name above the bar in narrow cards; tiles put a sparkline beside the number; dropdown triggers can't outgrow their box (`--ox-width`); the end labels of a split daily chart stay inside the plot; unused `bullet()` removed.
+- Overview less number-heavy (11 Dec 2026, asked by the owner): the ring stays; the seven measures became name-only tabs over one line; task cards say what to look at in words; Top opportunities folded into the Improvements line of a section map. The map lists every view of `PLACES` (exported from `shell.js`) with one live sentence each. It must not become Facet's grid of equal module tiles with big numbers.
+- Dates on Personalization too (results for the dates picked; the bar follows you). Journeys counts stay "since it went live" and Audiences "who is in it now", so they take no dates.
+- Standard Adobe names (11 Dec 2026, asked by the owner): Nudges became Personalization, Loops became Journeys, Cohorts became Audiences. To free the word "Journeys", the analytics place became Analytics, its first view Scorecard ("Employee journeys"), Groups became Compare groups and Activity became Usage. Only labels changed: URLs, API routes, tables and code names (nudges, loops, cohorts, groups) stay as they were.
+- Standard analytics words, real units, targets beside values (11 Dec 2026). The owner found "right first time", "one place", "how it felt" and 0-100 squares hard to read, and asked for filters like a standard analytics tool, and for the look to be as intuitive as Facet's. Don't bring back the coloured grid of scores on Overview, the number strips, scatter plots or question headings.
+- Tasks on Overview are cards, not a table (11 Dec 2026). The owner found the table had too many columns and no trend. Each card shows the score, its change, a 12-week line and the one measure furthest from target; clicking it opens every measure against its target.
+- Simple but not sparse. It must still feel like a data platform.
+- Keep the ring that shows the EX Index on Overview.
+- No navy block across the top. The look follows One App's `docs/orbit-design-system.html`. Orange `#F7A21B` is only for the logo's dot.
+- It must not look like Facet, and Facet's product names (Collect, CDP, Decide…) must not appear in the console.
+
+## 5. Where things are
+
+| Path | What it holds |
+|---|---|
+| `src/server.ts` | Start here: the order of the safety layers, then every page and route |
+| `src/routes/collect.ts` | The doors signals come through |
+| `src/space-routing.ts`, `src/spaces.ts`, `src/db.ts` | Which workspace a request belongs to. Each sandbox is its own database schema, for example `ws_msil_prod` |
+| `src/ex/score.ts` | The scoring maths, with no database. Read this to understand the index |
+| `src/ex/scope.ts` | Dates and filters from the address, and the rule that hides a filter mix describing fewer than 10 people |
+| `src/ex/report.ts`, `insight.ts`, `fixes.ts` | What the pages ask for: index, journeys, friction, groups, before and after |
+| `src/ex/guard.ts` | The groups-only rule |
+| `src/ex/method.ts`, `methods/msil.json` | The published method: journeys, tasks, targets, weights |
+| `src/ex/demo.ts` | Makes the demo data |
+| `packs/msil-orbit.json` | MSIL's signal types, app keys, groups, nudges and loops. One App keeps a copy at `config/experience/msil-pack.json`; keep the two the same |
+| `src/routes/ex.ts` | The `/api/ex/*` routes |
+| `public/app/` | The console. Shared parts: `shell.js` (menu), `filters.js` (filter bar, kept in the address), `measures.js` (the six measures and their chart), `table.js` (sortable table), `tasks.js` (task cards, and one task's measures against targets), `charts.js`, `ex.js` (words, ring, line chart), `why.js` (the opportunity panel) |
+| `public/sdk/v1/orbit.js` | The script other websites can add |
+| `brand/*.py` | Draw the logo files. Edit these, not the SVGs |
+
+Most of the rest of `src/` came from Facet: profiles, segments (groups), offers (nudges), journeys (loops), destinations, imports. **Watch the names:** in the code and database, `offers` are nudges, `segments` are cohorts, and the `journeys` table holds loops. The employee journeys that get scored are in the method file.
+
+To ask the API for the demo: `curl -H 'X-Orbit-Space: msil/demo' 'localhost:3003/api/ex/index?days=28'`
+
+## 6. How the score works
+
+This comes from the EX-Next programme concept. That document is not in any repo, so ask the owner if you need it.
+
+Each finished or abandoned attempt at a task is one reading. Seven measures are each scored from 0 (worst) to 100 (target). The console shows the names on the left; code and the API use the method's keys (effort, completion, speed, reliability, continuity, sentiment, inclusion):
+
+| Measure (key) | Weight | Comes from |
+|---|---|---|
+| Steps (effort) | 20 | Taps and minutes |
+| Success rate (completion) | 15 | Finished, and not sent back or rejected |
+| Turnaround (speed) | 15 | Hours from request to decision, 75th percentile |
+| Error rate (reliability) | 15 | Errors linked to the attempt |
+| App switches (continuity) | 10 | Moves to other apps |
+| Satisfaction (sentiment) | 20 | **The only one that is asked**: one tap, now and then |
+| Group gap (inclusion) | 5 | The lowest-scoring group against the average |
+
+- A measure needs 30 readings. A group needs 10 people. A task needs at least half of the weight present.
+- A journey is the average of its tasks, weighted by attempts. The index weights journeys by reach, how often they happen, and 1.5 times if critical.
+- The index can't be more than 15 points above the weakest critical journey.
+- There are 14 journeys and 11 tasks. Seven journeys have no tasks yet. All targets are provisional until 12 weeks of real use have been measured.
+
+## 7. How One App connects
+
+| Call | From | Carries |
+|---|---|---|
+| `POST /collect` | Web and phone app, only with consent | `screen.viewed`, `task.started`, `task.completed`, `task.abandoned`, `error.shown`, `pulse.answered` |
+| `POST /collect/server` | One App's server, secret key | `request.resolved`, `profile.updated`, `leave.*`, `meeting.*`, `request.committed` |
+| `GET /api/decide` | One App's server | Asks which nudge to show |
+| `GET /api/experiment` | One App's server | Which half of a test a person is in |
+
+Every signal about one attempt carries the same `taskRunId`. In One App, see `packages/telemetry/`, `apps/bff/src/adapters/experience.ts`, `apps/bff/src/experience/task-runs.ts` and `docs/experience-integration.md`. `ADAPTER_EXPERIENCE=noop` turns the server link off.
+
+**One App's half was not committed on 10 December 2026.** Task timing, `taskRunId` and `request.resolved` are changes in the owner's local copy. If `packages/telemetry/src/task.ts` is missing from your copy, ask the owner to push before working on that side. That copy also contains the owner's own unrelated edits, so never reset, stash or overwrite it.
+
+## 8. What to do next
+
+**Built on 11 December 2026**
+
+- **People** (Journeys, People): one employee's profile for those with profile access. Look up by employee ID. Shows work attributes, apps, screens used most, each task against everyone, recent attempts, cohorts, loops, nudges, and signals as they arrive (refreshes every 4 seconds).
+- **Explore** (Analytics, Explore; `src/ex/explore.ts`, `public/app/explore.js`), rebuilt on 11 December 2026 to work like an Adobe Freeform table:
+  - Components grouped Who / What / When (dimensions), Volume / Experience (metrics, with ACT and ACTT tags), and saved segments. Drag or click.
+  - Each row has its own totals. Break down one row (the + beside it, or drop a dimension on it) or every row ("Break down every row by"); the parts sit under the row.
+  - A chart above the table follows it (a line for weeks, bars otherwise); pick its metric or hide it. In-cell bars, and a share of the row above beside counts. Click a header to sort; drop a metric on a header to move it there.
+  - Views menu: six ready-made views and views saved by the team (`ex_views`, migration 027, `GET/POST/DELETE /api/ex/views`; a view is its page address). Copy link. Download CSV.
+  - Privacy: rows under 10 people show nothing, and `protect()` hides the next smallest rows until what is hidden holds 10 people, so a total minus the rows shown can't give a small group away (runs with no value count as hidden). Tested in `test/explore.test.ts`.
+  - Measures from 5 to 29 readings show as grey italic hints ("few readings"); below 5 they are blank. 30 or more is a result. The score pages keep the strict 30.
+  - Segments are saved filters in `ex_segments` (migration 026); filters that leave or leave out fewer than 10 people are refused.
+- **Identity:** employee ID, pseudonymised, is the profile key (see rule 1). The demo's made-up people have IDs 500001 to 501400.
+- **Not yet done:** the 85 signals stored in `msil/prod` on 10 December still hold plain employee IDs (102410, 104233, 106615) from before pseudonyms. They show as separate old profiles. The owner has not yet decided whether to rewrite those IDs as pseudonyms (rule 5 says signals are never edited).
+- **Not only One App.** Keep everything app-specific in the pack and the method file, so another app or division can use the platform without code changes.
+- **Explanations.** The owner wants each change explained against the whole architecture, at beginner-developer level, with Adobe comparisons, in chat and in `docs/orbit-guide.html`.
+
+**From 11 December 2026 the work is implementation only:** making it something an app team can install and MSIL IT can host. No new console features unless the owner asks. Order:
+
+1. ~~Package the kit~~ Done 11 Dec: `packages/sdk` (`@orbit-experience/sdk` 0.1.0, private, no dependencies). One core (`src/client.ts`: consent, device code, saved queue, batches of 50, retry with growing waits, per-signal answers), `src/task.ts` (on-screen clock), `src/privacy.ts`, and entries `/react-native` (AppState), `/web` (localStorage, `?k=` plain-text requests) and `/react` (`useTaskSlot`, `useScreen`). Task names are a type the app passes in. Checks: `npm run sdk:test` (16), `test/sdk-contract.test.ts` in root `npm test`, and a live send in `npm run smoke`. `npm run sdk:pack` writes the `.tgz`. **Next:** switch One App's `apps/mobile/src/lib/experience.ts` to it (snippet in `packages/sdk/README.md`; One App needs `@react-native-async-storage/async-storage`), try it on a real Android phone and iPhone (item 9), then add it to an app that isn't One App. That fixes item 7.
+2. ~~Write `docs/deploy.md` and fix `docker-compose.yml`~~ Done 12 Dec (items 1 and 2 below).
+3. Hosting in India once IT Security decides, then single sign-on, load test and security review (items 10 to 13).
+
+Keep `docs/orbit-implementation.html` (managers) and `docs/orbit-build-guide.html` (developers) true as each piece lands: the status table and the plan in the first, the "Not done yet" notes in the second.
+
+**Small, safe, start here (this repo)**
+1. ~~Make setup work without the extra `createdb` step~~ Done 12 Dec: `docker-compose.yml` creates `orbit_experience`.
+2. ~~Write `docs/deploy.md`~~ Done 12 Dec, with `Dockerfile`, `fly.toml` (Mumbai) and `scripts/go-live.ts`.
+3. In `packs/msil-orbit.json`, `request.committed` refuses a decision that took more than 24 hours (`msToDecide` maximum 86400000). Raise it, update One App's copy, and add a check.
+4. In `src/journeys.ts`, push and in-app steps are described as "a text" in both the step wording and the activity log. Name the real channel.
+5. Test the whole path once: open a low score, write a nudge from it, publish, and confirm the before and after starts. Each part works; the full path has not been run end to end.
+
+**In One App (other repo)**
+
+6. `leave.decided` always says one day of earned leave (`apps/bff/src/experience/inbox.ts`). Send the real values, or stop sending it. The score doesn't use it.
+7. Signals are lost if this platform is down. Fixed by switching to `@orbit-experience/sdk` (see the order above).
+8. Nothing sends `switches`, so "App switches" is empty for real data.
+9. The phone app's signals have passed type checks only. Try them on a real phone.
+
+**Before a pilot (larger)**
+
+- Privacy review of filters: combined filters and custom dates are checked so no view covers, or leaves out, fewer than 10 people, but comparing two date ranges can still differ by a few people's tasks. Ask the privacy reviewer whether custom dates should stay.
+
+10. Company single sign-on. Today it is a username and password.
+11. A load test. Rate limits, loops and refresh timers live in memory, so it must run as **one** server for now.
+12. Real email, text or push sending. Today those steps are only simulated.
+13. An independent security review.
+
+## 9. Waiting for the owner: ask, don't decide
+
+| Question | What we suggested |
+|---|---|
+| Should One App stop sending the type of leave, and visits to the Health page? Both can reveal health information, and the score uses neither. | Yes, remove both |
+| Should Satisfaction stay in the score at 20, or be shown beside it? On the demo, the index went from 74.4 to 78.1 without it, and Travel and expense from 45.6 to 57.0. | Score actions only, show feeling beside it |
+| Server signals are sent without checking consent. Is that allowed? | HR and Legal decide |
+| Where is it hosted? `render.yaml` says Frankfurt. | IT Security decides |
+| Who approves the targets? | Journey owners, after 12 weeks |
+
+## 10. Keep these safe
+
+- `.env` is git-ignored. Never commit it.
+- Keys such as `orbit_msil_server_dev` in `packs/msil-orbit.json` are for local use and are visible to anyone who can read this repo. Issue new ones in the console (Data, Connected apps) before hosting anything.
+- Keep the repo private: it names a real company and describes its systems.
+- The two HTML documents also exist as private published pages. Editing the files here does not update those pages. If you change how the platform works, update `docs/orbit-architecture.html` too, because approvers read it.
+
+## 11. Working with the owner
+
+- Use plain words and short answers. Explain a technical word the first time.
+- Ask before assuming, especially about anything in sections 4 and 9.
+- Commit and push only when asked.
+- Say honestly what was tested and what wasn't.
+
+When you finish a piece of work, update this file: the date at the top, section 8, and section 9 if a question was answered.

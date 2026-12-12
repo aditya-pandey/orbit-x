@@ -1,5 +1,5 @@
 // Shared helpers for the orbit experience console: icons, formatting, event
-// descriptions, safe DOM builders, KPI strips, copy buttons, JSON fetching.
+// descriptions, safe DOM builders, copy buttons, JSON fetching.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -46,9 +46,26 @@ const ICON_PATHS = {
   mouse: ["M4 4l7.07 17 2.51-7.39L21 11.07 4 4z"],
   mail: ["M3 5h18v14H3z", "M3 6l9 7 9-7"],
   chevronDown: ["M6 9l6 6 6-6"],
+  sidebar: ["M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M9 4v16"],
+  x: ["M18 6L6 18", "M6 6l12 12"],
+  more: ["M5 12h.01", "M12 12h.01", "M19 12h.01"],
+  settings: ["M4 6h10", "M18 6h2", "M4 12h2", "M10 12h10", "M4 18h8", "M16 18h4", "M16 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M8 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M14 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
   branch: ["M6 3v18", "M6 9c0 3 3 4 6 4h3", "M15 10l3 3-3 3"],
   flag: ["M5 21V4", "M5 4h12l-2 4 2 4H5"],
   edit: ["M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"],
+  gear: ["M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],
+  calendar: ["M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M16 3v4", "M8 3v4", "M3 10h18"],
+  chevronLeft: ["M15 18l-6-6 6-6"],
+  chevronRight: ["M9 18l6-6-6-6"],
+  sun: ["M12 3v1.5", "M12 19.5V21", "M5.64 5.64l1.06 1.06", "M17.3 17.3l1.06 1.06", "M3 12h1.5", "M19.5 12H21", "M5.64 18.36l1.06-1.06", "M17.3 6.7l1.06-1.06", "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],
+  moon: ["M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7z"],
+  monitor: ["M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M8 20h8", "M12 16v4"],
+  bell: ["M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0"],
+  help: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3", "M12 17h.01"],
+  trendUp: ["M22 7l-8.5 8.5-5-5L2 17", "M16 7h6v6"],
+  trendDown: ["M22 17l-8.5-8.5-5 5L2 7", "M16 17h6v-6"],
+  book: ["M4 19.5A2.5 2.5 0 0 1 6.5 17H20", "M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"],
+  keyboard: ["M2 6h20v12H2z", "M6 10h.01", "M10 10h.01", "M14 10h.01", "M18 10h.01", "M7 14h10"],
 };
 
 export function icon(name, className = "") {
@@ -111,7 +128,7 @@ export function typeInfo(type) {
 export function describeEvent(event) {
   const payload = event.payload ?? {};
   switch (event.type) {
-    case "screen.viewed": return `Viewed ${payload.screen}`;
+    case "screen.viewed": return !payload.screen ? "Viewed a screen" : payload.screen === "/" ? "Viewed the home screen" : `Viewed ${payload.screen}`;
     case "task.started": return `Started task "${payload.task}"`;
     case "task.completed": return `Completed "${payload.task}" in ${payload.clicks} clicks (${Math.round((payload.ms ?? 0) / 100) / 10}s)`;
     case "task.abandoned": return `Dropped off "${payload.task}" at ${payload.atStep}`;
@@ -125,9 +142,12 @@ export function describeEvent(event) {
     case "page.viewed": return payload.title ? `Viewed "${payload.title}" (${payload.url})` : `Viewed ${payload.url}`;
     case "link.clicked": return payload.text ? `Clicked "${payload.text}" (${payload.url})` : `Clicked ${payload.url}`;
     case "form.submitted": return `Submitted form "${payload.formId}"`;
-    case "user.identified": return `Identified as ${payload.customerId}`;
+    // The server removes the employee ID before it reaches the console.
+    case "user.identified": return payload.customerId ? `Signed in as ${payload.customerId}` : "Signed in (the employee ID stays private)";
     case "offer.displayed": return `Displayed nudge in ${payload.placement}`;
     case "offer.clicked": return `Clicked nudge in ${payload.placement}`;
+    case "request.resolved": return `${{ done: "Done", sent_back: "Sent back", rejected: "Rejected" }[payload.outcome] ?? payload.outcome} after ${payload.hours} hours`;
+    case "error.shown": return `${payload.code} on ${payload.screen}`;
     case "smoke.test": return "Automated verification event";
     default: {
       const pairs = Object.entries(payload).map(([k, v]) => `${k}: ${v}`).join(" · ");
@@ -144,12 +164,37 @@ export function el(tag, className, text) {
   return node;
 }
 
-export function pill(text, tone) {
-  return el("span", `pill tone-${tone}`, text);
+// Marks a chart as new so its marks grow in once (orbit.css, Motion).
+// Redraws after a resize happen without it, so they don't animate again.
+export function entering(node, ms = 1600) {
+  node.classList.add("is-entering");
+  setTimeout(() => node.classList.remove("is-entering"), ms);
 }
 
-export function shortId(id) {
-  return id ? String(id).slice(0, 8) : "—";
+// A stagger for the nth of count items, spread over at most `over` ms.
+export const delay = (node, i, count, over = 280) => node.style.setProperty("--d", `${Math.round((over * i) / Math.max(1, count))}ms`);
+
+// An empty place says what belongs here and what to do next. The one empty
+// state in the console: blank() in filters.js uses it for a whole page, and
+// .empty is kept only for a single line inside a table or list.
+// action: { label, href } or { label, onClick }; primary: true for the one
+// thing the page needs next. page: true when it stands in for a whole page.
+export function emptyState(iconName, title, text, action, { page = false } = {}) {
+  const box = el("div", page ? "empty-state is-page" : "empty-state");
+  const badge = el("span", "empty-icon");
+  badge.append(icon(iconName));
+  box.append(badge, el("h3", "", title), el("p", "", text));
+  if (action) {
+    const go = el(action.href ? "a" : "button", `btn ${action.primary ? "primary" : "secondary"}`, action.label);
+    if (action.href) go.href = action.href;
+    else { go.type = "button"; go.addEventListener("click", action.onClick); }
+    box.append(go);
+  }
+  return box;
+}
+
+export function pill(text, tone) {
+  return el("span", `pill tone-${tone}`, text);
 }
 
 export function formatNumber(n) {
@@ -214,33 +259,6 @@ export async function fetchJson(url) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error?.message ?? `HTTP ${response.status}`);
   return body;
-}
-
-export function renderKpis(container, items) {
-  container.replaceChildren(...items.map(({ label, value, hint, iconName }) => {
-    const tile = el("div", "card stat");
-    const top = el("div", "stat-top");
-    top.append(el("div", "stat-label", label));
-    if (iconName) {
-      const wrap = el("span", "stat-icon");
-      wrap.append(icon(iconName, "icon-sm"));
-      top.append(wrap);
-    }
-    tile.append(top, el("div", "stat-value", formatNumber(value)), el("div", "stat-hint", hint));
-    return tile;
-  }));
-}
-
-// The workspace headline numbers (Overview only). /api/summary counts real
-// traffic only, so these agree with every product page; each hint says the
-// scope, and how much test traffic was left out.
-export function renderStats(container, summary) {
-  renderKpis(container, [
-    { label: "Signals", value: summary.events, hint: `All time, real traffic · ${formatNumber(summary.testEvents)} test excluded`, iconName: "activity" },
-    { label: "Profiles", value: summary.profiles, hint: `All time · synced ${formatRelative(summary.profilesRefreshedAt)}`, iconName: "users" },
-    { label: "Identified", value: summary.members, hint: "Stitched to an employee or user ID", iconName: "fingerprint" },
-    { label: "Quarantined", value: summary.rejectedLast24h, hint: `Last 24 hours · ${formatNumber(summary.rejected)} all time`, iconName: "alert" },
-  ]);
 }
 
 export function setLive(ok, labelOverride) {

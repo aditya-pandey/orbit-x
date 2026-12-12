@@ -4,8 +4,8 @@
 // sees their workspaces and their audit log; everyone sees My account.
 // Built with textContent only. Keys and temporary passwords appear once.
 
-import { setSidebarMenu, setActiveMenu } from "/app/shell.js";
-import { el, pill, formatDateTime, formatRelative, formatNumber, fetchJson, copyButton, setLive } from "/app/console.js";
+import { setActiveTab, setPageTabs } from "/app/shell.js";
+import { el, emptyState, pill, formatDateTime, formatRelative, formatNumber, fetchJson, copyButton, setLive } from "/app/console.js";
 
 const $ = (id) => document.getElementById(id);
 const ROLES = ["viewer", "editor", "owner"];
@@ -49,9 +49,9 @@ function showOnce(target, title, rows) {
 function showView(view) {
   if (!VIEWS[view]) view = "workspaces";
   for (const node of document.querySelectorAll(".view")) node.hidden = node.dataset.view !== view;
-  $("view-title").textContent = VIEWS[view].title;
   $("view-text").textContent = VIEWS[view].text;
-  setActiveMenu(`view-${view}`);
+  $("go-create").hidden = view !== "workspaces" || $("create-card").hidden;
+  setActiveTab(`view-${view}`);
   if (location.hash !== `#${view}`) history.replaceState(null, "", `#${view}`);
   if (view === "audit") loadAudit();
 }
@@ -62,7 +62,7 @@ function buildMenu() {
   if (state.me.platformAdmin) items.push({ id: "view-users", label: "People", icon: "users" });
   if (state.me.platformAdmin || state.me.owns > 0) items.push({ id: "view-audit", label: "Audit log", icon: "clock" });
   items.push({ id: "view-account", label: "My account", icon: "shield" });
-  setSidebarMenu([{ label: "Admin", items }], (id) => showView(id.replace("view-", "")));
+  setPageTabs(items, (id) => showView(id.replace("view-", "")));
 }
 
 // ---------- Workspaces ----------
@@ -98,14 +98,8 @@ function settingsForm(w) {
   const actions = el("div", "builder-actions");
   const save = el("button", "primary sm", "Save settings");
   save.type = "submit";
-  const commerceWrap = el("label", "chk-inline");
-  const commerceBox = el("input");
-  commerceBox.type = "checkbox";
-  commerceBox.checked = w.settings.features?.commerce === true;
-  commerceWrap.append(commerceBox, "Enable Commerce Revenue view in Pulse");
-
   const shiftLabel = el("label", "map-label");
-  shiftLabel.append(el("span", "text-sm font-semibold", "Shift windows (quiet hours for Nudges)"));
+  shiftLabel.append(el("span", "text-sm font-semibold", "Shift windows (quiet hours for personalization)"));
   const shiftInput = el("input");
   shiftInput.type = "text";
   shiftInput.className = "mono text-xs";
@@ -117,7 +111,7 @@ function settingsForm(w) {
 
   const msg = el("span", "form-message");
   actions.append(save, msg);
-  form.append(fields, test, commerceWrap, shiftLabel, actions);
+  form.append(fields, test, shiftLabel, actions);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const body = {};
@@ -126,7 +120,7 @@ function settingsForm(w) {
       body[key] = input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : input.value.trim();
     }
     body.features = {
-      commerce: commerceBox.checked,
+      commerce: false,
       employeeExperience: w.settings.features?.employeeExperience !== false,
     };
     const rawShifts = shiftInput.value.trim();
@@ -168,7 +162,23 @@ function sandboxBlock(w, sb) {
   const keys = el("div", "sandbox-line");
   keys.append(el("span", "text-sm font-semibold", "Write keys"));
   const list = el("span", "chips");
-  for (const src of sb.sources) list.append(pill(`${src.name} · ${src.kind}${src.active ? "" : " · off"}`, src.active ? "grey" : "amber"));
+  // Keys that share a name are said once with a count, working keys first,
+  // and a long list folds: a test workspace can hold dozens.
+  const groups = new Map();
+  for (const src of sb.sources) {
+    const id = `${src.name}|${src.kind}|${src.active}`;
+    groups.set(id, { ...src, n: (groups.get(id)?.n ?? 0) + 1 });
+  }
+  const all = [...groups.values()].sort((a, b) => Number(b.active) - Number(a.active));
+  const chip = (g) => pill(`${g.name} · ${g.kind}${g.n > 1 ? ` × ${g.n}` : ""}${g.active ? "" : " · off"}`, g.active ? "grey" : "amber");
+  const FIRST = 8;
+  list.append(...all.slice(0, FIRST).map(chip));
+  if (all.length > FIRST) {
+    const more = el("button", "btn ghost sm", `Show all ${all.length}`);
+    more.type = "button";
+    more.addEventListener("click", () => more.replaceWith(...all.slice(FIRST).map(chip)));
+    list.append(more);
+  }
   if (!sb.sources.length) list.append(el("span", "text-sm muted", "none"));
   keys.append(list);
 
@@ -195,7 +205,7 @@ function sandboxBlock(w, sb) {
   const add = el("form", "inline-add");
   const input = el("input");
   input.type = "text";
-  input.placeholder = "https://shop.example";
+  input.placeholder = "https://orbit.example";
   input.setAttribute("aria-label", `Add a website to ${sb.name}`);
   const go = el("button", "secondary sm", "Add");
   go.type = "submit";
@@ -220,7 +230,7 @@ function membersBlock(w) {
   const table = el("table");
   const thead = el("thead");
   const hr = el("tr");
-  for (const h of ["Person", "Role", ""]) hr.append(el("th", "", h));
+  for (const h of ["Person", "Role", "Can open profiles", ""]) hr.append(el("th", "", h));
   thead.append(hr);
   const body = el("tbody");
   for (const m of w.members) {
@@ -238,12 +248,29 @@ function membersBlock(w) {
     select.value = m.role;
     select.addEventListener("change", () => setRole(w.slug, m.login, select.value));
     roleCell.append(select);
+    // Opening one employee's profile: only a platform admin can allow it.
+    const accessCell = el("td");
+    const access = el("input");
+    access.type = "checkbox";
+    access.checked = Boolean(m.profileAccess);
+    access.disabled = !state.me.platformAdmin;
+    access.setAttribute("aria-label", `${m.login} can open individual profiles`);
+    access.addEventListener("change", async () => {
+      try {
+        await send("PUT", "/api/admin/profile-access", { workspace: w.slug, login: m.login, profileAccess: access.checked });
+        message("page-message", access.checked ? `${m.login} can now open profiles in ${w.slug}. Every profile they open is in the audit log.` : `${m.login} can no longer open profiles in ${w.slug}.`, true);
+      } catch (error) {
+        access.checked = !access.checked;
+        message("page-message", error.message, false);
+      }
+    });
+    accessCell.append(access);
     const actions = el("td", "row-actions");
     const remove = el("button", "ghost sm", "Remove");
     remove.type = "button";
     remove.addEventListener("click", () => setRole(w.slug, m.login, null));
     actions.append(remove);
-    row.append(who, roleCell, actions);
+    row.append(who, roleCell, accessCell, actions);
     body.append(row);
   }
   if (!w.members.length) {
@@ -307,9 +334,10 @@ function renderWorkspaces() {
     card.append(head, body);
     return card;
   });
-  if (!cards.length) cards.push(el("p", "empty", "You don't own a workspace."));
+  if (!cards.length) cards.push(emptyState("layers", "No workspaces of your own", "Workspaces you own appear here. A platform admin can create one for you or add you to one."));
   $("workspaces").replaceChildren(...cards);
   $("create-card").hidden = !state.me.platformAdmin;
+  $("go-create").hidden = $("create-card").hidden || !location.hash.match(/^#?(workspaces)?$/);
   const select = $("audit-ws");
   const current = select.value;
   select.replaceChildren(el("option", "", "All workspaces"), ...state.data.workspaces.map((w) => {

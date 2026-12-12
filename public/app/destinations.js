@@ -1,9 +1,8 @@
-// orbit experience Destinations: signed webhooks notified when people enter or exit Cohorts
+// orbit experience Destinations: signed webhooks notified when people enter or leave groups
 // audiences. Owners create them and choose what they receive; editors can
 // test and pause. Built with textContent only; secrets are shown once.
 
-import { setSidebarMenu } from "/app/shell.js";
-import { el, pill, formatNumber, formatRelative, fetchJson, copyButton, pollForever } from "/app/console.js";
+import { el, emptyState, pill, formatNumber, formatRelative, fetchJson, copyButton, pollForever } from "/app/console.js";
 
 const $ = (id) => document.getElementById(id);
 const wantedAudience = new URLSearchParams(location.search).get("audience");
@@ -197,7 +196,7 @@ function destinationCard(d) {
       body.append(form);
     }
   }
-  body.append(el("p", "text-sm muted", d.attributes.length ? `Each person comes with: ${d.attributes.join(", ")}.` : "Each person comes with their ID and customer ID only."));
+  body.append(el("p", "text-sm muted", d.attributes.length ? `Each person comes with: ${d.attributes.join(", ")}.` : "Each person comes with their employee ID only."));
 
   const last = d.lastDelivery;
   if (last) {
@@ -249,7 +248,7 @@ async function refresh() {
   state.data = await fetchJson("/api/destinations");
   renderAttributePicker();
   const cards = state.data.destinations.map(destinationCard);
-  if (!cards.length) cards.push(el("p", "empty", "No destinations yet."));
+  if (!cards.length) cards.push(emptyState("send", "No destinations yet", "Add a system above. Then pick an audience to send to it, such as an email or messaging tool."));
   // Keep a half-typed audience choice: skip redrawing while one has focus.
   if ($("destinations").contains(document.activeElement) && document.activeElement.tagName === "SELECT") return;
   $("destinations").replaceChildren(...cards);
@@ -257,15 +256,6 @@ async function refresh() {
 
 async function start() {
   state.session = await fetchJson("/api/session");
-  setSidebarMenu([
-    { label: "Activation", items: [
-      { id: "destinations", label: "Destinations", icon: "send", active: true },
-      { id: "audiences", label: "Cohorts", icon: "layers", href: "/app/cohorts" },
-      { id: "decide", label: "Nudges", icon: "sparkles", href: "/app/nudges" },
-      { id: "journeys", label: "Loops", icon: "journey", href: "/app/loops" },
-      { id: "overview", label: "Overview", icon: "home", href: "/app" },
-    ] },
-  ]);
   if (!isOwner()) {
     $("new-form").querySelectorAll("input, button").forEach((n) => { n.disabled = true; });
     say($("new-message"), "Only workspace owners can add webhook destinations.");

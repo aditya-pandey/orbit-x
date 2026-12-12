@@ -1,0 +1,12 @@
+# Keep the image small and secrets out of it.
+.env
+.env.*
+!.env.example
+.git
+node_modules
+packages
+brand
+docs
+test
+backups
+*.tgz

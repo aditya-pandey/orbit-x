@@ -3,23 +3,28 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nudges · orbit experience</title>
+    <script src="/app/theme-boot.js"></script>
+    <meta name="theme-color" content="#F3F5FB" />
+    <title>Personalization · orbit experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="/app/workbench.css" />
     <link rel="stylesheet" href="/app/orbit.css" />
   </head>
-  <body data-product="nudges">
+  <body data-tool="nudges">
     <main class="page">
       <div class="page-header">
         <div class="page-header-main">
-          <h1>Nudges</h1>
-          <p>Decide which in-app nudge each person sees in every placement using cohort rules, weekly caps, and active shift windows.</p>
+          <h1>Personalization</h1>
+          <div id="filters" class="filters"></div>
         </div>
         <div class="page-actions">
-          <a href="/app/cohorts" class="btn secondary sm">Open Cohorts</a>
-          <button type="button" id="new-nudge" class="btn primary sm">New nudge</button>
+          <button type="button" id="new-nudge" class="btn primary">New nudge</button>
         </div>
       </div>
 
-      <section id="stats" class="stats" aria-label="Nudge performance summary"></section>
+      <div id="charts" class="board"></div>
 
       <p id="flash-banner" class="flash" hidden></p>
 
@@ -27,7 +32,7 @@
         <div class="card-head">
           <div class="card-head-title">
             <h2 id="wizard-h">New nudge</h2>
-            <p id="wizard-sub">Four short steps. Preview in your app before publishing live.</p>
+            <p id="wizard-sub">Four short steps. Nothing goes live until you publish.</p>
           </div>
           <button type="button" id="wizard-close" class="btn ghost sm">Close</button>
         </div>
@@ -37,16 +42,16 @@
         <form id="wizard-form" class="wizard-layout">
           <div class="wizard-main">
             <fieldset class="wizard-panel" data-step="0">
-              <legend>1. Pick a placement</legend>
-              <p class="wizard-help">Where in the app does this nudge render?</p>
+              <legend>Where should it appear?</legend>
+              <p class="wizard-help">Pick the place in the app where people will see it.</p>
               <div id="placement-choices" class="choice-grid" role="radiogroup"></div>
 
               <details id="new-placement">
-                <summary>Register a new placement spot</summary>
+                <summary>Add a new place</summary>
                 <div class="wizard-fields">
                   <div class="wizard-row">
                     <label>Display name <input id="pl-name" type="text" maxlength="80" placeholder="e.g. Home Nudge Banner" /></label>
-                    <label>Placement key <input id="pl-key" type="text" maxlength="40" placeholder="e.g. home-nudge" /></label>
+                    <label>Key <input id="pl-key" type="text" maxlength="40" placeholder="e.g. home-nudge" /></label>
                   </div>
                   <div class="wizard-row">
                     <label>App page URL (optional preview) <input id="pl-url" type="text" maxlength="300" placeholder="http://localhost:5173/" /></label>
@@ -55,7 +60,7 @@
                   <p class="text-xs muted">Embed this slot markup where the Orbit web SDK runs:</p>
                   <pre id="pl-snippet" class="snippet"></pre>
                   <div class="builder-actions">
-                    <button type="button" id="pl-save" class="btn secondary sm">Create placement</button>
+                    <button type="button" id="pl-save" class="btn secondary sm">Add this place</button>
                     <span id="pl-message" class="form-message"></span>
                   </div>
                 </div>
@@ -63,18 +68,18 @@
             </fieldset>
 
             <fieldset class="wizard-panel" data-step="1" hidden>
-              <legend>2. Pick a cohort</legend>
-              <p class="wizard-help">Target a Cohort or select Everyone as the fallback nudge for that slot.</p>
+              <legend>Who is it for?</legend>
+              <p class="wizard-help">Pick an audience, or Everyone to fill the place when no other nudge fits.</p>
               <div class="input-with-icon">
                 <span aria-hidden="true"></span>
-                <input id="audience-filter" type="search" placeholder="Search cohorts…" aria-label="Filter cohorts" />
+                <input id="audience-filter" type="search" placeholder="Search audiences…" aria-label="Filter audiences" />
               </div>
               <div id="audience-choices" class="choice-grid" role="radiogroup"></div>
             </fieldset>
 
             <fieldset class="wizard-panel" data-step="2" hidden>
-              <legend>3. Write the nudge copy &amp; guardrails</legend>
-              <p class="wizard-help">Keep copy crisp and verb-led. Guardrails prevent over-notifying employees on shift.</p>
+              <legend>What does it say?</legend>
+              <p class="wizard-help">Say what to do and why it helps. The limits below keep it from becoming noise.</p>
               <div class="wizard-fields">
                 <label>Headline <span class="counter" data-for="f-headline"></span>
                   <input id="f-headline" type="text" maxlength="120" placeholder="e.g. Review 3 pending approvals before 5 pm" />
@@ -91,23 +96,23 @@
                   </label>
                 </div>
                 <div class="wizard-row">
-                  <label>Internal nudge name
+                  <label>Name (only you see this)
                     <input id="f-name" type="text" maxlength="80" placeholder="e.g. Supervisor SLA reminder" />
                   </label>
-                  <label>Max impressions per person (7 days)
+                  <label>Most times one person sees it in 7 days
                     <input id="f-cap" type="number" min="1" max="100" placeholder="No limit" />
                   </label>
                 </div>
                 <label class="chk-inline">
                   <input id="f-quiet" type="checkbox" />
-                  <span>Suppress during active shift windows <span id="shift-windows-hint" class="muted text-xs"></span></span>
+                  <span>Stay quiet while people are on shift <span id="shift-windows-hint" class="muted text-xs"></span></span>
                 </label>
               </div>
             </fieldset>
 
             <fieldset class="wizard-panel" data-step="3" hidden>
-              <legend>4. Set priority &amp; publish</legend>
-              <p class="wizard-help">Higher priority nudges win when someone qualifies for multiple cohorts in the same spot.</p>
+              <legend>Which one wins?</legend>
+              <p class="wizard-help">If someone fits more than one nudge here, the higher one is shown.</p>
               <label class="wizard-fields">Priority (0–1000)
                 <input id="f-priority" type="number" min="0" max="1000" />
               </label>
@@ -133,10 +138,10 @@
             <a id="preview-live" class="btn ghost sm" target="_blank" rel="noopener" hidden>Preview live on page</a>
             <p id="preview-live-hint" class="text-xs muted"></p>
 
-            <div class="wizard-side-label">Plain-English summary</div>
+            <div class="wizard-side-label">In plain words</div>
             <p id="summary" class="text-sm"></p>
 
-            <div class="wizard-side-label">Reach forecast</div>
+            <div class="wizard-side-label">Who it would reach</div>
             <div id="forecast"></div>
           </aside>
         </form>
@@ -144,24 +149,9 @@
 
       <div id="placements-list" class="placement-stack"></div>
 
-      <section id="simulator" class="card" aria-labelledby="sim-h">
-        <div class="card-head">
-          <div class="card-head-title">
-            <h2 id="sim-h">Decision simulator</h2>
-            <p>Inspect which nudge a visitor token or identified person would receive right now.</p>
-          </div>
-        </div>
-        <div class="detail-body">
-          <form id="try-form" class="search">
-            <input id="try-person" type="search" placeholder="Visitor UUID or employee/user ID (e.g. 104233)…" aria-label="Person or visitor ID" />
-            <select id="try-placement" aria-label="Placement"></select>
-            <button type="submit" class="btn secondary sm">Simulate decision</button>
-          </form>
-          <div id="try-result" class="sim-result"></div>
-        </div>
-      </section>
     </main>
 
+    <script type="module" src="/app/shell.js"></script>
     <script type="module" src="/app/nudges.js"></script>
   </body>
 </html>

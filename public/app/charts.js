@@ -1,335 +1,509 @@
-// Interactive SVG charting primitives for orbit experience Pulse.
-// Zero external JS dependencies; crisp 1:1 pixel text, smooth area/line curves,
-// rounded bars, nice Y-axis gridlines, hover crosshair, and floating tooltips.
+// Charts shared by the pages. Plain SVG and HTML, no library. Every mark has a
+// tooltip, every chart has a text description, and colour never works alone.
 
-import { el, formatNumber } from "/app/console.js";
+import { delay, el, entering, formatNumber, icon } from "/app/console.js";
+import { hideTip, hint, showTip, svg, whole } from "/app/ex.js";
+import { isDark } from "/app/theme.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+// Apps keep one colour everywhere, whatever else is on the chart. Checked for
+// colour-blind separation with the order below.
+// Checked as a set (dataviz validate_palette.js, every pair, light surface):
+// each pair stays apart for normal and colour-blind vision, and every colour
+// clears 3:1 on white. Kiosk was violet and server cyan until 12 Dec 2026:
+// violet sat too close to web indigo, and cyan was nearly the phone's teal.
+const APP_COLOURS = { web: "#3D43C9", mobile: "#0E9C8C", kiosk: "#E0702A", neev: "#B23A6B", server: "#7A6A12" };
+export function appColour(id) {
+  if (/neev/.test(id)) return APP_COLOURS.neev;
+  if (/server|bff/.test(id)) return APP_COLOURS.server;
+  if (/kiosk/.test(id)) return APP_COLOURS.kiosk;
+  if (/mobile|phone/.test(id)) return APP_COLOURS.mobile;
+  if (/web/.test(id)) return APP_COLOURS.web;
+  return "#7A7F9C";
+}
 
-const METRIC_LABELS = {
-  people: "People",
-  visitors: "Visitors",
-  events: "Events",
-  bookings: "Conversions",
+// The three ways people reach an app, and the seven things each score is made of.
+export const CHANNELS = [{ key: "web", name: "Web" }, { key: "mobile", name: "Phone" }, { key: "kiosk", name: "Kiosk" }].map((c) => ({ ...c, colour: appColour(c.key) }));
+// The keys are the method's; the names are the ones analytics tools use.
+export const DIMENSIONS = { effort: "Steps", completion: "Success rate", speed: "Turnaround", reliability: "Error rate", continuity: "App switches", sentiment: "Satisfaction", inclusion: "Group gap" };
+export const ABOUT = {
+  effort: "Average steps to finish (the score also counts time)", completion: "Tasks finished, and not sent back or rejected", speed: "Request to decision. 3 in 4 are answered within this",
+  reliability: "Tasks where an error was shown", continuity: "Moves to another app or system on the way", sentiment: "Said yes when asked if it went smoothly", inclusion: "How far the lowest-scoring group is behind the average",
 };
 
-// A report can bring its own metrics: metricLabels { key: label } (the
-// tooltip lists them in that order) and money: [keys shown as currency].
-function metricLabel(key, report) {
-  if (report?.metricLabels?.[key]) return report.metricLabels[key];
-  if (key === "bookings" && report?.conversionLabel) return report.conversionLabel;
-  return METRIC_LABELS[key] ?? key;
+// ---------- Colour for a score: coral through grey to indigo ----------
+
+// Each mode has its own stops (dataviz: dark mode is chosen, not flipped).
+// On dark, low and high are the bright ends and the middle sinks into the
+// canvas. The CSS key ramps use the same values (--ramp-*, --amount-*).
+const STOPS = {
+  light: [[25, [222, 103, 88]], [50, [246, 205, 197]], [62, [238, 239, 245]], [75, [186, 191, 240]], [95, [61, 67, 201]]],
+  dark: [[25, [240, 128, 111]], [50, [122, 58, 53]], [62, [42, 45, 69]], [75, [63, 69, 146]], [95, [140, 146, 246]]],
+};
+function mix(value, stops) {
+  if (value <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    const [a, from] = stops[i - 1], [b, to] = stops[i];
+    if (value <= b) return from.map((c, k) => Math.round(c + ((to[k] - c) * (value - a)) / (b - a)));
+  }
+  return stops.at(-1)[1];
+}
+const paint = (node, rgb) => {
+  node.style.background = `rgb(${rgb.join(" ")})`;
+  const [r, g, b] = rgb.map((c) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+  // Whichever of white and ink reads better on this colour.
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  node.style.color = light > 0.24 ? "#0C0E2A" : light > 0.179 ? "#000000" : "#FFFFFF";
+};
+const mode = () => (isDark() ? "dark" : "light");
+export const paintScore = (node, score) => { node.dataset.paint = `score:${score}`; paint(node, mix(score, STOPS[mode()])); };
+// Amount: one hue, faint to strong.
+const AMOUNT = {
+  light: [[0, [243, 244, 252]], [0.5, [146, 152, 228]], [1, [35, 40, 160]]],
+  dark: [[0, [34, 38, 79]], [0.5, [75, 81, 168]], [1, [160, 166, 250]]],
+};
+export const paintAmount = (node, share) => { node.dataset.paint = `amount:${share}`; paint(node, mix(share, AMOUNT[mode()])); };
+// Repaint cells already on the page when the mode changes.
+document.addEventListener("ox-theme", () => {
+  for (const node of document.querySelectorAll("[data-paint]")) {
+    const [kind, value] = node.dataset.paint.split(":");
+    (kind === "score" ? paintScore : paintAmount)(node, Number(value));
+  }
+});
+
+export function scoreKey() {
+  const box = el("div", "key");
+  const ramp = el("span", "key-ramp");
+  box.append(el("span", "", "Low"), ramp, el("span", "", "High"));
+  return box;
 }
 
-function metricKeys(report) {
-  return Object.keys(report?.metricLabels ?? METRIC_LABELS);
+// ---------- A grid of scores ----------
+
+// rows: [{ name, sub, href, total, cells: [score|null] }]
+// yesNo: cells say measured or not, with a tick, instead of a score.
+// onPick(row, columnIndex): makes every measured cell a button.
+export function scoreGrid({ corner, columns, rows, totalName = "Score", totalUnit = "", tip, yesNo = false, onPick, about }) {
+  const wrap = el("div", "grid-wrap");
+  const table = el("table", yesNo ? "grid is-yesno" : "grid");
+  const head = el("tr");
+  head.append(el("th", "", corner), el("th", "grid-total", totalName), ...columns.map((c, i) => {
+    const th = el("th", "", c);
+    if (about) hint(th, () => [c, about[i]]);
+    return th;
+  }));
+  const body = el("tbody");
+  for (const row of rows) {
+    const tr = el("tr");
+    const name = el("th");
+    name.scope = "row";
+    const label = el(row.href ? "a" : "span", "grid-name", row.name);
+    if (row.href) label.href = row.href;
+    name.append(label);
+    if (row.sub) name.append(el("small", "", row.sub));
+    const total = el("td", "grid-total", `${whole(row.total)}${totalUnit}`);
+    tr.append(name, total);
+    row.cells.forEach((score, i) => {
+      const td = el("td");
+      const open = onPick && score !== null && score !== undefined;
+      const cell = el(open ? "button" : "span", "cell", score === null || score === undefined ? "" : whole(score));
+      if (open) {
+        cell.type = "button";
+        cell.dataset.pick = `${row.key}|${i}`;
+        cell.setAttribute("aria-label", `${row.name}, ${columns[i]}: ${whole(score)}. Show why`);
+        cell.addEventListener("click", () => onPick(row, i));
+        if (row.marks?.[i]) cell.classList.add("is-tracked");
+      }
+      if (score === null || score === undefined) {
+        cell.classList.add("is-empty");
+        cell.append(el("span", "visually-hidden", "not measured"));
+      } else if (yesNo) {
+        cell.classList.add("is-yes");
+        cell.replaceChildren(icon("check"), el("span", "visually-hidden", "measured"));
+      } else paintScore(cell, score);
+      hint(cell, () => tip?.(row, i, score) ?? [`${row.name}: ${columns[i]}`, score === null || score === undefined ? "Not measured" : `${whole(score)} out of 100`]);
+      td.append(cell);
+      tr.append(td);
+    });
+    body.append(tr);
+  }
+  const thead = el("thead");
+  thead.append(head);
+  table.append(thead, body);
+  wrap.append(table);
+  return wrap;
 }
 
-export function formatMetric(key, value, report) {
-  if (report?.money?.includes(key) && report.currency) {
-    try {
-      return new Intl.NumberFormat(undefined, { style: "currency", currency: report.currency, maximumFractionDigits: 0 }).format(value);
-    } catch {
-      // An unknown currency code: fall back to a plain number.
+// ---------- Weekday by hour ----------
+
+// One cell per weekday and hour, darker where busier, with the busiest cell
+// ringed. Totals sit along the top (each hour) and the right (each day), so
+// "busiest day" and "busiest hour" read without adding up cells. Night hours
+// with nothing in them are left out and named underneath.
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const hourName = (h) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
+const sumOf = (values) => values.reduce((n, v) => n + (v ?? 0), 0);
+export function weekGrid(week, noun = "tasks") {
+  const most = Math.max(1, ...week.flat().filter((n) => n !== null));
+  // Quiet hours at either end of the day are left out while, together, they
+  // hold under 1% of the week; the note underneath says how many they held.
+  const hourSum = (h) => sumOf(week.map((d) => d[h]));
+  const all = Math.max(1, sumOf(week.flat()));
+  let first = 0, last = 23, cut = 0;
+  for (;;) {
+    const a = hourSum(first), b = hourSum(last);
+    const next = a <= b ? a : b;
+    if (last - first < 6 || cut + next >= all / 100) break;
+    cut += next;
+    if (a <= b) first++; else last--;
+  }
+  const hours = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  const byHour = hours.map((h) => sumOf(week.map((d) => d[h])));
+  const byDay = week.map((d) => sumOf(d));
+  const topHour = Math.max(1, ...byHour), topDay = Math.max(1, ...byDay);
+  let peak = { n: -1 };
+  week.forEach((d, i) => hours.forEach((h) => { if (d[h] !== null && d[h] > peak.n) peak = { n: d[h], d: i, h }; }));
+
+  const box = el("div", "week-box");
+  const grid = el("div", "week");
+  grid.style.setProperty("--hours", hours.length);
+  grid.setAttribute("role", "img");
+  grid.setAttribute("aria-label", `${noun} by weekday and hour. Busiest: ${DAYS[peak.d] ?? ""} ${peak.n > 0 ? hourName(peak.h) : ""}. Busiest day: ${DAYS[byDay.indexOf(topDay)]}.`);
+  // Top row: each hour's total across the week.
+  grid.append(el("span"));
+  hours.forEach((h, i) => {
+    const col = el("span", "week-col");
+    const bar = el("i");
+    bar.style.height = `${Math.max(4, (100 * byHour[i]) / topHour)}%`;
+    delay(bar, i, hours.length);
+    col.append(bar);
+    hint(col, () => [`${hourName(h)}, all week`, `${formatNumber(byHour[i])} ${noun}`]);
+    grid.append(col);
+  });
+  grid.append(el("span", "week-total week-total-head", "Total"));
+  week.forEach((day, d) => {
+    grid.append(el("span", "week-day", DAYS[d]));
+    for (const h of hours) {
+      const n = day[h];
+      const cell = el("i", n === null ? "is-hidden" : n === 0 ? "is-none" : "");
+      delay(cell, hours.indexOf(h) + d, hours.length + 6);
+      if (n) paintAmount(cell, 0.12 + (0.88 * n) / most);
+      if (d === peak.d && h === peak.h && peak.n > 0) cell.classList.add("is-peak");
+      hint(cell, () => [`${DAYS[d]}, ${hourName(h)}`, n === null ? "Fewer than 10 people" : `${formatNumber(n)} ${noun}`]);
+      grid.append(cell);
     }
-  }
-  return formatNumber(value);
-}
-
-function svgEl(tag, attrs = {}) {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  return node;
-}
-
-// Rounds up a raw maximum to a clean, human-friendly chart ceiling (e.g. 4, 10, 25, 50, 100...).
-function niceScale(rawMax) {
-  if (rawMax <= 0) return { max: 4, ticks: [0, 1, 2, 3, 4] };
-  const roughStep = rawMax / 4;
-  const pow10 = Math.pow(10, Math.floor(Math.log10(roughStep)));
-  const norm = roughStep / pow10;
-  let step;
-  if (norm <= 1) step = 1 * pow10;
-  else if (norm <= 2) step = 2 * pow10;
-  else if (norm <= 2.5) step = 2.5 * pow10;
-  else if (norm <= 5) step = 5 * pow10;
-  else step = 10 * pow10;
-  step = Math.max(1, Math.ceil(step));
-  const max = Math.ceil(rawMax / step) * step;
-  const ticks = [];
-  for (let v = 0; v <= max; v += step) ticks.push(v);
-  if (ticks[ticks.length - 1] < max) ticks.push(max);
-  return { max: ticks[ticks.length - 1], ticks };
-}
-
-export function formatBucketShort(bucket, granularity) {
-  if (granularity === "hour") return bucket.slice(11, 16);
-  const [year, month, day] = bucket.slice(0, 10).split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
+    const total = el("span", "week-total");
+    const track = el("span", "week-track");
+    const fill = el("i");
+    fill.style.width = `${Math.max(2, (100 * byDay[d]) / topDay)}%`;
+    track.append(fill);
+    total.append(track, el("span", "week-sum", formatNumber(byDay[d])));
+    hint(total, () => [`${DAYS[d]}, all day`, `${formatNumber(byDay[d])} ${noun}`]);
+    grid.append(total);
   });
+  grid.append(el("span"));
+  const every = hours.length > 18 ? 6 : 3;
+  for (const h of hours) grid.append(el("span", "week-hour", h % every === 0 ? hourName(h) : ""));
+  grid.append(el("span", "week-total"));
+
+  const key = el("div", "week-key");
+  const ramp = el("span", "week-ramp");
+  const hidden = el("span", "week-swatch");
+  key.append(el("span", "", "0"), ramp, el("span", "", formatNumber(most)), el("span", "week-gap"), hidden, el("span", "", "Under 10 people"));
+  if (first > 0 || last < 23) {
+    const from = hourName((last + 1) % 24), to = hourName(first);
+    key.append(el("span", "week-cut", `${from} to ${to} not shown: ${formatNumber(cut)} ${noun} (${cut / all < 0.005 ? "under 1" : Math.round((100 * cut) / all)}%)`));
+  }
+  box.append(grid, key);
+  return box;
 }
 
-export function formatBucketFull(bucket, granularity) {
-  const [year, month, day] = bucket.slice(0, 10).split("-").map(Number);
-  const dateStr = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
+// ---------- Size-aware SVG ----------
+
+function responsive(className, draw) {
+  const box = el("div", `chart ${className}`);
+  let drawn = 0;
+  entering(box);
+  new ResizeObserver(() => {
+    if (!box.clientWidth || box.clientWidth === drawn) return;
+    drawn = box.clientWidth;
+    box.replaceChildren(draw(drawn));
+  }).observe(box);
+  return box;
+}
+const label = (className, x, y, text, anchor = "middle") => {
+  const t = svg("text", { class: className, x, y, "text-anchor": anchor });
+  t.textContent = text;
+  return t;
+};
+export const dayName = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+function niceTop(n) {
+  const step = 10 ** Math.floor(Math.log10(Math.max(1, n)));
+  return [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10].map((k) => k * step).find((v) => v >= n) ?? n;
+}
+
+export function legend(series) {
+  const box = el("div", "legend");
+  for (const s of series) {
+    const item = el("span");
+    const dot = el("i");
+    dot.style.background = s.colour;
+    item.append(dot, s.name);
+    box.append(item);
+  }
+  return box;
+}
+
+// ---------- Each day: the total, or one line per part ----------
+
+// rows: [{ day, <key>: n|null }], series: [{ key, name, colour }]
+// Total: one column a day with a 7-day average line, weekends shaded, and
+// today (still filling up) drawn lighter. Split: one line per series on the
+// same axis, named at the right end. Hover any day for every number.
+const localToday = () => new Date().toLocaleDateString("en-CA");
+const isWeekend = (day) => [0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
+export function dailyChart(rows, series, { height = 260, noun = "Tasks", splitName = "By device" } = {}) {
+  const totals = rows.map((r) => series.reduce((n, s) => n + (r[s.key] ?? 0), 0));
+  const partial = rows.at(-1)?.day === localToday();
+  const full = partial ? rows.length - 1 : rows.length;
+  const average = rows.map((_, i) => (i >= 6 && i < full ? totals.slice(i - 6, i + 1).reduce((a, b) => a + b, 0) / 7 : null));
+  const valueOf = (r, s) => (r[s.key] === null ? "under 10 people" : formatNumber(r[s.key] ?? 0));
+  const lines = (r, i) => [
+    `${dayName(r.day)}${isWeekend(r.day) ? ", weekend" : ""}${partial && i === rows.length - 1 ? ", so far" : ""}`,
+    `Total: ${formatNumber(totals[i])}`,
+    ...series.map((s) => `${s.name}: ${valueOf(r, s)}`),
+    average[i] !== null ? `7-day average: ${formatNumber(Math.round(average[i]))}` : "",
+  ];
+  let mode = "total";
+  const box = el("div", "daily");
+  const head = el("div", "daily-head");
+  const key = el("div", "legend");
+  const switcher = el("div", "segmented daily-switch");
+  switcher.setAttribute("role", "group");
+  switcher.setAttribute("aria-label", "Show");
+  const plot = el("div");
+  const choices = [["total", "Total"], ["split", splitName]].map(([id, name]) => {
+    const b = el("button", "", name);
+    b.type = "button";
+    b.addEventListener("click", () => { mode = id; draw(); });
+    return [id, b];
   });
-  if (granularity === "hour") return `${dateStr} · ${bucket.slice(11, 16)}`;
-  return dateStr;
-}
+  switcher.append(...choices.map(([, b]) => b));
+  head.append(key, switcher);
+  box.append(head, plot);
 
-// Monotone cubic Hermite spline path clamped at baseline so smooth curves never overshoot below 0.
-function smoothPath(points, baseY) {
-  if (points.length === 0) return "";
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
-  const n = points.length;
-  const d = [];
-  const m = new Array(n).fill(0);
-
-  for (let i = 0; i < n - 1; i += 1) {
-    const dx = points[i + 1].x - points[i].x || 1;
-    d.push((points[i + 1].y - points[i].y) / dx);
-  }
-  m[0] = d[0];
-  m[n - 1] = d[n - 2];
-  for (let i = 1; i < n - 1; i += 1) {
-    if (d[i - 1] * d[i] <= 0) m[i] = 0;
-    else m[i] = (d[i - 1] + d[i]) / 2;
+  const swatch = (className, colour) => { const i = el("i", className); if (colour) i.style.background = colour; return i; };
+  function drawKey() {
+    const items = mode === "total"
+      ? [[swatch("", "var(--mark)"), `${noun} a day`], ...(average.some((v) => v !== null) ? [[swatch("is-line"), "7-day average"]] : []), [swatch("is-band"), "Weekend"]]
+      : [...series.map((s) => [swatch("", s.colour), s.name]), [swatch("is-band"), "Weekend"]];
+    key.replaceChildren(...items.map(([mark, text]) => { const span = el("span"); span.append(mark, text); return span; }));
+    for (const [id, b] of choices) b.setAttribute("aria-pressed", String(id === mode));
   }
 
-  let path = `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`;
-  for (let i = 0; i < n - 1; i += 1) {
-    const p0 = points[i];
-    const p1 = points[i + 1];
-    const dx = (p1.x - p0.x) / 3;
-    const c1x = p0.x + dx;
-    const c1y = Math.min(baseY, p0.y + m[i] * dx);
-    const c2x = p1.x - dx;
-    const c2y = Math.min(baseY, p1.y - m[i + 1] * dx);
-    path += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)}, ${c2x.toFixed(2)} ${c2y.toFixed(2)}, ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
-  }
-  return path;
-}
-
-export function renderTimeSeries(container, report, metric, chartType = "area") {
-  const rows = report.rows ?? [];
-  if (rows.length === 0) {
-    container.replaceChildren(el("div", "empty", "No data available for the selected range."));
-    return;
-  }
-
-  const width = Math.max(480, Math.floor(container.clientWidth || 860));
-  const height = 290;
-  const pad = { top: 18, right: 18, bottom: 32, left: 46 };
-  const innerW = width - pad.left - pad.right;
-  const innerH = height - pad.top - pad.bottom;
-  const baseY = pad.top + innerH;
-
-  const rawMax = Math.max(0, ...rows.map((r) => Number(r[metric] ?? 0)));
-  const { max, ticks } = niceScale(rawMax);
-
-  const shell = el("div", "chart-shell");
-  const svg = svgEl("svg", {
-    class: "chart-svg",
-    viewBox: `0 0 ${width} ${height}`,
-    role: "img",
-    "aria-label": `${metricLabel(metric, report)} over time by ${report.granularity}`,
-  });
-
-  // Gradient definition for area fill
-  const gradId = `orbit-area-grad-${Math.random().toString(36).slice(2, 8)}`;
-  const defs = svgEl("defs");
-  const grad = svgEl("linearGradient", { id: gradId, x1: "0", y1: "0", x2: "0", y2: "1" });
-  grad.append(
-    svgEl("stop", { offset: "0%", "stop-color": "var(--product)", "stop-opacity": "0.24" }),
-    svgEl("stop", { offset: "100%", "stop-color": "var(--product)", "stop-opacity": "0.01" }),
-  );
-  defs.append(grad);
-  svg.append(defs);
-
-  // Horizontal gridlines & Y ticks
-  for (const tickVal of ticks) {
-    const y = baseY - (tickVal / max) * innerH;
-    svg.append(svgEl("line", {
-      x1: pad.left,
-      x2: width - pad.right,
-      y1: y.toFixed(1),
-      y2: y.toFixed(1),
-      class: tickVal === 0 ? "chart-axis" : "chart-grid",
+  function draw() {
+    drawKey();
+    plot.replaceChildren(responsive("daily-plot", (width) => {
+      const split = mode === "split";
+      const M = { top: 12, right: split ? 86 : 8, bottom: 26, left: 40 };
+      const values = split ? series.flatMap((s) => rows.slice(0, full).map((r) => r[s.key] ?? 0)) : totals;
+      const top = niceTop(Math.max(1, ...values));
+      const bottom = height - M.bottom;
+      const y = (v) => M.top + (1 - v / top) * (bottom - M.top);
+      const slot = (width - M.left - M.right) / rows.length;
+      const mid = (i) => M.left + i * slot + slot / 2;
+      const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `${noun} by day, ${dayName(rows[0].day)} to ${dayName(rows.at(-1).day)}. ${split ? `One line for each: ${series.map((s) => s.name).join(", ")}.` : `Busiest day ${dayName(rows[totals.indexOf(Math.max(...totals))].day)}, ${formatNumber(Math.max(...totals))}.`}` });
+      rows.forEach((r, i) => { if (isWeekend(r.day)) root.append(svg("rect", { class: "daily-weekend", x: M.left + i * slot, y: M.top, width: slot, height: bottom - M.top })); });
+      for (const v of [0, top / 2, top]) root.append(svg("line", { class: "axis", x1: M.left, x2: width - M.right, y1: y(v), y2: y(v) }), label("tick", M.left - 8, y(v) + 4, formatNumber(v), "end"));
+      if (!split) {
+        const bar = Math.max(2, Math.min(22, slot - Math.max(2, slot * 0.28)));
+        rows.forEach((r, i) => {
+          const h = Math.max(0, bottom - y(totals[i]));
+          if (!h) return;
+          const x = mid(i) - bar / 2, to = bottom - h, round = Math.min(4, bar / 2, h);
+          const column = svg("path", { class: `daily-bar${partial && i === rows.length - 1 ? " is-partial" : ""}`, d: `M${x} ${bottom}V${to + round}q0 ${-round} ${round} ${-round}h${bar - 2 * round}q${round} 0 ${round} ${round}V${bottom}Z` });
+          delay(column, i, rows.length);
+          root.append(column);
+        });
+        let d = "", pen = false;
+        average.forEach((v, i) => { if (v === null) { pen = false; return; } d += `${pen ? "L" : "M"}${mid(i).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; });
+        if (d) root.append(svg("path", { class: "daily-avg", d, pathLength: 1 }));
+      } else {
+        const ends = [];
+        for (const s of series) {
+          let d = "", pen = false, end = null;
+          rows.slice(0, full).forEach((r, i) => {
+            if (r[s.key] === null) { pen = false; return; }
+            const v = r[s.key] ?? 0;
+            d += `${pen ? "L" : "M"}${mid(i).toFixed(1)} ${y(v).toFixed(1)}`;
+            pen = true;
+            end = { x: mid(i), y: y(v), name: s.name };
+          });
+          root.append(svg("path", { class: "daily-line", d, stroke: s.colour, pathLength: 1 }));
+          if (end) ends.push(end);
+        }
+        // Names at the right end, nudged apart so they never overlap.
+        ends.sort((a, b) => a.y - b.y);
+        ends.forEach((e, k) => { e.at = Math.max(e.y, k ? ends[k - 1].at + 16 : M.top + 4); });
+        // If that pushed the lowest names past the plot, lift the stack back up
+        // so they don't run into the dates under the chart.
+        for (let k = ends.length - 1; k >= 0; k--) ends[k].at = Math.min(ends[k].at, k === ends.length - 1 ? bottom - 8 : ends[k + 1].at - 16);
+        for (const e of ends) root.append(label("daily-name", e.x + 10, e.at + 4, e.name, "start"));
+      }
+      // One hit area per day, as tall as the chart.
+      rows.forEach((r, i) => {
+        const g = svg("g", { class: "daily-day" });
+        g.append(svg("line", { class: "daily-cross", x1: mid(i), x2: mid(i), y1: M.top, y2: bottom }));
+        if (split && i < full) for (const s of series) if (r[s.key] !== null) g.append(svg("circle", { class: "daily-dot", cx: mid(i), cy: y(r[s.key] ?? 0), r: 4, fill: s.colour }));
+        const hit = svg("rect", { x: M.left + i * slot, y: M.top, width: slot, height: bottom - M.top, fill: "transparent" });
+        hint(hit, () => lines(r, i));
+        g.append(hit);
+        root.append(g);
+      });
+      const every = Math.ceil(rows.length / Math.max(3, Math.floor(width / 92)));
+      rows.forEach((r, i) => { if ((rows.length - 1 - i) % every === 0) root.append(label("tick", mid(i), height - 6, partial && i === rows.length - 1 ? "Today" : dayName(r.day))); });
+      return root;
     }));
-    const label = svgEl("text", {
-      x: pad.left - 10,
-      y: (y + 3.5).toFixed(1),
-      "text-anchor": "end",
-      class: "chart-tick",
-    });
-    label.textContent = formatMetric(metric, tickVal, report);
-    svg.append(label);
   }
-
-  // Geometry per bucket
-  const slot = innerW / rows.length;
-  const points = rows.map((row, idx) => {
-    const value = Number(row[metric] ?? 0);
-    const x = chartType === "bar" || rows.length === 1
-      ? pad.left + idx * slot + slot / 2
-      : pad.left + (idx / (rows.length - 1)) * innerW;
-    const y = baseY - (value / max) * innerH;
-    return { x, y, value, row, idx };
-  });
-
-  const barNodes = [];
-  const dotNodes = [];
-
-  if (chartType === "bar") {
-    const barW = Math.max(4, Math.min(34, slot * 0.64));
-    for (const pt of points) {
-      const barH = Math.max(pt.value > 0 ? 3 : 1, baseY - pt.y);
-      const bar = svgEl("rect", {
-        x: (pt.x - barW / 2).toFixed(1),
-        y: (baseY - barH).toFixed(1),
-        width: barW.toFixed(1),
-        height: barH.toFixed(1),
-        rx: Math.min(4, barW / 2).toFixed(1),
-        class: pt.value > 0 ? "chart-bar" : "chart-bar empty",
-      });
-      barNodes.push(bar);
-      svg.append(bar);
-    }
-  } else {
-    const lineD = smoothPath(points, baseY);
-    if (chartType === "area" && points.length > 0) {
-      const first = points[0];
-      const last = points[points.length - 1];
-      const areaD = `${lineD} L ${last.x.toFixed(2)} ${baseY.toFixed(2)} L ${first.x.toFixed(2)} ${baseY.toFixed(2)} Z`;
-      svg.append(svgEl("path", { d: areaD, fill: `url(#${gradId})` }));
-    }
-    svg.append(svgEl("path", { d: lineD, class: "chart-line" }));
-
-    const showAllDots = rows.length <= 36;
-    for (const pt of points) {
-      const dot = svgEl("circle", {
-        cx: pt.x.toFixed(1),
-        cy: pt.y.toFixed(1),
-        r: showAllDots && pt.value > 0 ? 3 : 0,
-        class: "chart-dot",
-      });
-      dotNodes.push(dot);
-      svg.append(dot);
-    }
-  }
-
-  // Hover crosshair (hidden until pointer enters)
-  const crosshair = svgEl("line", {
-    x1: 0,
-    x2: 0,
-    y1: pad.top,
-    y2: baseY,
-    class: "chart-crosshair",
-    visibility: "hidden",
-  });
-  svg.append(crosshair);
-
-  // Evenly spaced X-axis ticks (max ~7 labels so they stay crisp)
-  const maxLabels = Math.min(rows.length, width < 640 ? 5 : 8);
-  const labelIndices = new Set([0, rows.length - 1]);
-  if (maxLabels > 2) {
-    const step = (rows.length - 1) / (maxLabels - 1);
-    for (let i = 1; i < maxLabels - 1; i += 1) labelIndices.add(Math.round(i * step));
-  }
-  for (const idx of labelIndices) {
-    const pt = points[idx];
-    const anchor = idx === 0 ? "start" : idx === rows.length - 1 ? "end" : "middle";
-    const x = idx === 0 ? pad.left : idx === rows.length - 1 ? width - pad.right : pt.x;
-    const label = svgEl("text", {
-      x: x.toFixed(1),
-      y: height - 8,
-      "text-anchor": anchor,
-      class: "chart-tick",
-    });
-    label.textContent = formatBucketShort(rows[idx].bucket, report.granularity);
-    svg.append(label);
-  }
-
-  // Floating tooltip DOM element
-  const tooltip = el("div", "chart-tooltip");
-  tooltip.setAttribute("role", "status");
-
-  function showHover(idx) {
-    const pt = points[idx];
-    crosshair.setAttribute("x1", pt.x.toFixed(1));
-    crosshair.setAttribute("x2", pt.x.toFixed(1));
-    crosshair.setAttribute("visibility", "visible");
-
-    if (chartType === "bar") {
-      barNodes.forEach((node, i) => node.classList.toggle("dim", i !== idx));
-    } else {
-      dotNodes.forEach((node, i) => {
-        const active = i === idx;
-        node.classList.toggle("active", active);
-        node.setAttribute("r", active ? "5" : (rows.length <= 36 && points[i].value > 0 ? "3" : "0"));
-      });
-    }
-
-    const title = el("div", "chart-tooltip-title", formatBucketFull(pt.row.bucket, report.granularity));
-    const metricOrder = [metric, ...metricKeys(report).filter((m) => m !== metric)];
-    const tipRows = metricOrder.map((key) => {
-      const r = el("div", key === metric ? "chart-tooltip-row primary" : "chart-tooltip-row");
-      r.append(el("span", "", metricLabel(key, report)), el("span", "chart-tooltip-val", formatMetric(key, pt.row[key] ?? 0, report)));
-      return r;
-    });
-    tooltip.replaceChildren(title, ...tipRows);
-    tooltip.classList.add("visible");
-
-    const flipLeft = pt.x > width * 0.65;
-    const leftPx = flipLeft ? Math.max(8, pt.x - 196) : Math.min(width - 196, pt.x + 14);
-    const topPx = Math.max(8, Math.min(height - 130, pt.y - 24));
-    tooltip.style.left = `${leftPx}px`;
-    tooltip.style.top = `${topPx}px`;
-  }
-
-  function clearHover() {
-    crosshair.setAttribute("visibility", "hidden");
-    tooltip.classList.remove("visible");
-    if (chartType === "bar") {
-      barNodes.forEach((node) => node.classList.remove("dim"));
-    } else {
-      dotNodes.forEach((node, i) => {
-        node.classList.remove("active");
-        node.setAttribute("r", rows.length <= 36 && points[i].value > 0 ? "3" : "0");
-      });
-    }
-  }
-
-  // Transparent hover hit targets covering every bucket cleanly
-  const hitW = innerW / rows.length;
-  for (let i = 0; i < rows.length; i += 1) {
-    const x = chartType === "bar" || rows.length === 1
-      ? pad.left + i * hitW
-      : Math.max(pad.left, points[i].x - hitW / 2);
-    const w = chartType === "bar" || rows.length === 1
-      ? hitW
-      : Math.min(width - pad.right - x, i === 0 || i === rows.length - 1 ? hitW / 2 : hitW);
-    const hit = svgEl("rect", {
-      x: x.toFixed(1),
-      y: pad.top,
-      width: Math.max(4, w).toFixed(1),
-      height: innerH,
-      class: "chart-hit",
-    });
-    hit.addEventListener("mouseenter", () => showHover(i));
-    hit.addEventListener("mousemove", () => showHover(i));
-    svg.append(hit);
-  }
-  svg.addEventListener("mouseleave", clearHover);
-
-  shell.append(svg, tooltip);
-  container.replaceChildren(shell);
+  draw();
+  return box;
 }
+
+// ---------- Ranked bars ----------
+
+// items: [{ name, sub, value, text, href, colour, tip }]
+export function rankedBars(items, { most = Math.max(...items.map((i) => i.value)) } = {}) {
+  const ul = el("ul", "ranked");
+  for (const [i, item] of items.entries()) {
+    const li = el("li");
+    const row = el(item.href ? "a" : "div", "ranked-row");
+    if (item.href) row.href = item.href;
+    const name = el("span", "ranked-name", item.name);
+    if (item.sub) name.append(el("small", "", item.sub));
+    const track = el("span", "ranked-track");
+    const fill = el("i");
+    fill.style.width = `${Math.max(1.5, (100 * item.value) / most)}%`;
+    delay(fill, i, items.length, 240);
+    if (item.colour) fill.style.background = item.colour;
+    track.append(fill);
+    row.append(name, track, el("strong", "ranked-value", item.text ?? formatNumber(item.value)));
+    if (item.tip) hint(row, () => item.tip);
+    li.append(row);
+    ul.append(li);
+  }
+  return ul;
+}
+
+// ---------- One bar split into parts ----------
+
+const PARTS = ["#23289F", "#4A50C8", "#7A80DE", "#A5AAEC", "#C9CCF5", "#DFE1F7", "#ECEDFA"];
+export function splitBar(values, nameOf) {
+  const total = values.reduce((n, v) => n + v.people, 0);
+  const box = el("div", "split-bar");
+  const bar = el("div", "split-track");
+  const list = el("ul", "split-key");
+  values.forEach((v, i) => {
+    const share = (100 * v.people) / total;
+    const part = el("i");
+    part.style.width = `${share}%`;
+    part.style.background = PARTS[Math.min(i, PARTS.length - 1)];
+    hint(part, () => [nameOf(v.value), `${formatNumber(v.people)} people, ${Math.round(share)}%`]);
+    bar.append(part);
+    const li = el("li");
+    const dot = el("i");
+    dot.style.background = PARTS[Math.min(i, PARTS.length - 1)];
+    li.append(dot, el("span", "", nameOf(v.value)), el("strong", "", `${Math.round(share)}%`));
+    list.append(li);
+  });
+  box.append(bar, list);
+  return box;
+}
+
+// ---------- Sparkline ----------
+
+// least: the smallest range to draw, so a wobble of a few points looks like one.
+export function spark(values, { width = 132, height = 36, least = 0 } = {}) {
+  const known = values.filter((v) => v !== null);
+  const root = svg("svg", { class: "spark", viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true", preserveAspectRatio: "none" });
+  if (known.length < 2) return root;
+  const span = Math.max(Math.max(...known) - Math.min(...known), least) || 1;
+  const low = (Math.max(...known) + Math.min(...known) - span) / 2;
+  const x = (i) => 2 + (i / (values.length - 1)) * (width - 8);
+  const y = (v) => 5 + (1 - (v - low) / span) * (height - 10);
+  let d = "", pen = false;
+  values.forEach((v, i) => { if (v === null) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; });
+  root.append(svg("path", { class: "spark-line", d }));
+  if (values.at(-1) !== null) {
+    // A zero-length round line stays a true circle when the chart is stretched.
+    const at = `M${x(values.length - 1).toFixed(1)} ${y(values.at(-1)).toFixed(1)}h0`;
+    root.append(svg("path", { class: "spark-ring", d: at }), svg("path", { class: "spark-now", d: at }));
+  }
+  return root;
+}
+
+// ---------- Apps as a network, joined by the people they share ----------
+
+export function network({ apps, links }) {
+  const W = 760, H = 500;
+  // The busiest app sits at the centre; the rest orbit it.
+  const order = [...apps].sort((a, b) => (b.people ?? 0) - (a.people ?? 0));
+  const most = order[0]?.people ?? 1;
+  const size = (n) => 24 + 52 * Math.sqrt((n ?? 0) / most);
+  const places = new Map();
+  order.forEach((a, i) => {
+    const angle = -Math.PI / 4 + ((i - 1) / Math.max(1, order.length - 1)) * 2 * Math.PI;
+    places.set(a.id, i === 0 ? { x: W / 2, y: H / 2 } : { x: W / 2 + 262 * Math.cos(angle), y: H / 2 + 178 * Math.sin(angle) });
+  });
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Apps, sized by people and joined by the people who use both" });
+  root.append(svg("ellipse", { class: "net-orbit", cx: W / 2, cy: H / 2, rx: 262, ry: 178 }));
+  const strongest = Math.max(1, ...links.map((l) => l.people ?? 0));
+  const nameOf = (id) => apps.find((a) => a.id === id).name;
+  const lines = svg("g"), marks = svg("g"), labels = svg("g");
+  for (const l of [...links].sort((a, b) => (a.people ?? 0) - (b.people ?? 0))) {
+    const a = places.get(l.from), b = places.get(l.to);
+    const line = svg("line", { class: `net-link${l.people === null ? " is-hidden" : ""}`, x1: a.x, y1: a.y, x2: b.x, y2: b.y, "stroke-width": l.people === null ? 1.5 : 2 + 24 * (l.people / strongest) });
+    hint(line, () => [`${nameOf(l.from)} and ${nameOf(l.to)}`, l.people === null ? "Fewer than 10 people" : `${formatNumber(l.people)} people use both`]);
+    lines.append(line);
+    if (l.people !== null && l.people / strongest > 0.12) {
+      // Nearer the outer app, clear of the crossing in the middle.
+      const t = a === places.get(order[0].id) ? 0.6 : b === places.get(order[0].id) ? 0.4 : 0.5;
+      const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+      const text = label("net-count", x, y + 4.5, formatNumber(l.people));
+      const w = 14 + 8 * String(l.people).length;
+      labels.append(svg("rect", { class: "net-tag", x: x - w / 2, y: y - 11, width: w, height: 22, rx: 11 }), text);
+    }
+  }
+  for (const a of order) {
+    const p = places.get(a.id), r = size(a.people);
+    const dot = svg("circle", { class: "net-app", cx: p.x, cy: p.y, r, fill: appColour(a.id) });
+    hint(dot, () => [a.name, a.people === null ? "Fewer than 10 people" : `${formatNumber(a.people)} people`]);
+    // Names fit inside the large circles and sit outside the small ones.
+    const inside = r > 50;
+    marks.append(dot, label("net-people", p.x, p.y + (inside ? 2 : 6), a.people === null ? "–" : formatNumber(a.people)), label(`net-name${inside ? " is-inside" : ""}`, p.x, inside ? p.y + 21 : p.y + r + 20, a.name));
+  }
+  root.append(lines, labels, marks);
+  const box = el("div", "network");
+  box.append(root);
+  return box;
+}
+
+// ---------- A number with its direction ----------
+
+// note: one short line under the number that says what it is made of.
+export function tile({ name, value, change, line, href, note }) {
+  const box = el(href ? "a" : "div", "tile");
+  if (href) box.href = href;
+  box.append(el("span", "tile-name", name), el("strong", "tile-value", value));
+  if (note) box.append(el("span", "tile-note", note));
+  if (change) box.append(el("span", `tile-change${change.way > 0 ? " is-up" : change.way < 0 ? " is-down" : ""}`, change.text));
+  if (line) box.append(line);
+  return box;
+}
+export const card = (title, note, ...children) => {
+  const box = el("section", "block");
+  const head = el("div", "block-head");
+  head.append(el("h2", "", title));
+  if (note) head.append(typeof note === "string" ? el("span", "block-note", note) : note);
+  box.append(head, ...children);
+  return box;
+};
+export { hideTip, showTip };

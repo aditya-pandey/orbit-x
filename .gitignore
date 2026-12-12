@@ -9,3 +9,7 @@ brand/**/preview*.html
 
 # Database backups (pg_dump) stay local
 backups/
+
+# The SDK build and packed tarballs
+packages/sdk/dist/
+*.tgz

@@ -3,18 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Destinations · orbit experience</title>
+    <script src="/app/theme-boot.js"></script>
+    <meta name="theme-color" content="#F3F5FB" />
+    <title>Send audiences out · orbit experience</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="/app/workbench.css" />
     <link rel="stylesheet" href="/app/orbit.css" />
   </head>
-  <body data-product="audiences">
+  <body data-tool="destinations">
     <main class="page">
       <div class="page-header">
         <div class="page-header-main">
           <h1>Destinations</h1>
-          <p>Sync Cohort memberships outward in real time: orbit delivers signed webhook payloads whenever someone enters or exits a Cohort.</p>
         </div>
       </div>
       <p id="page-message" class="form-message" aria-live="polite"></p>
@@ -22,21 +24,21 @@
       <section class="card builder-drawer" aria-labelledby="new-h">
         <div class="card-head">
           <div class="card-head-title">
-            <h2 id="new-h">Add a destination</h2>
-            <p>A webhook: an https address on your CRM, email tool or own server that accepts a POST.</p>
+            <h2 id="new-h">Add a system</h2>
+            <p>An https address that accepts a signed POST.</p>
           </div>
         </div>
         <form class="card-body builder" id="new-form" novalidate>
           <div class="builder-fields">
-            <label>Name <input id="d-name" type="text" maxlength="80" placeholder="e.g. CRM sync" /></label>
+            <label>Name <input id="d-name" type="text" maxlength="80" placeholder="e.g. Email tool" /></label>
             <label>Send to <input id="d-url" type="url" maxlength="500" placeholder="https://api.example.com/hooks/orbit" class="mono" /></label>
           </div>
           <fieldset class="attr-picker">
-            <legend>Profile attributes to include <span class="text-xs muted">(each person's ID and customer ID are always sent; nothing else unless ticked)</span></legend>
+            <legend>Facts to include <span class="text-xs muted">(the employee ID is always sent; nothing else unless ticked)</span></legend>
             <div id="d-attrs" class="chips"></div>
           </fieldset>
           <div class="builder-actions">
-            <button type="submit" class="primary">Create destination</button>
+            <button type="submit" class="primary">Add system</button>
             <span id="new-message" class="form-message" aria-live="polite"></span>
           </div>
         </form>
@@ -45,6 +47,7 @@
 
       <div id="destinations" class="destination-list"></div>
     </main>
+    <script type="module" src="/app/shell.js"></script>
     <script type="module" src="/app/destinations.js"></script>
   </body>
 </html>

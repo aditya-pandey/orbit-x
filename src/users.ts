@@ -16,6 +16,8 @@ export type User = {
   disabled: boolean;
   mustChangePassword: boolean;
   memberships: Map<string, Role>; // workspace id → role
+  // Workspaces where this user may open one employee's profile.
+  profileAccess: Set<string>;
 };
 
 let byId = new Map<string, User>();
@@ -26,16 +28,20 @@ export async function loadUsers(): Promise<void> {
     controlPool.query<{ id: string; login: string; name: string; password_hash: string; platform_admin: boolean; disabled: boolean; must_change_password: boolean }>(
       "SELECT id, login, name, password_hash, platform_admin, disabled, must_change_password FROM users",
     ),
-    controlPool.query<{ user_id: string; workspace_id: string; role: Role }>("SELECT user_id, workspace_id, role FROM memberships"),
+    controlPool.query<{ user_id: string; workspace_id: string; role: Role; profile_access: boolean }>("SELECT user_id, workspace_id, role, profile_access FROM memberships"),
   ]);
   const nextById = new Map<string, User>();
   for (const u of users.rows) {
     nextById.set(u.id, {
       id: u.id, login: u.login, name: u.name, passwordHash: u.password_hash, platformAdmin: u.platform_admin,
-      disabled: u.disabled, mustChangePassword: u.must_change_password, memberships: new Map(),
+      disabled: u.disabled, mustChangePassword: u.must_change_password, memberships: new Map(), profileAccess: new Set(),
     });
   }
-  for (const m of members.rows) nextById.get(m.user_id)?.memberships.set(m.workspace_id, m.role);
+  for (const m of members.rows) {
+    const user = nextById.get(m.user_id);
+    user?.memberships.set(m.workspace_id, m.role);
+    if (m.profile_access) user?.profileAccess.add(m.workspace_id);
+  }
   byId = nextById;
   byLogin = new Map([...nextById.values()].map((u) => [u.login, u]));
 }
@@ -57,6 +63,13 @@ export function allUsers(): User[] {
 export function roleIn(user: User, space: Space): Role | "admin" | null {
   if (user.platformAdmin) return "admin";
   return user.memberships.get(space.workspaceId) ?? null;
+}
+
+// Whether this user may open one employee's profile in this workspace:
+// platform admins always; anyone else only when an admin has said so.
+export function mayOpenProfiles(user: User | null, platformAdmin: boolean, space: Space): boolean {
+  if (platformAdmin) return true;
+  return Boolean(user && user.memberships.has(space.workspaceId) && user.profileAccess.has(space.workspaceId));
 }
 
 // The first time a server starts with users, the admin from .env becomes the

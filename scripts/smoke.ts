@@ -6,6 +6,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { toCsv } from "../src/csv.ts";
+import { createClient, type Notice } from "../packages/sdk/src/index.ts";
 import dotenv from "dotenv";
 
 dotenv.config({ quiet: true });
@@ -490,31 +491,30 @@ async function checkJourneys(): Promise<void> {
   check("bad journey answers 400 INVALID_JOURNEY", bad.status === 400 && (bad.body.error as { code?: string } | undefined)?.code === "INVALID_JOURNEY", bad.status);
 }
 
-// orbit experience console: every product page loads, and legacy addresses redirect cleanly.
+// The console: every page loads, and earlier addresses redirect cleanly.
 async function checkConsole(): Promise<void> {
-  const pages = ["signals", "graph", "profiles", "pulse", "cohorts", "nudges", "loops"];
+  const pages = ["journeys", "friction", "pulse", "signals", "graph", "profiles", "groups", "nudges", "loops", "trust", "connect", "destinations", "admin"];
   const failures: string[] = [];
-  for (const product of pages) {
-    const response = await fetch(`${baseUrl}/app/${product}`);
+  for (const page of pages) {
+    const response = await fetch(`${baseUrl}/app/${page}`);
     const html = await response.text();
-    if (response.status !== 200 || !html.includes(`data-product="${product}"`)) failures.push(product);
+    if (response.status !== 200 || !html.includes("data-tool=")) failures.push(page);
   }
   const home = await fetch(`${baseUrl}/app`);
-  if (home.status !== 200) failures.push("home");
-  check("every orbit experience product page loads (home + 7)", failures.length === 0, failures);
+  if (home.status !== 200) failures.push("today");
+  check("every orbit experience page loads (Today + 13)", failures.length === 0, failures);
 
-  const old = await fetch(`${baseUrl}/profiles?id=TEST-1042`, { redirect: "manual" });
-  const oldCdp = await fetch(`${baseUrl}/app/cdp?id=TEST-1042`, { redirect: "manual" });
-  const oldInsights = await fetch(`${baseUrl}/app/insights`, { redirect: "manual" });
-  const oldCollect = await fetch(`${baseUrl}/app/collect`, { redirect: "manual" });
-  check(
-    "legacy addresses redirect to orbit product routes, keeping query",
-    old.status === 302 && old.headers.get("location") === "/app/profiles?id=TEST-1042"
-      && oldCdp.status === 302 && oldCdp.headers.get("location") === "/app/profiles?id=TEST-1042"
-      && oldInsights.status === 302 && oldInsights.headers.get("location") === "/app/pulse"
-      && oldCollect.status === 302 && oldCollect.headers.get("location") === "/app/signals",
-    { old: old.headers.get("location"), oldCdp: oldCdp.headers.get("location"), oldInsights: oldInsights.headers.get("location"), oldCollect: oldCollect.headers.get("location") },
-  );
+  const post = (body: object) => fetch(`${baseUrl}/api/ex/fixes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const badFix = await post({ task: "not_a_task", dimension: "effort", how: "nudge" });
+  check("a fix for a task nobody scores is refused (400)", badFix.status === 400, badFix.status);
+
+  const moved: Record<string, string> = { "/app/cohorts?id=x": "/app/groups?id=x", "/app/actions": "/app/nudges" };
+  const wrong: Record<string, string | null> = {};
+  for (const [from, to] of Object.entries(moved)) {
+    const response = await fetch(`${baseUrl}${from}`, { redirect: "manual" });
+    if (response.status !== 302 || response.headers.get("location") !== to) wrong[from] = response.headers.get("location");
+  }
+  check("earlier addresses lead to the new pages, keeping the query", Object.keys(wrong).length === 0, wrong);
 }
 
 // Going live: the console is private, public endpoints stay public, the new
@@ -1150,6 +1150,34 @@ async function checkBatchAndSdk(): Promise<void> {
   check("the /orbit.js address serves the same SDK", alias === sdkText, alias.length);
 }
 
+// The packaged app kit (packages/sdk), against the real collector: signals
+// queue, go in a batch with the kit's key, are stored under one device code,
+// and a refused one comes back with its reason.
+async function checkPackagedSdk(): Promise<void> {
+  const marker = `sdk-${randomUUID()}`;
+  const notices: Notice[] = [];
+  const orbit = createClient({ key: SMOKE_WEB_KEY, url: baseUrl, sdk: "smoke/0", gatherMs: 1 });
+  orbit.on((n) => notices.push(n));
+  orbit.track("smoke.test", { marker });
+  orbit.consent(true);
+  orbit.identify({ employeeId: testCustomer() });
+  orbit.track("smoke.test", { marker, email: "someone@example.com" });
+  orbit.track("no.such_type", { marker });
+  await orbit.ready();
+  await new Promise((r) => setTimeout(r, 20));
+  await orbit.flush();
+  const kinds = notices.map((n) => n.kind);
+  check("the SDK sends nothing before consent", kinds[0] === "dropped", kinds);
+  const delivered = notices.filter((n) => n.kind === "delivered");
+  const rejected = notices.find((n) => n.kind === "rejected");
+  check("the SDK delivers its signals to the collector (201)", delivered.length === 2 && orbit.pending() === 0, kinds);
+  check("a signal the collector refuses comes back with its reason", rejected?.kind === "rejected" && rejected.code === "UNKNOWN_EVENT_TYPE", rejected);
+  const listed = (await getJson("/api/events?limit=50")).events as { visitorId?: string; payload: { marker?: string; email?: string } }[];
+  const mine = listed.filter((e) => e.payload.marker === marker);
+  check("the SDK's signal is stored once, without the email it was given", mine.length === 1 && mine[0]!.payload.email === undefined, mine);
+  orbit.stop();
+}
+
 // CSV imports, in the smoke workspace's dev sandbox (it has the shop types).
 async function checkImports(): Promise<void> {
   const DEV = { "X-Orbit-Space": "smoke/dev", "Content-Type": "application/json" };
@@ -1315,6 +1343,7 @@ async function main(): Promise<void> {
   await checkPeopleAndRoles();
   await checkConnect();
   await checkBatchAndSdk();
+  await checkPackagedSdk();
   await checkImports();
   await checkDestinations();
   await checkServerEventsAndTaskMetrics();

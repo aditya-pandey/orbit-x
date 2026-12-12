@@ -55,7 +55,8 @@
           "task": { "type": "string", "minLength": 1, "maxLength": 80 },
           "taskRunId": { "type": "string", "minLength": 1, "maxLength": 80 },
           "clicks": { "type": "integer", "minimum": 0, "maximum": 500 },
-          "ms": { "type": "integer", "minimum": 0, "maximum": 3600000 }
+          "ms": { "type": "integer", "minimum": 0, "maximum": 3600000 },
+          "switches": { "type": "integer", "minimum": 0, "maximum": 50 }
         }
       }
     },
@@ -269,7 +270,9 @@
         "additionalProperties": true,
         "properties": {
           "task": { "type": "string", "minLength": 1, "maxLength": 80 },
-          "helpful": { "type": "boolean" }
+          "helpful": { "type": "boolean" },
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "taskRunId": { "type": "string", "minLength": 1, "maxLength": 80 }
         }
       }
     },
@@ -299,7 +302,24 @@
         "additionalProperties": true,
         "properties": {
           "code": { "type": "string", "minLength": 1, "maxLength": 60 },
-          "screen": { "type": "string", "minLength": 1, "maxLength": 160 }
+          "screen": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "taskRunId": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      }
+    },
+    {
+      "type": "request.resolved",
+      "sourceKind": "any",
+      "labelSingular": "request outcome",
+      "labelPlural": "request outcomes",
+      "payloadSchema": {
+        "type": "object",
+        "required": ["taskRunId", "outcome", "hours"],
+        "additionalProperties": true,
+        "properties": {
+          "taskRunId": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "outcome": { "type": "string", "enum": ["done", "sent_back", "rejected"] },
+          "hours": { "type": "number", "minimum": 0, "maximum": 8760 }
         }
       }
     },
@@ -358,18 +378,18 @@
   "segments": [
     {
       "name": "Supervisors & managers",
-      "description": "People managers and line supervisors who process leave and NEEV approvals.",
-      "rule": { "all": [{ "kind": "attribute_in", "key": "persona", "values": ["supervisor", "manager"] }] }
+      "description": "People managers who approve leave, travel and purchase requests.",
+      "rule": { "all": [{ "kind": "attribute_in", "key": "persona", "values": ["manager"] }] }
     },
     {
       "name": "Plant associates",
-      "description": "Shop-floor associates and operators using shift-aware services.",
-      "rule": { "all": [{ "kind": "attribute_in", "key": "persona", "values": ["associate", "operator", "plant"] }] }
+      "description": "Shop-floor associates at the plants.",
+      "rule": { "all": [{ "kind": "attribute_in", "key": "persona", "values": ["shopfloor"] }] }
     },
     {
       "name": "Gurgaon Plant",
-      "description": "Workforce members based at the Gurgaon campus.",
-      "rule": { "all": [{ "kind": "attribute_equals", "key": "locationId", "value": "plant_gurgaon" }] }
+      "description": "Everyone based at Gurgaon Plant.",
+      "rule": { "all": [{ "kind": "attribute_equals", "key": "locationId", "value": "GGN-PLANT" }] }
     },
     {
       "name": "Multi-app orbit users",

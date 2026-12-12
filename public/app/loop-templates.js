@@ -80,7 +80,7 @@ export function buildTemplates({ schemas, segments, offers }) {
       description: "Invite colleagues using legacy portals or kiosks into the unified mobile flow.",
       draft: {
         name: "Cross-app orbit adoption",
-        description: "Encourages cross-app users in Cohort rules to adopt unified orbit approvals.",
+        description: "Encourages cross-app users to adopt unified orbit approvals.",
         triggerType: "audience",
         entrySegmentId: portalSeg.id,
         goalEventType: "task.completed",

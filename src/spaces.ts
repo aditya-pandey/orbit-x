@@ -20,7 +20,7 @@ type SpaceRow = {
   retention_days: number; primary_conversion_event: string; primary_conversion_label: string;
   allow_test_traffic: boolean; app_url: string;
   shift_windows: Record<string, [string, string]> | null;
-  features: { commerce?: boolean; employeeExperience?: boolean } | null;
+  features: { commerce?: boolean; employeeExperience?: boolean; individualAccess?: boolean } | null;
   sandbox_id: string; sandbox: string; schema_name: string;
   origins: string[];
 };
@@ -61,6 +61,8 @@ export async function loadSpaces(): Promise<void> {
       features: {
         commerce: r.features?.commerce === true,
         employeeExperience: r.features?.employeeExperience !== false,
+        // Off unless set from the command line: see src/ex/guard.ts.
+        individualAccess: r.features?.individualAccess === true,
       },
     },
   }));

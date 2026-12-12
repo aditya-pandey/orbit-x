@@ -2,51 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Profiles · orbit experience</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script src="/app/theme-boot.js"></script>
+    <meta name="theme-color" content="#F3F5FB" />
+    <title>Compare groups · orbit experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="/app/workbench.css" />
     <link rel="stylesheet" href="/app/orbit.css" />
   </head>
-  <body data-product="profiles">
+  <body data-tool="profiles">
     <main class="page">
       <div class="page-header">
-        <div class="page-header-main">
-          <h1>Profiles</h1>
-          <p>Unified people directory combining connected apps, zero-PII organizational attributes, cohort membership, and full signal timelines.</p>
-        </div>
-        <div class="page-actions">
-          <a href="/app/cohorts" class="btn secondary sm">Open Cohorts</a>
-          <a href="/app/connect#import" class="btn primary sm">Import CSV traits</a>
-        </div>
+        <h1 id="title">Compare groups</h1>
+        <div id="filters" class="filters"></div>
       </div>
-
-      <section id="stats" class="stats" aria-label="Profile metrics"></section>
-
-      <div class="split">
-        <aside class="card directory-card" aria-label="Profile directory">
-          <div class="directory-controls">
-            <div class="input-with-icon">
-              <span aria-hidden="true"></span>
-              <input id="profile-search" type="search" placeholder="Search ID, role, location, device…" aria-label="Search profiles" />
-            </div>
-            <div class="card-tools">
-              <div id="identity-filter" class="segmented" role="group" aria-label="Identity status">
-                <button type="button" data-filter="all" aria-pressed="true">All</button>
-                <button type="button" data-filter="identified" aria-pressed="false">Identified</button>
-                <button type="button" data-filter="anonymous" aria-pressed="false">Anonymous</button>
-              </div>
-              <select id="app-filter" aria-label="Filter by connected app">
-                <option value="all">All apps</option>
-              </select>
-            </div>
-            <p id="dir-count" class="text-sm muted"></p>
-          </div>
-          <ul id="profile-list" class="directory-list"></ul>
-        </aside>
-
-        <section id="profile-detail" class="card" aria-live="polite"></section>
-      </div>
+      <div id="content"></div>
     </main>
-
+    <script type="module" src="/app/shell.js"></script>
     <script type="module" src="/app/profiles.js"></script>
   </body>
 </html>

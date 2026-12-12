@@ -1,10 +1,13 @@
-// Signals product console: live multi-app signal stream, quarantine inspector, and active JSON Schema contracts.
+// Signal check: what is arriving, what was refused, and the contracts. The
+// server removes every identity before the data gets here (src/ex/guard.ts).
 
-import { GROUPS, PRODUCTS, setActiveMenu, setMenuBadge, setSidebarMenu } from "/app/shell.js";
+import { setActiveTab, setPageTabs } from "/app/shell.js";
+import { askDays, drawFilters, queryOf, readFilters } from "/app/filters.js";
+import { appColour, card, spark } from "/app/charts.js";
 import {
-  copyButton,
   describeEvent,
   el,
+  emptyState,
   fetchJson,
   formatDateTime,
   formatNumber,
@@ -13,12 +16,10 @@ import {
   icon,
   pill,
   pollForever,
-  renderKpis,
-  shortId,
   typeInfo,
 } from "/app/console.js";
 
-const VIEWS = ["stream", "quarantine", "schemas"];
+const VIEWS = ["stream", "quarantine"];
 
 let currentView = "stream";
 let traffic = "real";
@@ -26,50 +27,25 @@ let sourceFilter = "all";
 let searchQuery = "";
 let lastEvents = [];
 let lastRejected = [];
-let lastSchemas = [];
 let sourcesById = new Map();
 const seenEventIds = new Set();
 
 function showView(view) {
   currentView = VIEWS.includes(view) ? view : "stream";
-  setActiveMenu(currentView);
+  setActiveTab(currentView);
+  document.getElementById("charts").hidden = currentView !== "stream";
+  document.getElementById("filters").hidden = currentView !== "stream";
   for (const v of VIEWS) {
     const node = document.getElementById(`view-${v}`);
     if (node) node.hidden = v !== currentView;
   }
-  history.replaceState(null, "", currentView === "stream" ? "/app/signals" : `/app/signals#${currentView}`);
+  history.replaceState(null, "", `/app/signals${location.search}${currentView === "stream" ? "" : `#${currentView}`}`);
 }
 
-setSidebarMenu(
-  [
-    {
-      label: "Signals",
-      items: [
-        { id: "stream", label: "Live stream", icon: "activity", active: true },
-        { id: "quarantine", label: "Quarantine", icon: "alert", badge: 0 },
-        { id: "schemas", label: "Contracts", icon: "layers", badge: 0 },
-      ],
-    },
-    {
-      label: "Workspace",
-      items: [
-        { id: "overview", label: "Overview", icon: "home", href: "/app" },
-        { id: "connect", label: "Connect apps", icon: "plus", href: "/app/connect" },
-        { id: "destinations", label: "Destinations", icon: "send", href: "/app/destinations" },
-      ],
-    },
-    ...GROUPS.map((g) => ({
-      label: g,
-      items: PRODUCTS.filter((p) => p.group === g && p.slug !== "signals").map((p) => ({
-        id: p.slug,
-        label: p.name,
-        icon: p.icon,
-        href: p.path,
-      })),
-    })),
-  ],
-  (id) => showView(id),
-);
+setPageTabs([
+  { id: "stream", label: "Arriving now", active: true },
+  { id: "quarantine", label: "Refused" },
+], (id) => showView(id));
 
 function sourceLabel(sourceId) {
   if (!sourceId) return "legacy / unset";
@@ -102,9 +78,6 @@ function renderStream() {
     if (!q) return true;
     const hay = [
       e.type,
-      e.eventId,
-      e.memberNumber ?? "",
-      e.visitorId ?? "",
       sourceLabel(e.sourceId),
       JSON.stringify(e.payload ?? {}),
     ]
@@ -119,8 +92,8 @@ function renderStream() {
 
   if (!filtered.length) {
     const tr = el("tr");
-    const td = el("td", "empty", lastEvents.length ? "No signals match the active filters." : "No signals collected yet. Connect an app or run the SDK tryout.");
-    td.colSpan = 5;
+    const td = el("td", "empty", lastEvents.length ? "No signals match the active filters." : "No signals yet. Connect an app to send the first one.");
+    td.colSpan = 3;
     tr.append(td);
     tbody.replaceChildren(tr);
     return;
@@ -128,52 +101,31 @@ function renderStream() {
 
   const rows = [];
   for (const e of filtered) {
-    const isNew = seenEventIds.size > 0 && !seenEventIds.has(e.eventId);
+    const isNew = seenEventIds.size > 0 && !seenEventIds.has(e.id);
     const tr = el("tr", isNew ? "is-new" : "");
 
     const timeTd = el("td", "nowrap");
-    timeTd.append(el("div", "", formatTime(e.ts)), el("div", "text-sm muted", formatRelative(e.ts)));
+    timeTd.append(formatRelative(e.ts));
+    timeTd.title = formatTime(e.ts);
 
+    // One line each; the payload opens underneath.
     const info = typeInfo(e.type);
     const sigTd = el("td");
-    const sigTop = el("div", "detail-badges");
-    sigTop.append(pill(info.label, info.tone));
-    if (e.isTest) sigTop.append(pill("Test", "amber"));
-    if (e.likelyDuplicate) sigTop.append(pill("Duplicate", "grey"));
-    const desc = el("div", "font-medium", describeEvent(e));
-    const rawCode = el("code", "type-raw", e.type);
-    const details = el("details");
-    const summary = el("summary", "", "Inspect payload");
-    const pre = el("pre", "", JSON.stringify({ eventId: e.eventId, sourceId: e.sourceId, payload: e.payload }, null, 2));
-    details.append(summary, pre);
-    sigTd.append(sigTop, desc, rawCode, details);
+    const details = el("details", "signal");
+    const summary = el("summary");
+    summary.append(pill(info.label, info.tone), el("span", "signal-text", describeEvent(e)));
+    if (e.isTest) summary.append(pill("Test", "amber"));
+    if (e.likelyDuplicate) summary.append(pill("Duplicate", "grey"));
+    details.append(summary, el("pre", "", JSON.stringify({ type: e.type, sourceId: e.sourceId, payload: e.payload }, null, 2)));
+    sigTd.append(details);
 
     const appTd = el("td", "nowrap");
     appTd.append(pill(sourceLabel(e.sourceId), e.sourceId ? "blue" : "grey"));
 
-    const personTd = el("td", "nowrap");
-    if (e.memberNumber) {
-      const link = el("a", "table-link");
-      link.href = `/app/profiles?id=${encodeURIComponent(e.memberNumber)}`;
-      link.append(el("span", "mono", e.memberNumber), icon("arrowRight", "icon-sm"));
-      personTd.append(link);
-    } else if (e.visitorId) {
-      const link = el("a", "table-link");
-      link.href = `/app/profiles?id=${encodeURIComponent(e.visitorId)}`;
-      link.append(el("span", "muted", "Anonymous"), icon("arrowRight", "icon-sm"));
-      personTd.append(link);
-    } else {
-      personTd.append(el("span", "muted", "Server batch"));
-    }
-
-    const devTd = el("td", "nowrap");
-    if (e.visitorId) devTd.append(copyButton(e.visitorId, shortId(e.visitorId)));
-    else devTd.append(el("span", "muted", "—"));
-
-    tr.append(timeTd, sigTd, appTd, personTd, devTd);
+    tr.append(timeTd, sigTd, appTd);
     rows.push(tr);
   }
-  for (const e of lastEvents) seenEventIds.add(e.eventId);
+  for (const e of lastEvents) seenEventIds.add(e.id);
   tbody.replaceChildren(...rows);
 }
 
@@ -184,8 +136,8 @@ function renderRejected() {
 
   if (!lastRejected.length) {
     const tr = el("tr");
-    const td = el("td", "empty", "Clean stream — no quarantined payloads.");
-    td.colSpan = 4;
+    const td = el("td", "empty", "Nothing refused.");
+    td.colSpan = 3;
     tr.append(td);
     tbody.replaceChildren(tr);
     return;
@@ -198,70 +150,16 @@ function renderRejected() {
       const code = el("td", "nowrap");
       code.append(pill(r.reasonCode, "red"));
       const msg = el("td", "", r.reason);
-      const raw = el("td");
-      if (r.rawBody) {
-        const det = el("details");
-        det.append(el("summary", "", "Raw payload"), el("pre", "", r.rawBody));
-        raw.append(det);
-      } else {
-        raw.append(el("span", "muted", "—"));
-      }
-      tr.append(when, code, msg, raw);
-      return tr;
-    }),
-  );
-}
-
-function renderSchemas() {
-  const tbody = document.getElementById("schemas-body");
-  if (!lastSchemas.length) {
-    const tr = el("tr");
-    const td = el("td", "empty", "No schemas configured yet.");
-    td.colSpan = 6;
-    tr.append(td);
-    tbody.replaceChildren(tr);
-    return;
-  }
-
-  tbody.replaceChildren(
-    ...lastSchemas.map((s) => {
-      const tr = el("tr");
-      const typeTd = el("td");
-      typeTd.append(el("code", "mono", s.type));
-      const det = el("details");
-      det.append(el("summary", "", "JSON Schema"), el("pre", "", JSON.stringify(s.payloadSchema, null, 2)));
-      typeTd.append(det);
-
-      const kindTd = el("td", "nowrap");
-      kindTd.append(pill(s.sourceKind, s.sourceKind === "server" ? "purple" : "cyan"));
-
-      const labelTd = el("td", "", `${s.labelSingular} / ${s.labelPlural}`);
-
-      const reqTd = el("td");
-      const req = s.payloadSchema?.required ?? [];
-      if (req.length) {
-        const wrap = el("div", "detail-badges");
-        for (const f of req) wrap.append(pill(f, "grey"));
-        reqTd.append(wrap);
-      } else {
-        reqTd.append(el("span", "muted", "Optional"));
-      }
-
-      const countTd = el("td", "num", formatNumber(s.eventCount));
-      const seenTd = el("td", "nowrap", s.lastSeen ? formatRelative(s.lastSeen) : "Never");
-
-      tr.append(typeTd, kindTd, labelTd, reqTd, countTd, seenTd);
+      tr.append(when, code, msg);
       return tr;
     }),
   );
 }
 
 async function refresh() {
-  const [summary, eventsRes, rejectedRes, schemasRes, sourcesRes] = await Promise.all([
-    fetchJson("/api/summary"),
+  const [eventsRes, rejectedRes, sourcesRes] = await Promise.all([
     fetchJson(`/api/events?limit=80&traffic=${encodeURIComponent(traffic)}`),
     fetchJson("/api/rejected?limit=50"),
-    fetchJson("/api/schemas"),
     fetchJson("/api/sources"),
   ]);
 
@@ -269,23 +167,11 @@ async function refresh() {
   sourcesById = new Map(sources.map((s) => [s.id, s]));
   renderSourceOptions(sources);
 
-  renderKpis(document.getElementById("stats"), [
-    { label: "Signals (24h)", value: summary.eventsLast24h, hint: `${formatNumber(summary.events)} real all time`, iconName: "activity" },
-    { label: "Test traffic", value: summary.testEvents, hint: "Excluded from Pulse reports", iconName: "shield" },
-    { label: "Quarantined (24h)", value: summary.rejectedLast24h, hint: `${formatNumber(summary.rejected)} refused all time`, iconName: "alert" },
-    { label: "Active apps", value: sources.filter((s) => s.active).length, hint: `${sources.length} registered sources`, iconName: "layers" },
-  ]);
-
   lastEvents = eventsRes.events ?? [];
   lastRejected = rejectedRes.rejected ?? [];
-  lastSchemas = schemasRes.schemas ?? [];
-
-  setMenuBadge("quarantine", summary.rejectedLast24h);
-  setMenuBadge("schemas", lastSchemas.length);
 
   renderStream();
   renderRejected();
-  renderSchemas();
 }
 
 const searchBox = document.querySelector(".input-with-icon span");
@@ -318,11 +204,82 @@ document.getElementById("pause-btn")?.addEventListener("click", (e) => {
   const next = !poller.isPaused();
   poller.setPaused(next);
   e.target.textContent = next ? "Resume" : "Pause";
+  // While live, the feed checks every 4 seconds; "Check now" only helps when paused.
+  document.getElementById("refresh-btn").hidden = !next;
 });
 
 document.getElementById("refresh-btn")?.addEventListener("click", () => {
   poller.trigger();
 });
 
+// ---------- The shape of what arrives ----------
+
+async function drawCharts(filters) {
+  drawFilters(document.getElementById("filters"), filters, null, (next) => {
+    history.replaceState(null, "", `/app/signals?${queryOf(next)}${location.hash}`);
+    drawCharts(next);
+  }, { custom: false });
+  const report = await askDays("signals", filters).catch(() => null);
+  const box = document.getElementById("charts");
+  if (!report) return box.replaceChildren();
+  // The numbers that used to be four tiles now sit in this card's heading.
+  const note = `${formatNumber(report.total)} signals · ${formatNumber(Math.round(report.total / report.days))} a day · ${formatNumber(report.refused)} refused`;
+  box.replaceChildren(report.total || report.apps.length ? appTable(report, note) : emptyState("activity", "No signals yet", "Connect an app in Settings, Connected apps. Its signals show here and in the feed as they arrive."));
+}
+
+// One row per connected app: is it sending, and since when has it been quiet?
+// This replaced a "Signals a day" chart (12 Dec 2026). That chart had the same
+// weekday shape as Usage, and it could not show which app had stopped.
+const KIND = { web: "Web app", mobile: "Phone app", kiosk: "Kiosk", server: "Server", csv: "File import", file: "File import" };
+function appTable(report, note) {
+  const days = report.daily;
+  const shortDay = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  const when = (i) => (i === days.length - 1 ? "today" : i === days.length - 2 ? "yesterday" : shortDay(days[i].day));
+  const table = el("table", "data app-health");
+  const head = el("tr");
+  for (const [text, cls] of [["App", ""], [`${report.days} days`, ""], ["Signals", "num"], ["Status", "app-status"]]) head.append(el("th", cls, text));
+  const thead = el("thead");
+  thead.append(head);
+  table.append(thead);
+  const body = el("tbody");
+  let quiet = 0;
+  for (const app of report.apps) {
+    const counts = days.map((d) => d[app.id] ?? 0);
+    const last = counts.findLastIndex((n) => n > 0);
+    const row = el("tr");
+    const name = el("th");
+    name.scope = "row";
+    const dot = el("i", "app-dot");
+    dot.style.background = appColour(app.id);
+    const label = el("span", "app-name");
+    label.append(dot, el("span", "", app.name));
+    name.append(label, el("small", "", KIND[app.kind] ?? app.kind));
+    const line = el("td");
+    if (app.total) line.append(spark(counts, { width: 96, height: 28 }));
+    else line.append(el("span", "none", "None"));
+    if (last >= 0 && last < days.length - 2) quiet++;
+    const status = last < 0 ? pill("Nothing yet", "grey") : last >= days.length - 2 ? pill("Sending", "green") : pill("Quiet", "amber");
+    const statusCell = el("td", "app-status");
+    statusCell.append(status, el("small", "", last < 0 ? "Never sent" : `Last ${when(last)}`));
+    row.append(name, line, el("td", "num", formatNumber(app.total)), statusCell);
+    body.append(row);
+  }
+  table.append(body);
+  const wrap = el("div", "data-wrap");
+  wrap.append(table);
+  // What the signals are, in one line: the feed lists each one.
+  const foot = el("div", "block-foot");
+  const top = report.types.slice(0, 3).map((t) => `${typeInfo(t.type).label} ${formatNumber(t.n)}`).join(" · ");
+  const more = report.types.length - 3;
+  if (top) foot.append(el("p", "", `Most common: ${top}${more > 0 ? ` · ${more} more kind${more === 1 ? "" : "s"}` : ""}.`));
+  const card_ = card(quiet ? `Each app · ${quiet} gone quiet` : "Each app", note, wrap);
+  if (top) card_.append(foot);
+  return card_;
+}
+drawCharts(readFilters());
+
+// Contracts used to be copied here as a third tab. They live in one place
+// now, Settings > Connected apps > Contracts, where they are also edited.
+if (location.hash === "#schemas") location.replace("/app/connect#events");
 showView(location.hash.replace(/^#/, ""));
 window.addEventListener("hashchange", () => showView(location.hash.replace(/^#/, "")));

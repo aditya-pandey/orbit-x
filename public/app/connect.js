@@ -3,16 +3,17 @@
 // event types with a form instead of hand-written JSON Schema, and start
 // from a template pack. Built with textContent only. Keys appear once.
 
-import { setSidebarMenu, setActiveMenu } from "/app/shell.js";
-import { el, pill, formatNumber, formatRelative, fetchJson, copyButton, setLive } from "/app/console.js";
+import { setActiveTab, setPageTabs } from "/app/shell.js";
+import { moreMenu } from "/app/controls.js";
+import { el, emptyState, pill, formatNumber, formatRelative, fetchJson, copyButton, setLive } from "/app/console.js";
 
 const $ = (id) => document.getElementById(id);
 const ORIGIN = location.origin;
 const VIEWS = {
-  sources: { title: "Sources", text: "Websites, apps and servers that send events to this sandbox, each with its own key." },
-  events: { title: "Contracts", text: "What each signal is called and what it carries. orbit quarantines payloads that violate the contract." },
-  imports: { title: "Imports", text: "Bring in customers and orders you already have, from a CSV file." },
-  templates: { title: "Templates", text: "Start from a ready-made set of event types, audiences, offers and draft journeys." },
+  sources: { title: "Connected apps", text: "Every app that sends signals here, each with its own key." },
+  events: { title: "Contracts", text: "What each signal is called and what it may carry. Anything else is refused." },
+  imports: { title: "Import a file", text: "Bring in history an app can't send, such as workflow timestamps, from a CSV file." },
+  templates: { title: "Templates", text: "Start from a ready-made set of signals, groups, nudges and loops." },
 };
 const state = { session: null, setup: null, sources: [], schemas: [], watching: null, watchTimer: null };
 
@@ -170,40 +171,47 @@ function renderSources() {
     if (s.id === "csv-import") {
       actions.replaceChildren(el("span", "text-xs muted", "Built in: stores imported files, has no key."));
     } else if (canEdit()) {
+      // One main button; the rarer actions sit behind ⋯ (More actions).
       let armed = false;
-      const rotate = el("button", "ghost sm", "New key");
-      rotate.type = "button";
-      rotate.addEventListener("click", async () => {
-        if (!armed) {
-          armed = true;
-          rotate.textContent = "Old key stops working. Click again";
-          setTimeout(() => { armed = false; rotate.textContent = "New key"; }, 4000);
-          return;
-        }
-        try {
-          const answer = await send("POST", `/api/sources/${encodeURIComponent(s.id)}/rotate`);
-          showSetup(s, answer.key);
-          await load();
-        } catch (error) {
-          say("page-message", error.message);
-        }
-      });
-      const toggle = el("button", "ghost sm", s.active ? "Switch off" : "Switch on");
-      toggle.type = "button";
-      toggle.addEventListener("click", async () => {
-        try {
-          await send("PATCH", `/api/sources/${encodeURIComponent(s.id)}`, { active: !s.active });
-          await load();
-        } catch (error) {
-          say("page-message", error.message);
-        }
-      });
-      actions.append(rotate, toggle);
+      actions.append(moreMenu(`More actions for ${s.name}`, [
+        {
+          label: "New key",
+          danger: true,
+          onClick: async ({ button, close }) => {
+            if (!armed) {
+              armed = true;
+              button.textContent = "The old key stops working. Choose again to confirm";
+              setTimeout(() => { armed = false; button.textContent = "New key"; }, 4000);
+              return;
+            }
+            close();
+            try {
+              const answer = await send("POST", `/api/sources/${encodeURIComponent(s.id)}/rotate`);
+              showSetup(s, answer.key);
+              await load();
+            } catch (error) {
+              say("page-message", error.message);
+            }
+          },
+        },
+        {
+          label: s.active ? "Switch off" : "Switch on",
+          onClick: async ({ close }) => {
+            close();
+            try {
+              await send("PATCH", `/api/sources/${encodeURIComponent(s.id)}`, { active: !s.active });
+              await load();
+            } catch (error) {
+              say("page-message", error.message);
+            }
+          },
+        },
+      ]));
     }
     card.append(top, stats, id, actions);
     return card;
   });
-  if (!items.length) items.push(el("p", "empty", "No sources yet. Add one above to get a key and a snippet."));
+  if (!items.length) items.push(emptyState("zap", "No apps connected yet", "Connect one above to get its key and a snippet to paste into the app."));
   $("sources-list").replaceChildren(...items);
   const ws = state.session.workspace;
   $("sources-sub").textContent = `Each key works only in ${ws.name} · ${ws.sandbox}.`;
@@ -238,7 +246,7 @@ function renderSites() {
     const add = el("form", "inline-add");
     const input = el("input");
     input.type = "text";
-    input.placeholder = "https://shop.example";
+    input.placeholder = "https://orbit.example";
     input.setAttribute("aria-label", "Website address");
     const go = el("button", "secondary sm", "Allow");
     go.type = "submit";
@@ -448,7 +456,7 @@ function renderImportTypes() {
     o.value = s.type;
     return o;
   }));
-  const preferred = ["order.completed", "profile.updated"].find((t) => usable.some((s) => s.type === t));
+  const preferred = ["request.resolved", "profile.updated"].find((t) => usable.some((s) => s.type === t));
   select.value = usable.some((s) => s.type === current) ? current : preferred ?? usable[0]?.type ?? "";
 }
 
@@ -491,15 +499,15 @@ function renderPlan(plan) {
     map.append(l, control);
   };
   const m = plan.mapping;
-  const customer = columnSelect(m.customerId, { none: "Choose…", label: "Customer ID column" });
+  const customer = columnSelect(m.customerId, { none: "Choose…", label: "Employee ID column" });
   customer.dataset.role = "customer";
-  row("Customer ID", "who the row is about (required)", customer);
+  row("Employee ID", "who the row is about (required)", customer);
   const time = columnSelect(m.timestamp, { none: "None: use the time of the import", label: "Time column" });
   time.dataset.role = "time";
   row("When it happened", "2026-12-09 or 2026-12-09T14:30:00Z; no zone means UTC", time);
   const id = columnSelect(m.idColumn, { none: "None: identical rows count once", label: "Row ID column" });
   id.dataset.role = "id";
-  row("Row ID", "e.g. an order number; importing again never doubles it", id);
+  row("Row ID", "e.g. a request number; importing again never doubles it", id);
   for (const f of plan.fields) {
     const select = columnSelect(m.fields[f.name], { none: f.required ? "Choose… (required)" : "Leave empty", label: `Column for ${f.name}` });
     select.dataset.field = f.name;
@@ -696,9 +704,9 @@ async function renderPacks() {
 function showView(view) {
   if (!VIEWS[view]) view = "sources";
   for (const node of document.querySelectorAll(".view")) node.hidden = node.dataset.view !== view;
-  $("view-title").textContent = VIEWS[view].title;
   $("view-text").textContent = VIEWS[view].text;
-  setActiveMenu(`view-${view}`);
+  $("go-connect").hidden = view !== "sources";
+  setActiveTab(`view-${view}`);
   if (location.hash !== `#${view}`) history.replaceState(null, "", `#${view}`);
   if (view === "templates") renderPacks().catch((e) => say("page-message", e.message));
   if (view === "imports") renderImports().catch((e) => say("page-message", e.message));
@@ -720,17 +728,9 @@ async function start() {
     say("page-message", "You don't have access to a workspace yet.");
     return;
   }
-  setSidebarMenu([
-    { label: "Connect", items: [
-      { id: "view-sources", label: "Sources", icon: "external" },
-      { id: "view-events", label: "Event types", icon: "layers" },
-      { id: "view-imports", label: "Imports", icon: "upload" },
-      { id: "view-templates", label: "Templates", icon: "sparkles" },
-    ] },
-    { label: "Then", items: [
-      { id: "stream", label: "Live signals", icon: "activity", href: "/app/signals" },
-      { id: "overview", label: "Overview", icon: "home", href: "/app" },
-    ] },
+  setPageTabs([
+    { id: "view-sources", label: "Apps" }, { id: "view-events", label: "Contracts" },
+    { id: "view-imports", label: "Import a file" }, { id: "view-templates", label: "Templates" },
   ], (id) => showView(id.replace("view-", "")));
   await load();
   setLive(true);

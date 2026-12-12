@@ -6,6 +6,8 @@
 //   npm run workspace -- adopt club "Probably Fine Cricket Club" --from public --settings-from .env
 //   npm run workspace -- set club time_zone=Asia/Kolkata primary_conversion_event=order.completed
 //   npm run workspace -- origin club/dev http://localhost:3001
+//   npm run workspace -- sandbox msil/demo        (one more sandbox)
+//   npm run workspace -- individual-access smoke on   (technical workspaces only)
 //
 // create: makes the workspace with a "prod" and a "dev" sandbox, each its own
 //   schema, migrated, with a web and a server write key (printed once).
@@ -22,7 +24,8 @@
 import { readFileSync } from "node:fs";
 import dotenv from "dotenv";
 import { controlPool, endAllPools } from "../src/db.ts";
-import { adoptWorkspace, createWorkspace, type IssuedKey, type NewWorkspace } from "../src/workspace-admin.ts";
+import { migrateSandbox } from "../src/migrator.ts";
+import { addSandbox, adoptWorkspace, createWorkspace, removeStarter, schemaFor, type IssuedKey, type NewWorkspace } from "../src/workspace-admin.ts";
 
 const SETTING_COLUMNS: Record<string, string> = {
   name: "name", time_zone: "time_zone", currency: "currency", retention_days: "retention_days",
@@ -115,7 +118,36 @@ async function origin(ref: string, url: string): Promise<void> {
   say(res.rowCount ? `${ref} may now be called from ${url}` : `nothing changed (unknown ${ref}, or already allowed)`);
 }
 
+// Adds a sandbox next to prod and dev. "demo" is special: the console marks
+// everything in it as synthetic, and only it accepts generated data.
+async function sandbox(ref: string): Promise<void> {
+  const [slug = "", name = ""] = ref.split("/");
+  if (!/^[a-z][a-z0-9-]{1,20}$/.test(name)) throw new Error("give <workspace>/<sandbox>, e.g. msil/demo");
+  const found = (await controlPool.query<{ id: string }>("SELECT id FROM workspaces WHERE slug = $1", [slug])).rows[0];
+  if (!found) throw new Error(`no workspace ${slug}`);
+  const schema = schemaFor(slug, name);
+  const exists = await controlPool.query("SELECT 1 FROM sandboxes WHERE schema_name = $1", [schema]);
+  if (exists.rowCount) return say(`${ref} already exists`);
+  // The tables first: the running server loads a sandbox as soon as it is listed.
+  await migrateSandbox(schema, say);
+  await removeStarter(schema);
+  await addSandbox(found.id, name, schema, []);
+  say(`Created ${ref} (${schema})`);
+}
+
+// Groups-only privacy can be lifted for a technical workspace that holds no
+// real people (the smoke test needs to check single profiles). Deliberately
+// a command, not a switch in the console.
+async function individualAccess(slug: string, value: string): Promise<void> {
+  if (value !== "on" && value !== "off") throw new Error("say on or off");
+  const res = await controlPool.query("UPDATE workspaces SET features = features || jsonb_build_object('individualAccess', $2::boolean) WHERE slug = $1", [slug, value === "on"]);
+  if (!res.rowCount) throw new Error(`no workspace ${slug}`);
+  say(`${slug}: individual access ${value}`);
+}
+
 async function main(): Promise<void> {
+  if (command === "sandbox" && args[1]) return sandbox(args[1]);
+  if (command === "individual-access" && args[1] && args[2]) return individualAccess(args[1], args[2]);
   if (command === "list") return list();
   if (command === "create" && args[1] && args[2]) return create(args[1], args[2]);
   if (command === "adopt" && args[1] && args[2]) return adopt(args[1], args[2]);

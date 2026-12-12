@@ -1,0 +1,38 @@
+# Fly.io: orbit experience in Mumbai, next to One App's server (also bom).
+# Full steps, secrets and the database: docs/deploy.md.
+# The app name must be unique on Fly; change it if it is taken.
+app = "orbit-experience"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  HOST = "0.0.0.0"
+  PORT = "3003"
+  TRUST_PROXY = "true"
+  COOKIE_SECURE = "true"
+  RATE_LIMIT_COLLECT = "300"
+  RATE_LIMIT_DECIDE = "120"
+
+[http_service]
+  internal_port = 3003
+  force_https = true
+  # Exactly one machine, always on: rate limits, the journey engine and the
+  # profile refresh timers live in this process's memory (HANDOFF section 8).
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

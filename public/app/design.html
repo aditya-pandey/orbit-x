@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script src="/app/theme-boot.js"></script>
+    <meta name="theme-color" content="#F3F5FB" />
+    <title>Design system · orbit experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="/app/workbench.css" />
+    <link rel="stylesheet" href="/app/orbit.css" />
+    <link rel="stylesheet" href="/app/design.css" />
+  </head>
+  <body data-tool="design">
+    <main class="page">
+      <div class="page-header">
+        <div class="page-header-main">
+          <h1 id="title">Design system</h1>
+          <p>The colours, type and parts every page of orbit experience is made from. Everything here is live: it uses the console's own stylesheet and code, so it cannot drift from the product.</p>
+        </div>
+      </div>
+
+      <div class="ds">
+        <nav class="ds-index" aria-label="On this page">
+          <a href="#principles">Principles</a>
+          <a href="#words">Words</a>
+          <a href="#colour">Colour</a>
+          <a href="#type">Type</a>
+          <a href="#shape">Space and shape</a>
+          <a href="#motion">Motion</a>
+          <a href="#marks">Marks and icons</a>
+          <a href="#controls">Controls</a>
+          <a href="#navigation">Navigation</a>
+          <a href="#numbers">Showing numbers</a>
+          <a href="#containers">Containers</a>
+          <a href="#patterns">Page patterns</a>
+        </nav>
+
+        <div class="ds-body">
+          <section id="principles" class="ds-section">
+            <h2>Principles</h2>
+            <p class="ds-lead">Six rules decide every page. When two of them pull apart, the earlier one wins.</p>
+            <ol class="ds-rules">
+              <li><strong>The number first.</strong> Every page opens with the few numbers that answer why someone came. Charts explain them; they never replace them.</li>
+              <li><strong>Plain words.</strong> A page is named for what it holds ("Usage", "Audiences"), never with a question. Measures use the names analysts already know: success rate, error rate, satisfaction.</li>
+              <li><strong>Colour has one job.</strong> Indigo is the product. One data hue carries amount. Green, amber and red only ever mean good, watch and poor. Marigold is the person in the logo, nothing else.</li>
+              <li><strong>Never colour alone.</strong> A state is a shape and a word as well as a colour, so it reads in print, in greyscale and for colour-blind readers.</li>
+              <li><strong>Quiet until it matters.</strong> Grey is the default. Something only turns loud (red, bold, a badge) when a person should act on it.</li>
+              <li><strong>Say what's missing.</strong> A number that is too thin to trust is left out and the gap is named ("Under 10 people"). We never show a zero for "not measured".</li>
+            </ol>
+          </section>
+
+          <section id="words" class="ds-section">
+            <h2>Words</h2>
+            <p class="ds-lead">The console talks like a careful colleague. These are the rules that keep it that way.</p>
+            <div class="ds-two">
+              <div class="block">
+                <div class="block-head"><h2>Write</h2></div>
+                <ul class="ds-list">
+                  <li>Sentence case everywhere: "Connect an app", not "Connect An App".</li>
+                  <li>Buttons say what happens: "Save audience", "Send test", "Apply".</li>
+                  <li>Numbers with their unit: "4.6 tasks each", "130 tasks in that hour".</li>
+                  <li>Dates the Indian way: "12 Dec 2026", times as "10 am".</li>
+                  <li>Empty places say what belongs there and the next step.</li>
+                  <li>Errors say what to do: "Choose at least 7 days."</li>
+                </ul>
+              </div>
+              <div class="block">
+                <div class="block-head"><h2>Avoid</h2></div>
+                <ul class="ds-list">
+                  <li>Questions as titles ("How are we doing?").</li>
+                  <li>Internal names on screen: loops, cohorts, blueprints. Say journeys, audiences, start from.</li>
+                  <li>Jargon with no gloss: "winsorised", "bootstrap", "k-anonymity".</li>
+                  <li>"Successfully", "please", exclamation marks.</li>
+                  <li>Showing a person's name where a group would do.</li>
+                  <li>"N/A" or "0" for something that was not measured.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section id="colour" class="ds-section">
+            <h2>Colour</h2>
+            <p class="ds-lead">Read live from the stylesheet, in the mode you are in: switch Settings (gear) &gt; Appearance to see the dark values. The contrast figure is against the card surface (white, or #14172C in dark mode); body text needs 4.5:1 or more.</p>
+            <div id="ds-colours"></div>
+            <div class="block ds-gap">
+              <div class="block-head"><h2>Score scale</h2><span class="block-note">Red only below 50; grey around the middle</span></div>
+              <div id="ds-ramp" class="ds-ramp"></div>
+            </div>
+          </section>
+
+          <section id="type" class="ds-section">
+            <h2>Type</h2>
+            <p class="ds-lead">One family, Geist, for headings, numbers and text, with Geist Mono for code and keys. Weights stay light: 400 for reading, 500 for labels and buttons, 600 for titles and numbers. Digits line up in columns. Sizes below are measured from the page as it is drawn.</p>
+            <div id="ds-type" class="block ds-type"></div>
+          </section>
+
+          <section id="shape" class="ds-section">
+            <h2>Space and shape</h2>
+            <p class="ds-lead">Cards sit 18px apart on a twelve-column board, with 20px inside. Corners get rounder as things get bigger.</p>
+            <div class="ds-two">
+              <div class="block">
+                <div class="block-head"><h2>Spacing</h2><span class="block-note">Multiples of 2, mostly of 4</span></div>
+                <div id="ds-space" class="ds-space"></div>
+              </div>
+              <div class="block">
+                <div class="block-head"><h2>Corners and depth</h2></div>
+                <div id="ds-radius" class="ds-radius"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="motion" class="ds-section">
+            <h2>Motion</h2>
+            <p class="ds-lead">Quick, quiet and never in the way. Content rises in once when a page opens; after that it only fades. Charts grow from their baseline. Everything stops when the device asks for reduced motion.</p>
+            <div class="block">
+              <div id="ds-motion" class="ds-motion"></div>
+              <div class="ds-motion-demo">
+                <button type="button" class="secondary sm" id="ds-play">Play</button>
+                <div class="ds-motion-track"><i id="ds-ball-ease"></i></div>
+                <div class="ds-motion-track"><i id="ds-ball-out" class="is-out"></i></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="marks" class="ds-section">
+            <h2>Marks and icons</h2>
+            <p class="ds-lead">Each view has a tool mark: the marigold dot is always the person, at half past one, and the ink shape is what the view does for them. Drawn by brand/build_tools.py. Line icons are for actions and states, never for views.</p>
+            <div id="ds-marks" class="ds-marks"></div>
+            <div id="ds-icons" class="ds-icons block ds-gap"></div>
+          </section>
+
+          <section id="controls" class="ds-section">
+            <h2>Controls</h2>
+            <p class="ds-lead">Every control is orbit's own. Dropdowns and date pickers are drawn by controls.js, so they look and behave the same on Windows, a Mac and a phone; the browser's own list never opens.</p>
+
+            <div class="block">
+              <div class="block-head"><h2>Buttons</h2><span class="block-note">One primary per area, at most</span></div>
+              <div class="ds-row">
+                <button type="button" class="primary">Save audience</button>
+                <button type="button" class="secondary">Send test</button>
+                <button type="button" class="ghost">Show all</button>
+                <button type="button" class="danger">Delete</button>
+                <button type="button" class="secondary" disabled>Not allowed</button>
+              </div>
+              <div class="ds-row">
+                <button type="button" class="primary sm">Apply</button>
+                <button type="button" class="secondary sm">Cancel</button>
+                <button type="button" class="link-button">A button that reads like a link</button>
+                <button type="button" class="icon-button" aria-label="Help" id="ds-icon-button"></button>
+                <span id="ds-more"></span>
+              </div>
+              <dl class="ds-spec">
+                <dt>Primary</dt><dd>The one thing this area is for. Indigo, darkens to night on hover.</dd>
+                <dt>Secondary</dt><dd>Everything else. Outlined.</dd>
+                <dt>Ghost</dt><dd>Small extras inside a card: "Show all", "Copy".</dd>
+                <dt>Danger</dt><dd>Only for what cannot be undone, and always asked again.</dd>
+                <dt>⋯ More</dt><dd>A card's rarer actions, in a small menu that floats over the page. The main action stays a button.</dd>
+              </dl>
+            </div>
+
+            <div class="ds-two ds-gap">
+              <div class="block">
+                <div class="block-head"><h2>Fields</h2></div>
+                <div class="ds-fields">
+                  <label class="ds-field"><span>Audience name</span><input type="text" placeholder="Night shift, Manesar" /></label>
+                  <label class="ds-field"><span>Find a person</span><span class="input-with-icon" id="ds-search-wrap"><input type="search" placeholder="Employee ID" /></span></label>
+                  <label class="ds-field"><span>Minimum people</span><input type="number" value="10" /></label>
+                  <label class="ds-field"><span>Note</span><textarea rows="2" placeholder="Why this audience exists"></textarea></label>
+                </div>
+              </div>
+              <div class="block">
+                <div class="block-head"><h2>Dropdown and date</h2><span class="block-note">Keyboard: arrows, type a letter, Enter, Esc</span></div>
+                <div class="ds-fields">
+                  <label class="ds-field"><span>Location</span>
+                    <select>
+                      <option value="">All</option>
+                      <option>Gurugram</option>
+                      <option>Manesar</option>
+                      <option>Kharkhoda</option>
+                      <option>Head office</option>
+                    </select>
+                  </label>
+                  <label class="ds-field"><span>Measure</span>
+                    <select>
+                      <optgroup label="How it went">
+                        <option>Success rate</option>
+                        <option>Error rate</option>
+                      </optgroup>
+                      <optgroup label="How it felt">
+                        <option>Satisfaction</option>
+                      </optgroup>
+                    </select>
+                  </label>
+                  <label class="ds-field"><span>Start date</span><input type="date" id="ds-date" /></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="ds-two ds-gap">
+              <div class="block">
+                <div class="block-head"><h2>Choices</h2></div>
+                <div class="ds-row" id="ds-segmented-row">
+                  <div class="segmented" id="ds-segmented">
+                    <button type="button" aria-pressed="true">Total</button>
+                    <button type="button" aria-pressed="false">By device</button>
+                    <button type="button" aria-pressed="false">By shift</button>
+                  </div>
+                </div>
+                <div class="ds-row">
+                  <label class="chk-inline"><input type="checkbox" checked /> Include contractors</label>
+                  <label class="chk-inline"><input type="radio" name="ds-r" checked /> Web</label>
+                  <label class="chk-inline"><input type="radio" name="ds-r" /> Phone</label>
+                </div>
+                <p class="quiet-note">Two to four choices that switch a view: a segmented control. Five or more: a dropdown.</p>
+              </div>
+              <div class="block">
+                <div class="block-head"><h2>Filters</h2><span class="block-note">One row, above the numbers</span></div>
+                <div class="filters ds-filters">
+                  <label class="filter"><span>Dates</span>
+                    <select><option>Last 7 days</option><option selected>Last 28 days</option><option>Last 84 days</option></select>
+                  </label>
+                  <label class="filter is-on"><span>Location</span>
+                    <select><option>All</option><option selected>Manesar</option></select>
+                  </label>
+                </div>
+                <p class="quiet-note">A filter that is on gets an indigo edge, so a changed view never looks like the default.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="navigation" class="ds-section">
+            <h2>Navigation</h2>
+            <p class="ds-lead">One frame on every page, and it never changes shape.</p>
+            <div class="block">
+              <dl class="ds-spec ds-spec-wide">
+                <dt>Places</dt><dd>The four places in the top bar, beside the logo: Overview, Analytics, Actions, Data. The one you are in is a white pill. On a phone they move to a bar at the bottom, in reach of a thumb. Like the product menu along the top of Adobe Experience Cloud.</dd>
+                <dt>View tabs</dt><dd>The views of the place you are in, across the top of the page, each with its tool mark. Like the tabs across an Adobe Analytics project.</dd>
+                <dt>Top bar</dt><dd>The logo and the four places on the left; on the right the workspace (Live, Demo · synthetic or Development, in colour), search (⌘K), alerts, help and settings. Its edges line up with the page's.</dd>
+                <dt>Settings</dt><dd>Setup pages (Connected apps, Destinations, Access) live behind the gear, away from the pages people use every day, the way Adobe keeps its Admin Console apart.</dd>
+                <dt>Tabs in a page</dt><dd>A segmented control under the title switches parts of one page (Apps, Contracts, Import a file). It never moves you to another page.</dd>
+              </dl>
+              <div class="ds-nav-sample" id="ds-tabs"></div>
+            </div>
+          </section>
+
+          <section id="numbers" class="ds-section">
+            <h2>Showing numbers</h2>
+            <p class="ds-lead">Sample numbers, drawn with the same code as the console's charts.</p>
+            <div id="ds-numbers" class="board"></div>
+          </section>
+
+          <section id="containers" class="ds-section">
+            <h2>Containers</h2>
+            <p class="ds-lead">A card holds one idea, with its title on the left and a note on the right. Tables sit inside cards and line numbers up on the right.</p>
+            <div id="ds-containers" class="board"></div>
+          </section>
+
+          <section id="patterns" class="ds-section">
+            <h2>Page patterns</h2>
+            <div class="ds-two">
+              <div class="block">
+                <div class="block-head"><h2>Anatomy of a page</h2></div>
+                <ol class="ds-anatomy">
+                  <li><strong>View tabs</strong><span>Which view of the place this is</span></li>
+                  <li><strong>Title and buttons</strong><span>A plain noun on the left, at most one primary button on the right</span></li>
+                  <li><strong>Filters</strong><span>Dates first, then the groups that can be chosen, in one row</span></li>
+                  <li><strong>Tiles</strong><span>Three or four numbers, each with a line that says what it means</span></li>
+                  <li><strong>Charts and tables</strong><span>The detail behind the tiles, biggest first</span></li>
+                </ol>
+              </div>
+              <div class="block">
+                <div class="block-head"><h2>Rules that keep pages alike</h2></div>
+                <ul class="ds-list">
+                  <li>The list people come to check comes first; the form that adds to it comes after, reached by a header button.</li>
+                  <li>Change against the period before is only coloured when it is clearly more than normal variation; otherwise it stays grey.</li>
+                  <li>Groups under 10 people are hidden everywhere, and the page says so.</li>
+                  <li>A demo workspace says "Demo · synthetic" in the workspace pill, on every page and at every width.</li>
+                  <li>One card look: card() for a padded card, or .card with .card-head when a table runs edge to edge; both share one rule set. One empty state: emptyState(), which blank() uses at page size; .empty only for a single line inside a table or list.</li>
+                  <li>One label kind per job: a state word for status, a pill for a category, a chip for something you can remove.</li>
+                  <li>A card has one main button. Rarer actions go behind ⋯ (More actions).</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/app/shell.js"></script>
+    <script type="module" src="/app/design.js"></script>
+  </body>
+</html>

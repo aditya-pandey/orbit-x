@@ -1,0 +1,461 @@
+{
+  "version": "1.0",
+  "status": "provisional",
+  "summary": "Seven outcome dimensions per transaction, rolled up by journey importance, with a cap when a critical journey fails.",
+  "source": "EX-Next program concept, section 15. Targets stay provisional until the twelve-week baseline is signed off.",
+  "weights": {
+    "effort": 20,
+    "completion": 15,
+    "speed": 15,
+    "reliability": 15,
+    "continuity": 10,
+    "sentiment": 20,
+    "inclusion": 5
+  },
+  "floors": {
+    "completion": [
+      60,
+      98
+    ],
+    "reliability": [
+      10,
+      0.5
+    ],
+    "sentiment": [
+      30,
+      90
+    ],
+    "inclusion": [
+      0.7,
+      1
+    ]
+  },
+  "cap": 15,
+  "nMin": 30,
+  "kMin": 10,
+  "minEvidence": 0.5,
+  "provisionalBelow": 0.6,
+  "shrinkage": 20,
+  "journeys": [
+    {
+      "id": "pay",
+      "name": "Pay and finances",
+      "goal": "Paid right, and clear about why",
+      "critical": true,
+      "reach": 0.95,
+      "frequency": 1.5,
+      "systems": "S/4 Payroll, CASH+, PF trust",
+      "transactions": [
+        {
+          "task": "view_payslip",
+          "name": "View payslip and tax",
+          "system": "S/4 Payroll",
+          "steps": [
+            2,
+            10
+          ],
+          "minutes": [
+            0.5,
+            5
+          ],
+          "hours": [
+            48,
+            240
+          ],
+          "switches": [
+            0,
+            3
+          ],
+          "basis": "concept"
+        },
+        {
+          "task": "withdraw_pf",
+          "name": "Withdraw from PF",
+          "system": "PF trust",
+          "steps": [
+            6,
+            20
+          ],
+          "minutes": [
+            5,
+            30
+          ],
+          "hours": [
+            120,
+            480
+          ],
+          "switches": [
+            1,
+            5
+          ],
+          "basis": "concept"
+        }
+      ]
+    },
+    {
+      "id": "attendance_leave",
+      "name": "Attendance and leave",
+      "goal": "Quick attendance, leave and regularisation",
+      "critical": true,
+      "reach": 0.9,
+      "frequency": 4,
+      "systems": "Leave portal, time office",
+      "transactions": [
+        {
+          "task": "apply_leave",
+          "name": "Apply for leave",
+          "system": "NEEV",
+          "steps": [
+            4,
+            14
+          ],
+          "minutes": [
+            1,
+            8
+          ],
+          "hours": [
+            24,
+            72
+          ],
+          "switches": [
+            0,
+            4
+          ],
+          "basis": "concept"
+        },
+        {
+          "task": "regularise_attendance",
+          "name": "Regularise attendance",
+          "system": "Time office",
+          "steps": [
+            3,
+            12
+          ],
+          "minutes": [
+            1,
+            6
+          ],
+          "hours": [
+            24,
+            96
+          ],
+          "switches": [
+            0,
+            3
+          ],
+          "basis": "concept"
+        }
+      ]
+    },
+    {
+      "id": "daily_work",
+      "name": "Daily work",
+      "goal": "One place for everything waiting on you",
+      "critical": false,
+      "reach": 0.35,
+      "frequency": 12,
+      "systems": "Ringi, NEEV, Q2T",
+      "transactions": [
+        {
+          "task": "approve_request",
+          "name": "Approve a request",
+          "system": "Ringi, NEEV, Q2T",
+          "steps": [
+            2,
+            10
+          ],
+          "minutes": [
+            2,
+            15
+          ],
+          "hours": [
+            48,
+            168
+          ],
+          "switches": [
+            0,
+            4
+          ],
+          "basis": "concept"
+        }
+      ]
+    },
+    {
+      "id": "meetings",
+      "name": "Meeting experience",
+      "goal": "Easy scheduling and joining",
+      "critical": false,
+      "reach": 0.3,
+      "frequency": 8,
+      "systems": "Room booking, MSILQG2",
+      "transactions": [
+        {
+          "task": "book_meeting",
+          "name": "Book a room or meeting",
+          "system": "Room booking",
+          "steps": [
+            4,
+            14
+          ],
+          "minutes": [
+            1,
+            8
+          ],
+          "hours": [
+            1,
+            24
+          ],
+          "switches": [
+            0,
+            3
+          ],
+          "basis": "proposed"
+        },
+        {
+          "task": "invite_visitor",
+          "name": "Invite a visitor",
+          "system": "MSILQG2",
+          "steps": [
+            6,
+            18
+          ],
+          "minutes": [
+            2,
+            10
+          ],
+          "hours": [
+            4,
+            48
+          ],
+          "switches": [
+            0,
+            3
+          ],
+          "basis": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "travel_expense",
+      "name": "Travel and expense",
+      "goal": "Faster booking and reimbursement",
+      "critical": false,
+      "reach": 0.25,
+      "frequency": 1,
+      "systems": "Q2T",
+      "transactions": [
+        {
+          "task": "claim_expense",
+          "name": "Claim an expense",
+          "system": "Q2T",
+          "steps": [
+            8,
+            25
+          ],
+          "minutes": [
+            8,
+            40
+          ],
+          "hours": [
+            96,
+            336
+          ],
+          "switches": [
+            0,
+            4
+          ],
+          "basis": "concept"
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "name": "Employee support",
+      "goal": "One ticket for everything",
+      "critical": false,
+      "reach": 0.3,
+      "frequency": 0.6,
+      "systems": "AskHR iServe",
+      "transactions": [
+        {
+          "task": "raise_case",
+          "name": "Raise a support case",
+          "system": "iServe",
+          "steps": [
+            3,
+            12
+          ],
+          "minutes": [
+            2,
+            12
+          ],
+          "hours": [
+            24,
+            120
+          ],
+          "switches": [
+            0,
+            4
+          ],
+          "basis": "concept"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "name": "Join MSIL",
+      "goal": "Faster onboarding",
+      "critical": false,
+      "reach": 0.03,
+      "frequency": 4,
+      "systems": "Phenom, NEEV, HR Assist",
+      "transactions": [
+        {
+          "task": "onboarding_step",
+          "name": "Finish an onboarding step",
+          "system": "NEEV",
+          "steps": [
+            5,
+            20
+          ],
+          "minutes": [
+            4,
+            30
+          ],
+          "hours": [
+            8,
+            120
+          ],
+          "switches": [
+            0,
+            4
+          ],
+          "basis": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "name": "Health and wellbeing",
+      "goal": "Care without the paperwork",
+      "critical": true,
+      "reach": 0.3,
+      "frequency": 0.2,
+      "systems": "Hospitalisation, Vidal, Visit+",
+      "transactions": [
+        {
+          "task": "claim_hospitalisation",
+          "name": "Claim hospitalisation",
+          "system": "Vidal",
+          "steps": [
+            10,
+            30
+          ],
+          "minutes": [
+            10,
+            45
+          ],
+          "hours": [
+            120,
+            480
+          ],
+          "switches": [
+            0,
+            4
+          ],
+          "basis": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "learning",
+      "name": "Learning and growth",
+      "goal": "Personalised learning",
+      "critical": false,
+      "reach": 0.5,
+      "frequency": 0.5,
+      "systems": "NEEV Learning, eGurukul",
+      "transactions": []
+    },
+    {
+      "id": "performance",
+      "name": "Performance and goals",
+      "goal": "Goal tracking and continuous feedback",
+      "critical": false,
+      "reach": 0.8,
+      "frequency": 0.2,
+      "systems": "NEEV Performance",
+      "transactions": []
+    },
+    {
+      "id": "rewards",
+      "name": "Rewards and recognition",
+      "goal": "Instant appreciation",
+      "critical": false,
+      "reach": 0.4,
+      "frequency": 0.3,
+      "systems": "XOXO Day",
+      "transactions": []
+    },
+    {
+      "id": "movement",
+      "name": "Internal movement",
+      "goal": "Transparent opportunities",
+      "critical": false,
+      "reach": 0.03,
+      "frequency": 0.1,
+      "systems": "NEEV, Phenom",
+      "transactions": []
+    },
+    {
+      "id": "life_events",
+      "name": "Life events",
+      "goal": "Support through marriage, childbirth and moves",
+      "critical": false,
+      "reach": 0.08,
+      "frequency": 0.1,
+      "systems": "NEEV, benefits",
+      "transactions": []
+    },
+    {
+      "id": "exit",
+      "name": "Retirement and exit",
+      "goal": "Smooth, dignified offboarding",
+      "critical": false,
+      "reach": 0.02,
+      "frequency": 1,
+      "systems": "Exit portal, Alumni",
+      "transactions": []
+    }
+  ],
+  "labels": {
+    "location": {
+      "GGN-PLANT": "Gurgaon Plant",
+      "GGN-HO": "Gurgaon Tower B",
+      "MSR-PLANT": "Manesar Plant",
+      "RTK-RND": "Rohtak R&D",
+      "KKD-PLANT": "Kharkhoda Plant",
+      "WEST-RO": "West Region"
+    },
+    "persona": {
+      "shopfloor": "Shopfloor",
+      "employee": "Plant staff",
+      "office": "Office",
+      "manager": "Managers",
+      "field": "Field",
+      "new_joiner": "New joiners",
+      "candidate": "Candidates",
+      "hr": "HR"
+    },
+    "language": {
+      "en": "English",
+      "hi": "Hindi",
+      "ja": "Japanese"
+    },
+    "channel": {
+      "web": "Web",
+      "mobile": "Phone",
+      "kiosk": "Kiosk"
+    }
+  }
+}

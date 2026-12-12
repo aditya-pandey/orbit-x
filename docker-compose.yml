@@ -6,7 +6,9 @@ services:
     environment:
       POSTGRES_USER: cdp
       POSTGRES_PASSWORD: cdp
-      POSTGRES_DB: cdp
+      # The database the app uses (DATABASE_URL in .env.example), so setup
+      # needs no extra createdb step.
+      POSTGRES_DB: orbit_experience
     ports:
       # Host port 5433, not 5432, because another Postgres already uses 5432 on this machine.
       - "5433:5432"

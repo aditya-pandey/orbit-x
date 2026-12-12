@@ -6,8 +6,10 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { pool } from "./db.ts";
-import { hashWriteKey, loadSchemaRegistry } from "./schemas.ts";
+import { randomUUID } from "node:crypto";
+import { currentSpace, pool } from "./db.ts";
+import { findSourceInSchema, hashWriteKey, loadSchemaRegistry } from "./schemas.ts";
+import { allSpaces } from "./spaces.ts";
 
 export type Pack = {
   title?: string;
@@ -24,7 +26,9 @@ export type Pack = {
     id: string;
     name: string;
     kind: "web" | "mobile" | "server";
-    writeKey: string;
+    // Left out (go-live does this for production), an app that already
+    // exists keeps the key it has, and a new one has none until one is issued.
+    writeKey?: string;
   }[];
   segments?: {
     name: string;
@@ -80,6 +84,7 @@ export type PackResult = { notes: string[]; summary: string };
 // Applies a pack to the current sandbox (call inside a space). All of it or
 // none: one transaction. Live journeys are never changed (see below).
 export async function applyPack(pack: Pack): Promise<PackResult> {
+  const keyNotes: string[] = [];
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -104,15 +109,21 @@ export async function applyPack(pack: Pack): Promise<PackResult> {
       );
     }
     for (const src of pack.sources ?? []) {
+      // A key that works in two sandboxes is refused in both (spaces.ts), so
+      // a pack applied to a second one must not bring the first one's key. The
+      // app is still added, with no usable key until one is issued in Setup.
+      const taken = src.writeKey ? allSpaces().find((s) => s.schema !== currentSpace().schema && findSourceInSchema(s.schema, src.writeKey!)) : undefined;
+      if (taken) keyNotes.push(`${src.name}: its key already belongs to ${taken.workspaceSlug}/${taken.sandbox}. Issue a new key for it here in Setup, Connected apps.`);
+      const hash = src.writeKey && !taken ? hashWriteKey(src.writeKey) : null;
       await client.query(
         `INSERT INTO sources (id, name, kind, write_key_hash, active)
-         VALUES ($1, $2, $3, $4, true)
+         VALUES ($1, $2, $3, COALESCE($4, $5), true)
          ON CONFLICT (id) DO UPDATE SET
            name = EXCLUDED.name,
            kind = EXCLUDED.kind,
-           write_key_hash = EXCLUDED.write_key_hash,
+           write_key_hash = CASE WHEN $6 THEN EXCLUDED.write_key_hash ELSE sources.write_key_hash END,
            active = true`,
-        [src.id, src.name, src.kind, hashWriteKey(src.writeKey)],
+        [src.id, src.name, src.kind, hash, `no-key-${randomUUID()}`, Boolean(src.writeKey)],
       );
     }
 
@@ -240,7 +251,7 @@ export async function applyPack(pack: Pack): Promise<PackResult> {
     await client.query("COMMIT");
     await loadSchemaRegistry();
     return {
-      notes: draftsMade,
+      notes: [...keyNotes, ...draftsMade],
       summary: `Configured ${pack.schemas?.length ?? 0} event type(s), ${pack.sources?.length ?? 0} source(s), ${pack.segments?.length ?? 0} audience(s), ${pack.placements?.length ?? 0} spot(s), ${pack.offers?.length ?? 0} offer(s), ${pack.journeys?.length ?? 0} journey(s)`,
     };
   } catch (err) {

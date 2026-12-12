@@ -1,10 +1,11 @@
 // Nudges product console: placement stacks, 4-step shift-aware wizard, reach forecast, live preview, and decision simulator.
 
-import { GROUPS, PRODUCTS, setActiveMenu, setSidebarMenu } from "/app/shell.js";
-import { el, fetchJson, formatNumber, icon, pill, pollForever, renderKpis } from "/app/console.js";
+import { el, fetchJson, formatNumber, icon, pill, pollForever } from "/app/console.js";
+import { card as block, rankedBars, tile } from "/app/charts.js";
+import { drawFilters, queryOf, readFilters } from "/app/filters.js";
 
 const POLL_INTERVAL_MS = 5000;
-const STEPS = ["Placement", "Cohort", "Copy & rules", "Priority"];
+const STEPS = ["Place", "Audience", "Message", "Which wins"];
 const KEY_PATTERN = /^[a-z0-9-]{1,40}$/;
 const LINK_PATTERN = /^(#[a-z0-9-]+|\/[a-zA-Z0-9/_.?=&-]+)$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,63 +40,6 @@ async function sendJson(method, url, body) {
   return answer;
 }
 
-function buildSidebar() {
-  setSidebarMenu(
-    [
-      {
-        label: "Nudges",
-        items: [
-          { id: "all-spots", label: "All placements", icon: "sparkles", badge: state.offers.filter((o) => o.active).length, active: true },
-          { id: "new-nudge", label: "Create nudge", icon: "plus" },
-          { id: "simulator-link", label: "Decision simulator", icon: "search" },
-        ],
-      },
-      {
-        label: "Spots",
-        items: state.placements.map((p) => ({
-          id: `spot-${p.key}`,
-          label: p.name,
-          icon: "layers",
-          badge: state.offers.filter((o) => o.placement === p.key && o.active).length,
-        })),
-      },
-      {
-        label: "Workspace",
-        items: [{ id: "overview", label: "Overview", icon: "home", href: "/app" }],
-      },
-      ...GROUPS.map((g) => ({
-        label: g,
-        items: PRODUCTS.filter((p) => p.group === g && p.slug !== "nudges").map((p) => ({
-          id: p.slug,
-          label: p.name,
-          icon: p.icon,
-          href: p.path,
-        })),
-      })),
-    ],
-    (id) => {
-      setActiveMenu(id);
-      if (id === "new-nudge") return openWizard({});
-      if (id === "simulator-link") return $("simulator").scrollIntoView({ behavior: "smooth" });
-      if (id === "all-spots") return window.scrollTo({ top: 0, behavior: "smooth" });
-      if (id.startsWith("spot-")) return $(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    },
-  );
-}
-
-function renderStats() {
-  const liveCount = state.offers.filter((o) => o.active).length;
-  const impressions = state.offers.reduce((s, o) => s + (o.impressions ?? 0), 0);
-  const clicks = state.offers.reduce((s, o) => s + (o.clicks ?? 0), 0);
-  const ctr = impressions ? `${Math.round((clicks / impressions) * 1000) / 10}%` : "0%";
-  renderKpis($("stats"), [
-    { label: "Live nudges", value: liveCount, hint: `${state.offers.length} total across ${state.placements.length} spots`, iconName: "sparkles" },
-    { label: "Shown (30d)", value: impressions, hint: "Real traffic impressions", iconName: "eye" },
-    { label: "Clicks (30d)", value: clicks, hint: "Real CTA clicks", iconName: "mouse" },
-    { label: "Click-through rate", value: ctr, hint: "Across active placements", iconName: "chart" },
-  ]);
-}
-
 function confirmButton(label, url) {
   let armed = false;
   const btn = el("button", "ghost sm", label);
@@ -118,8 +62,8 @@ function confirmButton(label, url) {
 }
 
 function ctrCell(offer) {
-  const rate = offer.impressions ? Math.round((offer.clicks / offer.impressions) * 1000) / 10 : 0;
-  return el("td", "num", `${rate}%`);
+  // Too few people to show: the numbers arrive blank.
+  return el("td", "num", offer.tooSmall ? "Under 10 people" : `${offer.clickThroughRate ?? 0}%`);
 }
 
 function offerRow(offer, rank) {
@@ -128,10 +72,10 @@ function offerRow(offer, rank) {
 
   const name = el("td");
   name.append(el("div", "font-semibold", offer.name), el("div", "text-xs muted", offer.headline));
-  if (offer.quietDuringShift) name.append(pill("Shift-aware", "blue"));
+  if (offer.quietDuringShift) name.append(pill("Quiet on shift", "blue"));
 
-  const cohort = el("td", "nowrap");
-  cohort.append(offer.segmentName ? pill(offer.segmentName, "indigo") : pill("Everyone (fallback)", "grey"));
+  const group = el("td", "nowrap");
+  group.append(offer.segmentName ? pill(offer.segmentName, "indigo") : pill("Everyone", "grey"));
 
   const status = el("td", "nowrap");
   status.append(offer.active ? pill(`Live · #${rank}`, "green") : pill("Paused", "amber"));
@@ -157,11 +101,11 @@ function offerRow(offer, rank) {
 
   row.append(
     name,
-    cohort,
+    group,
     el("td", "num", String(offer.priority)),
     status,
-    el("td", "num", formatNumber(offer.impressions)),
-    el("td", "num", formatNumber(offer.clicks)),
+    el("td", "num", offer.tooSmall ? "–" : formatNumber(offer.impressions)),
+    el("td", "num", offer.tooSmall ? "–" : formatNumber(offer.clicks)),
     ctrCell(offer),
     actions,
   );
@@ -174,7 +118,7 @@ function placementCard(placement, offers) {
 
   const head = el("div", "card-head");
   const title = el("div", "card-head-title");
-  title.append(el("h2", "", placement.name), el("p", "", placement.description || "In-app placement spot"));
+  title.append(el("h2", "", placement.name), el("p", "", placement.description || "A place in the app"));
   const tools = el("div", "card-tools");
   tools.append(el("span", "pill tone-purple mono", placement.key));
   if (placement.pageUrl) {
@@ -192,14 +136,14 @@ function placementCard(placement, offers) {
   card.append(head);
 
   if (!offers.length) {
-    tools.append(confirmButton("Delete spot", `/api/placements/${placement.key}`));
-    card.append(el("p", "empty", "No nudges here yet. Users see the app's default state."));
+    tools.append(confirmButton("Delete place", `/api/placements/${placement.key}`));
+    card.append(el("p", "empty", "Nothing here yet. People see the app as it normally is."));
     return card;
   }
 
   const table = el("table");
   const headRow = el("tr");
-  for (const [label, cls] of [["Nudge", ""], ["Cohort", ""], ["Priority", "num"], ["Status", ""], ["Shown", "num"], ["Clicks", "num"], ["CTR", "num"], ["", ""]]) {
+  for (const [label, cls] of [["Nudge", ""], ["For", ""], ["Priority", "num"], ["Status", ""], ["Impressions", "num"], ["Clicks", "num"], ["Click rate", "num"], ["", ""]]) {
     headRow.append(el("th", cls, label));
   }
   const thead = el("thead");
@@ -216,13 +160,31 @@ function placementCard(placement, offers) {
   card.append(wrap);
 
   if (!placement.hasFallback) {
-    card.append(el("p", "card-note", "No fallback nudge set: people outside targeted cohorts see the default UI."));
+    card.append(el("p", "card-note", "Nothing here for Everyone: people outside these audiences see the app as it normally is."));
   }
   return card;
 }
 
+// Who each nudge reached, and how many acted.
+function drawCharts(offers) {
+  const open = offers.filter((o) => o.active && !o.tooSmall && o.impressions);
+  const wide = (node, size) => { node.classList.add(size); return node; };
+  if (!open.length) return $("charts").replaceChildren();
+  const shown = open.reduce((n, o) => n + o.impressions, 0), acted = open.reduce((n, o) => n + o.clicks, 0);
+  const best = [...open].sort((a, b) => b.clickThroughRate - a.clickThroughRate)[0];
+  const running = offers.filter((o) => o.active).length;
+  $("charts").replaceChildren(
+    wide(tile({ name: "Running", value: formatNumber(running), note: offers.length > running ? `${offers.length - running} paused` : "None paused" }), "w3"),
+    wide(tile({ name: "Impressions", value: formatNumber(shown), note: `${formatNumber(acted)} clicks` }), "w3"),
+    wide(tile({ name: "Click rate", value: `${((100 * acted) / shown).toFixed(1)}%`, note: "Clicks out of impressions" }), "w3"),
+    wide(tile({ name: "Best click rate", value: `${best.clickThroughRate}%`, note: best.name }), "w3"),
+    wide(block("People reached", null, rankedBars([...open].sort((a, b) => b.peopleReached - a.peopleReached).map((o) => ({ name: o.name, sub: o.segmentName ?? "Everyone", value: o.peopleReached })))), "w6"),
+    wide(block("Click rate", "Clicks out of impressions", rankedBars([...open].sort((a, b) => b.clickThroughRate - a.clickThroughRate).map((o) => ({ name: o.name, sub: o.segmentName ?? "Everyone", value: o.clickThroughRate, text: `${o.clickThroughRate}%` })))), "w6"),
+  );
+}
+
 function renderList(report) {
-  renderStats();
+  drawCharts(state.offers);
   const keys = new Set(state.placements.map((p) => p.key));
   for (const o of state.offers) {
     if (!keys.has(o.placement)) {
@@ -231,22 +193,33 @@ function renderList(report) {
     }
   }
   const cards = state.placements.map((p) => placementCard(p, state.offers.filter((o) => o.placement === p.key)));
-  const range = el("p", "text-xs muted list-range", `Metrics from ${report.from} to ${report.to} · real traffic`);
-  $("placements-list").replaceChildren(range, ...cards);
+  const day = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const dates = el("p", "text-xs muted list-range", `Results from ${day(report.from)} to ${day(report.to)}`);
+  $("placements-list").replaceChildren(dates, ...cards);
 
-  const select = $("try-placement");
-  const cur = select.value;
-  select.replaceChildren(...state.placements.map((p) => {
-    const opt = el("option", "", p.name);
-    opt.value = p.key;
-    return opt;
-  }));
-  if (cur && keys.has(cur)) select.value = cur;
 }
+
+// Results cover the dates picked in the bar (they follow you from page to page).
+let filters = readFilters();
+const DAY = 86_400_000;
+function range() {
+  if (filters.from) return `from=${filters.from}&to=${filters.to}`;
+  const to = new Date().toISOString().slice(0, 10);
+  return `from=${new Date(Date.parse(to) - (filters.days - 1) * DAY).toISOString().slice(0, 10)}&to=${to}`;
+}
+function drawDates() {
+  drawFilters($("filters"), filters, null, (next) => {
+    filters = next;
+    history.replaceState(null, "", `/app/nudges?${queryOf(filters)}`);
+    drawDates();
+    refresh(true);
+  });
+}
+drawDates();
 
 async function refresh(force = false) {
   const [offersData, placementsData, sessionData] = await Promise.all([
-    fetchJson("/api/offers"),
+    fetchJson(`/api/offers?${range()}`),
     fetchJson("/api/placements"),
     fetchJson("/api/session"),
   ]);
@@ -262,10 +235,8 @@ async function refresh(force = false) {
 
   const snap = JSON.stringify([state.offers, state.placements, state.shiftWindows]);
   if (!force && snap === state.listSnapshot) return;
-  const first = state.listSnapshot === "";
   state.listSnapshot = snap;
   renderList(offersData);
-  if (first || force) buildSidebar();
 }
 
 function emptyDraft() {
@@ -370,7 +341,7 @@ function renderAudienceChoices() {
   for (const s of segs) {
     items.push(choice(state.draft.segmentId === s.id, s.name, [[s.description], [`${formatNumber(s.size)} qualifying people`, "text-xs choice-meta"]], pick(s.id)));
   }
-  if (!items.length) items.push(el("p", "text-sm muted", "No matching cohorts. Create one in Cohorts."));
+  if (!items.length) items.push(el("p", "text-sm muted", "No audiences match. Make one under Audiences."));
   $("audience-choices").replaceChildren(...items);
 }
 
@@ -517,7 +488,7 @@ function renderForecast(f) {
   fill.style.width = `${share}%`;
   track.append(fill);
   const items = [big, track];
-  if (f.audience === 0) items.push(el("p", "text-sm muted", "Nobody is in this cohort yet."));
+  if (f.audience === 0) items.push(el("p", "text-sm muted", "Nobody is in this audience yet."));
   else if (!f.lostTo.length) items.push(el("p", "text-sm muted", "No higher-priority nudge competes for them."));
   else {
     const list = el("ul", "forecast-list");
@@ -559,7 +530,7 @@ function renderWizard() {
 function problemOn(step) {
   const d = state.draft;
   if (step === 0 && !d.placement) return "Pick a placement first.";
-  if (step === 1 && d.segmentId === undefined) return "Pick a cohort, or Everyone.";
+  if (step === 1 && d.segmentId === undefined) return "Pick an audience, or Everyone.";
   if (step === 2) {
     if (!d.headline.trim()) return "Add a headline.";
     if (!d.body.trim()) return "Add supporting text.";
@@ -633,7 +604,15 @@ async function save(active) {
     await refresh(true);
     if (active) {
       closeWizard();
-      flash(`"${body.name}" is live in ${placementByKey(body.placement)?.name ?? body.placement}.`);
+      let more = "";
+      if (forFix) {
+        // The before and after starts now that people can see it, not earlier.
+        const [task, dimension] = forFix.split("|");
+        const started = await sendJson("POST", "/api/ex/fixes", { task, dimension, how: "nudge" }).then(() => true, () => false);
+        more = started ? " Its results are tracked under Improvements." : " Its results couldn't be tracked.";
+        forFix = null;
+      }
+      flash(`"${body.name}" is live in ${placementByKey(body.placement)?.name ?? body.placement}.${more}`);
     } else {
       state.editing = state.offers.find((o) => o.id === id) ?? { id, active: false };
       $("wizard-h").textContent = `Edit "${body.name}"`;
@@ -733,42 +712,21 @@ $("pl-save").addEventListener("click", async () => {
 });
 renderSnippet();
 
-// Decision simulator accepting visitor UUID OR employee/user ID (looks up visitor token cleanly)
-$("try-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const raw = $("try-person").value.trim();
-  const box = $("try-result");
-  if (!raw) return;
-  box.classList.remove("is-error");
-  try {
-    let visitorId = raw;
-    if (!UUID_PATTERN.test(raw)) {
-      const prof = await fetchJson(`/api/profiles/${encodeURIComponent(raw)}`);
-      visitorId = prof.profile?.visitorIds?.[0] ?? "";
-      if (!visitorId) {
-        throw new Error(`Employee "${raw}" has no browser/device visitorId yet (server-only profile).`);
-      }
-    }
-    const q = new URLSearchParams({ visitorId, placement: $("try-placement").value || "home-nudge" });
-    const decision = await fetchJson(`/api/decide?${q}`);
-    if (decision.offer) {
-      const top = el("div", "filter-group");
-      top.append(pill("Winning nudge", "purple"), el("strong", "", decision.offer.name));
-      const headline = el("div", "font-medium", `"${decision.offer.headline}"`);
-      headline.style.marginTop = "6px";
-      const reason = el("div", "text-sm muted", decision.reason);
-      reason.style.marginTop = "4px";
-      box.replaceChildren(top, headline, reason);
-    } else {
-      box.replaceChildren(el("div", "text-sm muted", decision.reason));
-    }
-  } catch (err) {
-    box.classList.add("is-error");
-    box.replaceChildren(el("div", "text-sm font-medium", err.message));
-  }
-});
-
 const searchSpan = document.querySelector(".input-with-icon span");
 if (searchSpan) searchSpan.append(icon("search", "icon-sm"));
 
 pollForever(() => refresh(), POLL_INTERVAL_MS);
+
+// ?new=1 opens an empty nudge; ?new=Claim an expense names it after the friction it answers.
+// &fix=task|dimension: what the nudge is meant to make easier.
+const wanted = new URLSearchParams(location.search).get("new");
+let forFix = new URLSearchParams(location.search).get("fix");
+if (wanted) {
+  history.replaceState(null, "", `/app/nudges?${queryOf(filters)}`);
+  refresh(true).then(() => openWizard({})).then(() => {
+    if (wanted === "1") return;
+    state.nameTouched = true;
+    state.draft.name = `${wanted}: help people finish`.slice(0, 80);
+    $("f-name").value = state.draft.name;
+  });
+}

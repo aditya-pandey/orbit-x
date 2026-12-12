@@ -28,6 +28,8 @@ import { importsRoutes } from "./routes/imports.ts";
 import { destinationsRoutes } from "./routes/destinations.ts";
 import { startDestinationWorker } from "./destinations.ts";
 import { setupRoutes } from "./routes/setup.ts";
+import { exRoutes } from "./routes/ex.ts";
+import { registerGuard } from "./ex/guard.ts";
 import { registerAudit } from "./audit.ts";
 import { scheduleProfileRefresh } from "./profiles.ts";
 import { startJourneyEngine } from "./journeys.ts";
@@ -71,6 +73,8 @@ registerCors(app);
 // (every page and API except the public ones needs a session).
 registerHardening(app);
 registerAuth(app);
+// Groups of 10 or more, never one person, on every console API.
+registerGuard(app);
 // Every change made through the console or its API, written to control.audit_log.
 registerAudit(app);
 
@@ -86,31 +90,20 @@ await app.register(fastifyStatic, {
 // The SDK: /sdk/v1/orbit.js (and /orbit.js alias).
 app.get("/orbit.js", (_request, reply) => reply.sendFile("sdk/v1/orbit.js"));
 
-// The orbit Experience console: one page per product under /app. Clean
+// The orbit Experience console: one page per place under /app. Clean
 // addresses (no .html) need their own routes.
-const PRODUCT_PAGES = ["connect", "destinations", "signals", "graph", "profiles", "pulse", "cohorts", "nudges", "loops"];
-app.get("/app", (_request, reply) => reply.sendFile("app/home.html"));
+const PAGES = ["journeys", "explore", "people", "friction", "pulse", "signals", "graph", "profiles", "groups", "nudges", "loops", "trust", "connect", "destinations", "design"];
+app.get("/app", (_request, reply) => reply.sendFile("app/today.html"));
 // Admin: workspaces, people and roles, the audit log, and your own password.
 app.get("/app/admin", (_request, reply) => reply.sendFile("app/admin.html"));
-for (const product of PRODUCT_PAGES) {
-  app.get(`/app/${product}`, (_request, reply) => reply.sendFile(`app/${product}.html`));
+for (const page of PAGES) {
+  app.get(`/app/${page}`, (_request, reply) => reply.sendFile(`app/${page}.html`));
 }
 
-// Legacy and earlier routes redirect cleanly, preserving query parameters.
+// Pages from before the console was organised around journeys.
 const OLD_ADDRESSES: Record<string, string> = {
-  "/app/collect": "/app/signals",
-  "/app/identity": "/app/graph",
-  "/app/cdp": "/app/profiles",
-  "/app/analytics": "/app/pulse",
-  "/app/audiences": "/app/cohorts",
-  "/app/decide": "/app/nudges",
-  "/app/journeys": "/app/loops",
-  "/app/insights": "/app/pulse",
-  "/debug": "/app/signals",
-  "/profiles": "/app/profiles",
-  "/reports": "/app/pulse",
-  "/segments": "/app/cohorts",
-  "/offers": "/app/nudges",
+  "/app/cohorts": "/app/groups",
+  "/app/actions": "/app/nudges",
 };
 for (const [oldPath, newPath] of Object.entries(OLD_ADDRESSES)) {
   app.get(oldPath, (request, reply) => {
@@ -138,6 +131,7 @@ await app.register(journeysRoutes);
 await app.register(schemasRoutes);
 await app.register(adminRoutes);
 await app.register(setupRoutes);
+await app.register(exRoutes);
 await app.register(importsRoutes);
 await app.register(destinationsRoutes);
 

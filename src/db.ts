@@ -34,7 +34,7 @@ export type WorkspaceSettings = {
   allowTestTraffic: boolean;
   appUrl: string;
   shiftWindows: Record<string, [string, string]>;
-  features: { commerce: boolean; employeeExperience: boolean };
+  features: { commerce: boolean; employeeExperience: boolean; individualAccess: boolean };
 };
 
 // One sandbox of one workspace, the unit every query runs inside.

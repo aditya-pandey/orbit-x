@@ -10,11 +10,17 @@
     "configure": "tsx scripts/configure.ts",
     "dev": "tsx watch src/server.ts",
     "smoke": "tsx scripts/smoke.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "ex": "tsx scripts/ex.ts",
     "profiles": "tsx scripts/refresh-profiles.ts",
     "hash-password": "node scripts/hash-password.ts",
     "start": "node src/migrate.ts && node src/server.ts",
+    "go-live": "node scripts/go-live.ts",
     "cleanup-smoke": "tsx scripts/cleanup-smoke.ts",
-    "workspace": "tsx scripts/workspace.ts"
+    "workspace": "tsx scripts/workspace.ts",
+    "sdk:build": "npm --prefix packages/sdk run build",
+    "sdk:test": "npm --prefix packages/sdk run typecheck && npm --prefix packages/sdk test",
+    "sdk:pack": "npm --prefix packages/sdk run build && cd packages/sdk && npm pack"
   },
   "dependencies": {
     "@fastify/static": "10.1.12",

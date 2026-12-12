@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How orbit experience works</title>
+<meta name="claude:search" content="An illustrated architecture document for orbit experience, a platform that scores how easy work feels for employees. A clickable map follows one leave request through ten stops; sections cover purpose, how it was built, the technology, the link to the employee app, standalone use, a comparison with Facet and Adobe Experience Platform, privacy, and open items for approval. White and lilac with indigo and an orange dot. Also known as a solution overview or technical brief.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap">
+<style>
+/* VOICE work: a document someone reads before saying yes
+   IDEA one leave request makes a full orbit: out of the app, through the platform, back into the app
+   PICTURE the whole architecture as a clickable map; the logo's orange dot travels it
+   COLOUR white ground, lilac fields, indigo ink and lines; orange only for the travelling dot and "asked"
+   TYPE Manrope 800 + Inter, from the orbit design system
+   LAYOUT laptop: title and facts, then the map full width; phone: title, map drawn tall, step text under it */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#090C30);--tint:light-dark(#EDF0FE,#10154C);--ink:light-dark(#0C0E2A,#F1F2FF);--soft:light-dark(#4A4F72,#BBBFEF);
+--line:light-dark(#CFD5F3,#30367F);--blue:light-dark(#171C8F,#AEB5FF);--fill:light-dark(#4A50C8,#8189F2);--card:light-dark(#fff,#181D62);
+--dot:#F7A21B;--on:light-dark(#171C8F,#C3C8FF);--onink:light-dark(#fff,#0C0E2A);--warn:light-dark(#A8443A,#FF9D90);--good:light-dark(#1E7B4A,#7FD9A6)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.n{font-family:Manrope,system-ui,sans-serif}
+h1,h2{margin:0;font-weight:800;line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(32px,4vw,48px)}
+h2{font-size:clamp(27px,3vw,36px);max-width:24ch}
+h3{margin:0;font-size:18px;font-weight:800;line-height:1.3}
+p{margin:0;text-wrap:pretty}
+.lead{font-size:18px;max-width:64ch;margin-top:12px}
+.soft{color:var(--soft)}
+.band{padding:clamp(40px,5vw,76px) max(5vw,16px)}
+.in{max-width:1200px;margin:0 auto}
+.tint{background:var(--tint)}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--dot);outline-offset:3px;border-radius:8px}
+button{font-weight:700;font-size:15px;color:inherit;cursor:pointer;min-height:44px;padding:8px 18px;border:2px solid var(--line);border-radius:13px;background:var(--card)}
+button:hover{border-color:var(--fill)}
+button.go{background:var(--on);border-color:var(--on);color:var(--onink)}
+
+nav{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;align-items:center;gap:22px;padding:0 max(16px,calc((100vw - 1200px)/2));max-width:none;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:var(--soft);text-decoration:none;font-weight:600;font-size:14.5px;padding:12px 0}
+nav a:hover{color:var(--ink)}
+nav .logo{display:flex;align-items:center;gap:8px;color:var(--ink);font:800 16px Manrope;margin-right:auto}
+nav svg{width:24px;height:24px}
+
+.top{padding-top:clamp(22px,2.6vw,36px);padding-bottom:30px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 60px;align-items:end;margin-bottom:22px}
+.facts{display:flex;gap:30px}
+.facts div{font-size:14px;color:var(--soft);line-height:1.35}
+.n{display:block;font-weight:800;font-size:32px;line-height:1.1;letter-spacing:-.03em;color:var(--ink)}
+#map{display:block;width:100%}
+#map text{font-family:Inter,sans-serif;fill:var(--ink)}
+#map .t{font:800 15px Manrope,sans-serif}
+#map .s{font-size:13px;fill:var(--soft)}
+#map .z{font:800 15px Manrope,sans-serif;fill:var(--blue)}
+#map .l{font-size:13px;font-weight:500;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+#map .l.p{stroke:var(--tint)}
+#map .node{cursor:pointer}
+#map .node rect{fill:var(--card);stroke:var(--line);stroke-width:2}
+#map .node:hover rect{stroke:var(--fill)}
+#map .node:focus{outline:none}
+#map .node:focus-visible rect{stroke:var(--dot);stroke-width:4}
+#map .node.on rect{fill:var(--on);stroke:var(--on)}
+#map .node.on .t,#map .node.on .s{fill:var(--onink)}
+#map .node .g{stroke:var(--blue);fill:var(--blue)}
+#map .node.on .g{stroke:var(--onink);fill:var(--onink)}
+#map .e{fill:none;stroke:var(--fill);stroke-width:2.5}
+#map .e.done{stroke-width:5}
+.step{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;gap:14px 44px;align-items:start;border-top:2px solid var(--line);margin-top:18px;padding-top:18px;min-height:150px}
+.step p{margin-top:5px}
+.step dl{margin:0;display:grid;gap:8px;font-size:15px}
+dt{font-weight:600}
+dd{margin:0;color:var(--soft);overflow-wrap:anywhere}
+.ctl{display:flex;gap:8px}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);margin-top:28px;align-items:start}
+.two>div>p+p,.gap{margin-top:14px}
+.clues{display:flex;gap:3px;margin-top:26px}
+.clues div{background:var(--fill);color:light-dark(#fff,#0C0E2A);padding:12px 10px;min-height:96px;font-size:14px;line-height:1.3;font-weight:600}
+.clues div:first-child{border-radius:14px 0 0 14px}
+.clues div:last-child{border-radius:0 14px 14px 0}
+.clues .ask{background:var(--dot);color:#0C0E2A}
+.clues b{display:block;font:800 22px Manrope}
+.key{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:14.5px;margin-top:12px;color:var(--soft)}
+.key i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px;vertical-align:-2px;background:var(--fill)}
+.key .a{background:var(--dot)}
+
+.build{list-style:none;margin:30px 0 0;padding:0}
+.build li{display:grid;grid-template-columns:70px 216px minmax(0,1fr) minmax(0,1fr);gap:4px 26px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.build time{font-weight:600;white-space:nowrap}
+.cells{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.cells i{height:26px;background:var(--line);border-radius:4px}
+.cells .f{background:var(--fill)}
+.cells .new{background:var(--dot)}
+.scroll{overflow-x:auto;margin-top:26px}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-top:1px solid var(--line)}
+thead th{font:800 15px Manrope;border-top:0;border-bottom:2px solid var(--blue);padding-bottom:8px;vertical-align:bottom}
+tbody th{font-weight:600;width:17%}
+td.us{background:var(--tint);padding-left:14px;padding-right:14px}
+thead .us{padding-left:14px}
+.tint td.us{background:var(--card)}
+pre{margin:0;background:light-dark(#0C0E2A,#050722);color:#E6E8FF;border-radius:18px;padding:20px 22px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+pre b{color:#FFC566;font-weight:600}
+.plug{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.plug>div{background:var(--tint);border-radius:20px;padding:20px}
+.plug svg{display:block;width:100%;height:auto;margin-bottom:14px}
+.plug p{font-size:15px;margin-top:6px}
+.tag{display:inline-block;border-radius:8px;padding:2px 10px;font-weight:600;font-size:14px;white-space:nowrap;background:var(--line);color:var(--ink)}
+.tag.file{background:light-dark(#CFEBDC,#1C5A3C);color:light-dark(#0E4A2B,#D9FBE7)}
+.tag.code{background:light-dark(#F9D5CF,#7A342C);color:light-dark(#6A1F16,#FFE4DF)}
+.share{display:flex;gap:3px;margin-top:26px;font-weight:600}
+.share div{padding:14px 18px;min-height:84px;line-height:1.35}
+.share b{display:block;font:800 30px/1.1 Manrope}
+.share .old{flex:78;background:var(--fill);color:light-dark(#fff,#0C0E2A);border-radius:16px 0 0 16px}
+.share .nu{flex:22;background:var(--dot);color:#0C0E2A;border-radius:0 16px 16px 0}
+ul.tick{margin:12px 0 0;padding-left:20px}
+ul.tick li{margin:7px 0}
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px clamp(24px,4vw,60px);margin-top:28px}
+.faq p{margin-top:5px;color:var(--soft)}
+details{margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:32px}
+.words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px clamp(24px,4vw,60px);margin:14px 0 0}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:980px){
+.head{grid-template-columns:1fr}
+.step{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.step{position:sticky;bottom:0;background:var(--bg);padding-bottom:14px;z-index:2}
+.ctl{grid-column:1/-1}
+.build li{grid-template-columns:64px minmax(0,1fr) minmax(0,1fr)}
+.build .cells{display:none}
+}
+@media(max-width:640px){
+.lead{font-size:17px}
+.two,.faq,.words,.plug,.step{grid-template-columns:minmax(0,1fr)}
+.step{gap:8px;font-size:14.5px;line-height:1.45;padding-top:12px;min-height:0}
+.step dl{font-size:13.5px;gap:2px}
+.step dt,.step dd{display:inline}
+.step dt::after{content:': '}
+.ctl button{flex:1}
+.facts{gap:20px}.n{font-size:26px}
+.build li{grid-template-columns:60px minmax(0,1fr)}
+.build li p:last-child{grid-column:2}
+.clues{flex-direction:column}
+.clues div{flex:none!important;min-height:0;display:flex;gap:12px;align-items:center;border-radius:0!important}
+.clues b{width:36px}
+.share{flex-direction:column}
+.share div{border-radius:14px!important;flex:none!important}
+thead{display:none}
+tr{display:grid;padding:14px 0;border-top:1px solid var(--line)}
+tbody th,td,td.us{width:auto;border:0;padding:3px 0}
+tbody th{font:800 17px Manrope}
+td.us{padding:8px 12px;border-radius:10px;margin-top:5px}
+td[data-l]::before{content:attr(data-l);display:block;font-weight:600;font-size:13.5px;color:var(--blue)}
+}
+@media print{nav,.ctl{display:none}.band{padding:24px 0}tr,.plug>div{break-inside:avoid}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="in"><a class="logo" href="#map"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="var(--blue)" d="M35 22A106 106 0 0 1 35 234V182A54 54 0 0 0 35 74ZM195 234A106 106 0 0 1 142 36.2L168 81.23A54 54 0 0 0 195 182Z"/><circle cx="195" cy="48" r="26" fill="#F7A21B"/></svg>orbit experience</a>
+<a href="#why">Purpose</a><a href="#built">How it was built</a><a href="#link">The employee app</a><a href="#alone">On its own</a><a href="#compare">Facet and Adobe</a><a href="#privacy">Privacy</a><a href="#approve">Approval</a></div></nav>
+
+<section class="band top"><div class="in">
+<div class="head"><div><h1>How orbit experience works</h1>
+<p class="lead">It watches how work gets done in employee apps, scores how easy each journey is, and checks whether a fix really helped. It is built on Facet’s engine and runs on its own. It is ready to be tried in a pilot, once the items under <a href="#approve">Approval</a> are settled.</p></div>
+<div class="facts"><div><span class="n">1</span>server</div><div><span class="n">1</span>database</div><div><span class="n">4</span>outside code<br>packages</div></div></div>
+<svg id="map" role="group" aria-label="Architecture map. Signals go from the employee app into orbit experience, become a score, reach a journey owner, and return to the app as a message."></svg>
+<div class="step" aria-live="polite"><div><h3 id="st"></h3><p id="sx"></p></div><dl><div><dt>What moves</dt><dd id="sm"></dd></div><div><dt>Adobe’s closest part</dt><dd id="sa"></dd></div></dl><div class="ctl"><button id="back">Back</button><button id="next" class="go">Next stop</button></div></div>
+</div></section>
+
+<section class="band tint" id="why"><div class="in">
+<h2>It answers one question: where is work hard, and did the fix help?</h2>
+<div class="two"><div><p>An employee has to apply for leave, read a payslip, claim expenses and book meetings. Each task can live in a different system. Each system can report that it is running fine, and still nobody can say whether the <b>whole task</b> was easy.</p><p>orbit experience measures the task itself, across systems. There are 14 journeys set up. Eleven tasks inside them have targets, for example “apply for leave in about 4 steps and 1 minute, with an answer in a day”.</p></div>
+<div><p><b>Who uses it:</b> HR, the people who own each journey, and the teams who run the systems.</p><p><b>What they do with it:</b> see which journey scores lowest, open the reason, start a fix (a message in the app, or a change by a system team), then compare before and after.</p><p><b>What it isn’t:</b> a way to check on one employee. Screens show groups of 10 or more people only.</p></div></div>
+<div class="clues" role="img" aria-label="The score is made of seven measures out of 100: steps 20, success rate 15, turnaround 15, error rate 15, app switches 10, satisfaction 20, group gap 5. Only satisfaction is asked.">
+<div style="flex:20"><b>20</b>Steps</div><div style="flex:15"><b>15</b>Success rate</div><div style="flex:15"><b>15</b>Turnaround</div><div style="flex:15"><b>15</b>Error rate</div><div style="flex:10"><b>10</b>App switches</div><div class="ask" style="flex:20"><b>20</b>Satisfaction</div><div style="flex:7"><b>5</b>Group gap</div></div>
+<div class="key"><span><i></i>Seen from what people do: 80 of 100</span><span><i class="a"></i>Asked with one tap, now and then: 20 of 100</span></div>
+<p class="gap">Two rules keep the score honest. If a measure is missing, it is left out; it is never guessed and never counted as zero. And if a critical journey such as pay does badly, it holds the overall score down, however good the rest is.</p>
+</div></section>
+
+<section class="band" id="built"><div class="in">
+<h2>How it was built, one layer at a time</h2>
+<p class="lead">Each layer needs the one before it. Someone starting from nothing could follow the same order. Facet came first; orbit experience started as a copy of Facet’s engine.</p>
+<ol class="build" id="build"></ol>
+<h3 style="margin-top:44px">What it is made of</h3>
+<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Part</th><th>What we use</th><th>Why this, and what it costs us</th></tr></thead><tbody>
+<tr><th>Server</th><td>Node.js with TypeScript and Fastify</td><td>One small program that receives signals, works out scores and serves the screens. One program is easy to run. It also means one copy at a time today.</td></tr>
+<tr><th>Database</th><td>PostgreSQL</td><td>Holds signals, groups, scores and settings. Free, widely known, and most cloud providers run it. Very large volumes would need a reporting database beside it.</td></tr>
+<tr><th>Screens</th><td>Plain web pages, no framework</td><td>Fewer parts to update and secure. Large new screens take more hand work.</td></tr>
+<tr><th>Outside code</th><td>Four packages: Fastify, its file server, the database driver, a settings reader</td><td>Short list for a security team to review.</td></tr>
+<tr><th>Checks</th><td>180 end-to-end checks and 32 unit tests, all passing on 11 December 2026</td><td>They show that each part does what it should. They don’t show how it behaves under heavy load.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band tint" id="link"><div class="in">
+<h2>It talks to the employee app through four small doors</h2>
+<p class="lead">The employee app (One App) and orbit experience are separate programs with separate databases. Neither can open the other’s data. They only send each other web requests.</p>
+<div class="scroll"><table><thead><tr><th>Door</th><th>Who calls it</th><th>What goes through</th><th>If it doesn’t answer</th></tr></thead><tbody>
+<tr><th>Screen signals<br><span class="soft">/collect</span></th><td>Web and phone app, only if the person agreed</td><td>Pages opened; task started, finished or given up; steps, time, error codes</td><td>The app carries on. That signal is lost.</td></tr>
+<tr><th>Server signals<br><span class="soft">/collect/server</span></th><td>The app’s own server, with a secret key</td><td>Request decided and hours taken; location, role type, shift, grade, language, joining date</td><td>The app carries on. That signal is lost.</td></tr>
+<tr><th>Which message?<br><span class="soft">/api/decide</span></th><td>The app’s own server</td><td>Asks “anything for this person, in this spot?” and gets one card or none</td><td>After 1.2 seconds it shows no card.</td></tr>
+<tr><th>Which version?<br><span class="soft">/api/experiment</span></th><td>The app’s own server</td><td>Splits people into two steady halves to test a change</td><td>After 1 second it uses the normal version.</td></tr>
+</tbody></table></div>
+<div class="two"><div><h3>What one signal looks like</h3><p class="gap">This is from our own test, with the IDs replaced by words. It leaves the app when someone finishes a leave request: which task, how many taps, how long. The last field joins this attempt to the decision that comes later from the server.</p><p>Names, emails, phone numbers, typed text and amounts are never sent. The app server does send the <b>type of leave</b> and number of days today, which needs a decision (see Approval).</p></div>
+<pre>{
+  "type": "<b>task.completed</b>",
+  "timestamp": "2026-12-10T15:45:21Z",
+  "visitorId": "random ID for this browser",
+  "payload": {
+    "task": "<b>apply_leave</b>",
+    "clicks": <b>3</b>,
+    "ms": <b>10900</b>,
+    "taskRunId": "random ID for this attempt"
+  }
+}</pre></div>
+</div></section>
+
+<section class="band" id="alone"><div class="in">
+<h2>It works without the employee app, and the app works without it</h2>
+<p class="lead">One setting in the app (ADAPTER_EXPERIENCE=noop) switches the link off, with no change to any screen. The hosted copy of the app’s server is set up that way today.</p>
+<div class="plug">
+<div><svg viewBox="0 0 300 96" aria-hidden="true"><rect x="2" y="18" width="104" height="60" rx="14" fill="var(--card)" stroke="var(--fill)" stroke-width="3"/><rect x="194" y="18" width="104" height="60" rx="14" fill="var(--on)"/><path d="M110 40H188M190 58H112" stroke="var(--fill)" stroke-width="3"/><path d="M180 33L190 40L180 47M120 51L110 58L120 65" fill="none" stroke="var(--fill)" stroke-width="3"/><circle cx="150" cy="40" r="8" fill="#F7A21B"/></svg><h3>With the employee app</h3><p>Signals go in, messages come back. It works with the web app on our machines. The phone app is connected, but not yet tried on a real phone.</p></div>
+<div><svg viewBox="0 0 300 96" aria-hidden="true"><g fill="var(--card)" stroke="var(--fill)" stroke-width="3"><rect x="2" y="3" width="84" height="26" rx="9"/><rect x="2" y="35" width="84" height="26" rx="9"/><rect x="2" y="67" width="84" height="26" rx="9"/></g><path d="M90 16H140V80H90M90 48H188" fill="none" stroke="var(--fill)" stroke-width="3"/><path d="M180 41L190 48L180 55" fill="none" stroke="var(--fill)" stroke-width="3"/><rect x="194" y="18" width="104" height="60" rx="14" fill="var(--on)"/><circle cx="140" cy="48" r="8" fill="#F7A21B"/></svg><h3>With any other app</h3><p>A website adds one script. A server sends a web request. An old system exports a CSV file, up to 50,000 rows at a time.</p></div>
+<div><svg viewBox="0 0 300 96" aria-hidden="true"><rect x="36" y="6" width="228" height="84" rx="18" fill="none" stroke="var(--fill)" stroke-width="3" stroke-dasharray="7 7"/><rect x="98" y="18" width="104" height="60" rx="14" fill="var(--on)"/><circle cx="202" cy="18" r="10" fill="#F7A21B"/></svg><h3>For another company</h3><p>Each company gets its own workspace, with live and test areas kept apart in the database, and its own journeys, targets and users.</p></div>
+</div>
+<h3 style="margin-top:40px">What it takes to change something</h3>
+<div class="scroll" style="margin-top:10px"><table><thead><tr><th>If you want to…</th><th>You change</th><th>In practice</th></tr></thead><tbody>
+<tr><th>Create a group or a message</th><td><span class="tag">A screen</span></td><td>Done in the console by anyone with edit rights.</td></tr>
+<tr><th>Connect another app</th><td><span class="tag">A screen</span></td><td>Create a key in the console, then that app’s team adds the script or request. Measuring tasks well means marking their start and end in that app.</td></tr>
+<tr><th>Add a journey, change a target or a weight</th><td><span class="tag file">A settings file</span></td><td>All journeys, targets and weights sit in one method file. Each version is kept.</td></tr>
+<tr><th>Accept a new kind of signal</th><td><span class="tag file">A settings file</span></td><td>Describe its fields once. Anything that doesn’t match is refused.</td></tr>
+<tr><th>Add an eighth measure to the score</th><td><span class="tag code">New code</span></td><td>The way each measure is worked out is written in code.</td></tr>
+<tr><th>Send real emails, texts or push messages</th><td><span class="tag code">New code</span></td><td>Needs a sending provider. Today those steps are only simulated.</td></tr>
+<tr><th>Move to a different platform later</th><td><span class="tag code">New code</span></td><td>Only one connector in the app changes; its screens stay. The scoring would have to be rebuilt on the new platform.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band tint" id="compare"><div class="in">
+<h2>Same family as Adobe and Facet, different job</h2>
+<p class="lead">All three follow the same chain: collect signals, join them to a person, form groups, act, measure. Adobe Experience Platform is the large commercial version. Facet is our small version of it, for customers. orbit experience takes Facet’s engine and points it at employees.</p>
+<div class="share"><div class="old"><b>78%</b>of orbit experience’s server and database code is the same as Facet’s</div><div class="nu"><b>22%</b>is new or changed, mostly scoring</div></div>
+<div class="two"><div><h3>What is the same</h3><ul class="tick"><li>Signals are stored once, as they happened, and everything else is worked out from them.</li><li>Every signal must match an agreed shape, or it’s refused.</li><li>Phone, web and server signals are joined through one ID.</li><li>Groups follow rules, and people join or leave as their signals change.</li></ul></div>
+<div><h3>What is different</h3><ul class="tick"><li>It measures a <b>task</b>, with a start, an end and a target. The others start from visits, orders and campaigns.</li><li>It comes with its own score, including fairness between groups.</li><li>Most users see only groups of 10 or more. A few people chosen by a platform admin can open one employee’s profile, and every profile they open is logged.</li><li>It is far smaller: one server, no support contract, no proof yet at large scale.</li></ul></div></div>
+<div class="scroll"><table><thead><tr><th>Part</th><th>Adobe Experience Platform</th><th>Facet</th><th class="us">orbit experience</th></tr></thead><tbody id="cmp"></tbody></table></div>
+<div class="two"><div><h3>When Adobe is the better choice</h3><p class="gap">You need millions of customer profiles, real email and advertising channels, ready-made connectors, or a vendor who is accountable for uptime and compliance. It is a licensed product; ask Adobe for a quote.</p></div><div><h3>When orbit experience is the better choice</h3><p class="gap">You want to measure employee tasks against targets, start small, own the code, and keep the data where you choose. Adobe can hold the same signals, but we would have to design this score ourselves in its reporting tool.</p></div></div>
+<details><summary>Where the Adobe facts come from</summary><p class="soft">Adobe’s public documentation, read on 10 December 2026. Limits depend on the licence and can change.
+<a href="https://experienceleague.adobe.com/en/docs/experience-platform/landing/getting-started/apps-overview">How the platform and its apps fit together</a>,
+<a href="https://experienceleague.adobe.com/en/docs/experience-platform/landing/license/capacity">licence usage and capacity</a>,
+<a href="https://experienceleague.adobe.com/en/docs/experience-platform/segmentation/methods/streaming-segmentation">streaming segmentation</a>,
+<a href="https://experienceleague.adobe.com/en/docs/experience-platform/edge/home">Web SDK</a>,
+<a href="https://experienceleague.adobe.com/en/docs/analytics-platform/using/cja-dataviews/data-views">Customer Journey Analytics data views</a>,
+<a href="https://experienceleague.adobe.com/en/docs/journey-optimizer/using/orchestrate-journeys/about-journey-building/journey-action">Journey Optimizer channels</a>,
+<a href="https://experienceleague.adobe.com/en/docs/experience-platform/data-governance/enforcement/auto-enforcement">policy enforcement</a>.
+“When each is better” is our own judgement.</p></details>
+</div></section>
+
+<section class="band" id="privacy"><div class="in">
+<h2>It holds personal data, and shows only groups</h2>
+<div class="two"><div><h3>What it holds</h3><ul class="tick"><li>Employee ID. It carries no name, but it still points to a person, so treat it as personal data.</li><li>Location, role type, shift, grade, language and joining date.</li><li>What was done in the connected apps: pages opened, tasks, steps, time, errors, decisions.</li></ul><p class="gap">Signals are kept for 13 months, then deleted. That period is a setting.</p></div>
+<div><h3>What protects it</h3><ul class="tick"><li>The server refuses to list or open one person, and hides any count from 1 to 9, for everyone except the few given profile access. Each profile they open is written to the audit log.</li><li>Employee IDs are never stored. Each is replaced by a scrambled code (a keyed hash) the moment it arrives; only the server holds the key.</li><li>Users have one of three roles: view, edit or own. Changes made by users are logged.</li><li>Passwords are stored scrambled, and repeated requests are limited.</li><li>One person’s signals can be deleted on request.</li><li>If a group is linked to another tool, the employee IDs in it are sent there, over a signed and encrypted connection. Nothing is linked today.</li></ul></div></div>
+</div></section>
+
+<section class="band tint" id="approve"><div class="in">
+<h2>Settle these before real employees use it</h2>
+<p class="lead">What exists is a working prototype. The employee app it was tested with uses made-up people and made-up HR systems. These are the open items, and who we suggest decides each one.</p>
+<div class="scroll"><table><thead><tr><th>Open item</th><th>Where it stands</th><th>Suggested decider</th></tr></thead><tbody>
+<tr><th>Consent</th><td>Screen signals wait for the person’s consent, which is off by default. Server signals, such as a leave decision, are sent without checking it.</td><td data-l="Suggested decider">HR and Legal</td></tr>
+<tr><th>Health clues</th><td>The app server sends the type of leave, which can reveal sick leave. Opening the app’s Health page is also recorded, like any other page. The score needs neither. We suggest removing both.</td><td data-l="Suggested decider">HR and Legal</td></tr>
+<tr><th>Where data is stored</th><td>Not hosted yet. The pilot set-up is ready for Mumbai, India: the server on Fly.io and the database in a Mumbai Postgres (AWS, Azure or Google). An older test file points to Frankfurt, Germany, for demo data only. The final choice is IT Security's.</td><td data-l="Suggested decider">IT Security</td></tr>
+<tr><th>Security review</th><td>Protections are built in, but no independent review has been done. Sign-in is its own username and password, not the company login.</td><td data-l="Suggested decider">IT Security</td></tr>
+<tr><th>Size of the pilot</th><td>It runs as one server and has not been load tested. On a laptop, working out the full score from about 124,000 test signals took about 2 seconds.</td><td data-l="Suggested decider">IT</td></tr>
+<tr><th>Targets</th><td>They are provisional. The plan is to fix them after measuring 12 weeks of real use.</td><td data-l="Suggested decider">Journey owners</td></tr>
+<tr><th>Does feeling count in the score?</th><td>It counts for 20 of 100 today. The alternative is to score actions only and show feeling beside it.</td><td data-l="Suggested decider">HR</td></tr>
+<tr><th>Missing signals</th><td>Moves between apps are not sent yet, so that measure is empty. Signals are also lost if the platform is down, because the employee app doesn’t store and retry them yet. A kit that does is built and tested; One App has not switched to it.</td><td data-l="Suggested decider">Our team, before the pilot</td></tr>
+</tbody></table></div>
+<p class="gap"><b>A sensible first approval:</b> a pilot at one location, with people who agree to take part, on two or three journeys, for the 12 weeks needed to set real targets.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Questions you are likely to get</h2>
+<div class="faq">
+<div><h3>Is this a survey tool?</h3><p>No. 80 of the 100 points come from what people do. One question with a single tap appears now and then, never at each step.</p></div>
+<div><h3>Can a manager look up one employee?</h3><p>No. The server refuses, so it can’t be done from any screen. People who run the database itself could, so that access must be limited to a few named people.</p></div>
+<div><h3>Why not just buy Adobe?</h3><p>Adobe is built for customer marketing at scale. The employee score would still have to be designed. If the company later adopts Adobe, the same signals can be sent there.</p></div>
+<div><h3>Are we locked in?</h3><p>No. The code is ours, the database is standard, and the app can be disconnected with one setting.</p></div>
+<div><h3>What does it cost to run?</h3><p>One small server and one database, plus the time of the people who look after it. We don’t have a quote yet; it depends on the host IT chooses.</p></div>
+<div><h3>Can it read our HR systems directly?</h3><p>Not yet. It learns from apps that send signals, or from CSV files. Each HR system needs its own connection, built with the team who runs it.</p></div>
+</div>
+<details><summary>Words used in this document</summary><dl class="words">
+<div><dt>Signal</dt><dd>One small message saying that something happened. Also called an event.</dd></div>
+<div><dt>Customer data platform (CDP)</dt><dd>Software that collects signals and joins them into one picture per person.</dd></div>
+<div><dt>Journey and task</dt><dd>A journey is a need, such as “attendance and leave”. A task is one job in it, such as “apply for leave”.</dd></div>
+<div><dt>Nudge and loop</dt><dd>A nudge is one message in the app. A loop is a set of steps that waits, checks and sends.</dd></div>
+<div><dt>Workspace</dt><dd>One company’s own area, with its own data, journeys and users.</dd></div>
+<div><dt>Key</dt><dd>A code that says which app a signal came from. Server keys are secret.</dd></div></dl></details>
+</div></section>
+<footer class="band" style="padding-top:0"><div class="in">Written from the code as it stood on 10 December 2026. Dates come from the project history.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const stages=[
+['22 Nov','One signal, all the way','A button press in a browser becomes a row in a database.','Proves the whole path works before anything is added.'],
+['24 Nov','Nothing lost or counted twice','Each signal gets its own ID. Failed ones are sent again; refused ones are kept with the reason.','Every later number depends on this.'],
+['25 Nov','Know it’s the same person','Signing in joins the phone and the computer.','Without it, one person looks like two.'],
+['26 Nov','One picture per person','Signals are summed up for each person, about 2 seconds after they arrive.','Groups and messages need a quick answer.'],
+['4 Dec','Reports, groups, messages, loops','See what happens, pick who it concerns, and respond.','This completes Facet’s basic chain.'],
+['6 Dec','The employee app joins in','The app learns to send signals and to ask for messages.','First use for employees, not customers.'],
+['9 Dec','Many companies, many users','Separate workspaces, roles, a change log, and one script any site can add.','Needed before anyone else can use it.'],
+['10 Dec','Files in, other tools out','CSV import, and groups sent to other systems.','Older systems can’t send live signals.'],
+['10 Dec','orbit experience','Copy the engine, remove the shop parts, add tasks with targets, the score, before and after, and the groups-only rule.','The part that is made for employees.']];
+$('build').innerHTML=stages.map((s,i)=>`<li><time>${s[0]}</time><div class="cells" aria-hidden="true">${stages.map((_,k)=>`<i class="${k<i?'f':k===i?'new':''}"></i>`).join('')}</div><p><b>${s[1]}.</b> ${s[2]}</p><p class="soft">${s[3]}</p></li>`).join('');
+
+const cmp=[
+['Made for','Customers of large companies','Websites and shops','Employees and their daily tasks'],
+['Collecting signals','Web SDK and a global Edge Network; a shared data model called XDM','One script and one server; each signal has a described shape','Same as Facet, plus a kit that times a task from start to finish'],
+['Joining a person','Identity Service links many kinds of ID','One ID, linked at sign-in','Same as Facet, using a code made from the employee ID (never the ID itself)'],
+['Seeing a person','Full profile per customer','Full profile per customer','Groups of 10 or more. One employee’s profile only for a few named roles, and every look is logged'],
+['Groups','Live, at the edge, or once a day, depending on the rule','Updated about 2 seconds after a signal','Same as Facet'],
+['Analysis','Customer Journey Analytics: build almost any report yourself','Ready-made reports on orders, steps and return visits, plus an early task score','Journey score, why it is low, and before and after a fix'],
+['Messages','Real email, push, SMS, in-app and web','Cards on the page; email and SMS simulated','Cards in the app; email, SMS and push simulated'],
+['Sending to other tools','Large catalogue of ready connections','One signed web connection','Same as Facet'],
+['Size','Documented at 1,500 signals a second for live intake, and more can be bought','One server','One server, tried with about 124,000 test signals'],
+['Data rules','Labels and policies on each field; automatic consent checks need a paid add-on','Consent in the script; delete on request','Same as Facet, plus groups only for most users, employee IDs never stored, and every profile view logged'],
+['Who runs it','Adobe, under licence','We do; the code is ours','We do; the code is ours']];
+$('cmp').innerHTML=cmp.map(r=>`<tr><th>${r[0]}</th><td data-l="Adobe Experience Platform">${r[1]}</td><td data-l="Facet">${r[2]}</td><td class="us" data-l="orbit experience">${r[3]}</td></tr>`).join('');
+
+// The map. Each node: title, two short lines, its mark from the tool family.
+const g={signals:'<path fill="none" stroke-width="36" d="M184.6 145.4A74 74 0 0 1 110.6 71.4M184.6 203.4A132 132 0 0 1 52.6 71.4"/>',
+trust:'<path stroke="none" d="M40 44H138.4A52 52 0 0 0 200 121V130C200 178 164 212 120 230C76 212 40 178 40 130Z"/>',
+log:'<path stroke="none" d="M36 60H120V96H36ZM36 122H216V158H36ZM36 184H216V220H36Z"/>',
+cohorts:'<path stroke="none" d="M33.6 71.4a38 38 0 1 0 76 0a38 38 0 1 0-76 0M33.6 184.4a38 38 0 1 0 76 0a38 38 0 1 0-76 0M146.6 184.4a38 38 0 1 0 76 0a38 38 0 1 0-76 0"/>',
+orbit:'<path stroke="none" d="M35 22A106 106 0 0 1 35 234V182A54 54 0 0 0 35 74ZM195 234A106 106 0 0 1 142 36.2L168 81.23A54 54 0 0 0 195 182Z"/>',
+pulse:'<path stroke="none" d="M36 166h40V222h-40ZM100 136h40V222h-40ZM164.6 118h40V222h-40Z"/>',
+nudges:'<path fill="none" stroke-width="44" d="M36 126H130V220"/>',
+journeys:'<path fill="none" stroke-width="40" d="M56 204H120A64.6 64.6 0 0 0 184.6 139.4V118"/><circle stroke="none" cx="56" cy="204" r="34"/>',
+loops:'<path fill="none" stroke-width="29" d="M202 136A79 79 0 0 1 44 136A50 50 0 0 1 144 136A23 23 0 0 1 98 136"/>'};
+const N={
+server:['App server','Decisions','and hours taken','journeys'],
+screens:['App screens','Web and phone:','taps, time, errors','signals'],
+slot:['Message spot','One small card','in the app','nudges'],
+door:['Front door','Checks key','and shape','trust'],
+log:['Signal log','Adds each one,','edits none','log'],
+groups:['Audiences','Joins signals,','counts 10 or more','cohorts'],
+score:['Score','Compares with','the target','pulse'],
+console:['Console','Overview, Analytics,','Actions, Data','orbit'],
+nudges:['Personalization','and journeys: who sees','what, and when','nudges'],
+owner:['Journey owner','Reads the reason,','chooses a fix','journeys'],
+others:['Other tools','Receive a group,','if linked','loops']};
+const steps=[
+['screens','Someone applies for leave','The app notices the start of the task, counts taps, and times it. In our own test run it took 3 taps and about 11 seconds. Nobody was asked a question.','Task started, task finished, with a random ID for this attempt','Web SDK and Mobile SDK'],
+['server','The manager decides','The app’s server adds what the screen can’t know: approved, rejected or sent back, and how many hours it took. It uses the same attempt ID.','Request resolved: outcome and hours','Server-side collection'],
+['door','Every signal is checked','Does it carry a known key? Does it have the right fields? If not, it is refused and kept for 30 days with the reason, so a broken app is easy to spot.','Accepted or refused','Edge Network and schemas (XDM)'],
+['log','It is written down once','Signals are added and never edited. Every score can be worked out again from this log. Signals are deleted only when they are too old, or when a person asks.','One row per signal','Data lake and datasets'],
+['groups','Signals become people, then groups','Phone, web and server signals are joined through the employee ID, which is replaced by a scrambled code before it is stored. Then people are counted by location, shift or role type. Anything under 10 people is hidden. A few people with profile access can open one employee’s profile; each view is logged.','“Shift workers at one plant”','Identity Service, Profile, Segmentation'],
+['score','Groups get a score','Each measure is compared with its target, from 0 to 100. Leave aims for about 4 steps and an answer in 24 hours. It needs at least 30 readings to count.','Seven measures, then one number','Customer Journey Analytics, but you would design the score yourself'],
+['console','The score is shown with its reason','Four places: Overview, Analytics, Actions and Data, with filters for dates, location, worker type, shift, language and device. Each measure is shown in its own unit beside its target.','A score, its reason, and how sure we are','Analysis Workspace'],
+['owner','A person chooses the fix','The platform points to the problem. It doesn’t decide. The owner may ask a system team to remove a step, or write a short message for the group affected.','A fix with a start date','Your own team'],
+['nudges','The right message is picked','When the app asks, the platform checks who the person is, what they’ve already seen, and whether they’re on shift. Then it answers with one card, or none.','One card, or nothing','Journey Optimizer'],
+['slot','The message appears, and it starts again','The card shows up in the app. The next attempts are measured the same way, so the owner can compare before and after the fix.','Card shown, card pressed','In-app messages']];
+let at=0,box={},flow={},prev=null;
+const svg=$('map');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const node=(id,x,y,w,h)=>{box[id]=[x,y,w,h];const [t,a,b,m]=N[id];const i=steps.findIndex(s=>s[0]===id);
+return `<g class="node" data-id="${id}" ${i<0?'':`tabindex="0" role="button" aria-label="${t}: ${a} ${b}"`}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="15"/>${w<180&&t.length>11&&kind!=='w'?'':`<svg class="g" x="${x+w-38}" y="${y+10}" width="28" height="28" viewBox="0 0 256 256">${g[m]}${m==='log'?'':'<circle stroke="none" fill="#F7A21B" cx="184.6" cy="71.4" r="32"/>'}</svg>`}<text class="t" x="${x+14}" y="${y+29}">${t}</text><text class="s" x="${x+14}" y="${y+h-31}">${a}</text><text class="s" x="${x+14}" y="${y+h-14}">${b}</text></g>`};
+const zone=(x,y,w,h,t,c,tx=x+18)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="24" fill="${c?'var(--tint)':'none'}" stroke="${c?'none':'var(--line)'}" stroke-width="2"/><text class="z" x="${tx}" y="${y+28}">${t}</text>`;
+const edge=(id,d,k)=>`<path class="e" id="e-${id}" d="${d}" marker-end="url(#ar)"${k?` style="stroke-dasharray:6 6"`:''}/>`;
+const lab=(x,y,t,c='',a='middle')=>`<text class="l ${c}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+const defs='<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--fill)"/></marker></defs>';
+function wide(){const H=500;svg.setAttribute('viewBox',`0 0 1200 ${H}`);svg.style.height='auto';
+const zs=zone(1,1,232,H-2,'Employee app')+zone(318,1,566,H-2,'orbit experience',1)+zone(968,1,231,H-2,'People and other tools');
+const ns=node('server',18,46,198,98)+node('screens',18,202,198,98)+node('slot',18,358,198,98)+node('door',336,46,162,98)+node('log',520,46,162,98)+node('groups',704,46,162,98)+node('score',704,202,162,98)+node('console',704,358,162,98)+node('nudges',336,358,162,98)+node('owner',985,358,197,98)+node('others',985,46,197,98);
+const es=edge('server','M216 82H334')+edge('screens','M216 251H276V118H334')+edge('door','M498 95H518')+edge('log','M682 95H702')+edge('groups','M785 144V200')+edge('score','M785 300V356')+edge('console','M866 407H983')+edge('owner','M1083 456V478H417V458')+edge('nudges','M336 407H218')+edge('slot','M117 358V302')+edge('who','M720 144V172H417V356')+edge('others','M866 95H983',1);
+const ls=lab(275,72,'outcome')+lab(275,272,'actions')+lab(276,397,'one card')+lab(925,397,'reads')+lab(925,85,'a group')+lab(640,469,'starts a fix','p')+lab(425,290,'who is it for?','p','start')+lab(129,335,'next attempt','','start');
+const c=`<g aria-hidden="true"><circle cx="601" cy="315" r="72" fill="none" stroke="var(--line)" stroke-width="15"/><circle cx="601" cy="315" r="72" fill="none" stroke="var(--fill)" stroke-width="15" stroke-linecap="round" pathLength="10" stroke-dasharray="0 10" transform="rotate(-90 601 315)" id="prog"/><text id="num" x="601" y="322" text-anchor="middle" style="font:800 36px Manrope">1</text><text class="s" x="601" y="344" text-anchor="middle">of 10 stops</text></g>`;
+svg.innerHTML=defs+zs+es+ls+c+ns+'<circle id="tok" r="10" fill="#F7A21B" stroke="var(--bg)" stroke-width="3"/>'}
+function tall(W){const p=10,lane=18,gap=22,cw=(W-2*p-lane-gap)/2,h=92,x1=p,x2=p+cw+gap,m=x1+cw+gap/2,H=936;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+const zs=zone(1,1,W-2,144,'Employee app')+zone(1,170,W-2,388,'orbit experience',1,x2-4)+zone(1,600,W-2,146,'People')+zone(1,788,W-2,146,'Back in the employee app');
+const ns=node('server',x1,42,cw,h)+node('screens',x2,42,cw,h)+node('door',x1,212,cw,h)+node('log',x2,212,cw,h)+node('groups',x2,330,cw,h)+node('score',x1,330,cw,h)+node('console',x1,448,cw,h)+node('nudges',x2,448,cw,h)+node('owner',x1,642,cw,h)+node('slot',x1,830,cw,h);
+const a=x1+cw/2,b=x2+cw/2,R=W-9;
+const es=edge('server',`M${a-20} 134V210`)+edge('screens',`M${b} 134V158H${a+24}V210`)+edge('door',`M${x1+cw} 258H${x2-2}`)+edge('log',`M${b} 304V328`)+edge('groups',`M${x2} 376H${x1+cw+2}`)+edge('score',`M${a} 422V446`)+edge('console',`M${a} 540V640`)+edge('owner',`M${x1+cw} 688H${b}V542`)+edge('nudges',`M${x2+cw} 494H${R}V876H${x1+cw+2}`)+edge('who',`M${b} 422V446`);
+const ls=lab(a+10,588,'reads','','start')+lab(b-10,588,'starts a fix','','end')+lab(R-8,868,'one card','','end');
+svg.innerHTML=defs+zs+es+ls+ns+'<circle id="tok" r="9" fill="#F7A21B" stroke="var(--bg)" stroke-width="3"/>'}
+const home=id=>{const b=box[id];return[b[0],b[1]+b[3]/2]};
+let run=0;
+function show(i,move){const from=steps[at][0];at=(i+10)%10;const s=steps[at];
+svg.querySelectorAll('.node').forEach(n=>{const on=n.dataset.id===s[0];n.classList.toggle('on',on);if(on)n.setAttribute('aria-current','step');else n.removeAttribute('aria-current')});
+svg.querySelectorAll('.e').forEach(e=>{const k=steps.findIndex(q=>'e-'+q[0]===e.id);e.classList.toggle('done',k>=0&&k<at&&k!==9)});
+$('st').textContent=`${at+1}. ${s[1]}`;$('sx').textContent=s[2];$('sm').textContent=s[3];$('sa').textContent=s[4];
+if($('num')){$('num').textContent=at+1;$('prog').setAttribute('stroke-dasharray',`${at+1} 10`)}
+$('next').textContent=at===9?'Start again':'Next stop';$('back').disabled=at===0;
+const tok=$('tok'),put=(x,y)=>{tok.setAttribute('cx',x);tok.setAttribute('cy',y)},e=$('e-'+from),me=++run;
+const b=box[s[0]],end=()=>put(b[0]+b[2],b[1]+b[3]);
+// Stops 1 and 2 both feed stop 3, so the dot travels only along a real connection.
+if(!move||calm||!e||from==='screens'){end();return}
+const L=e.getTotalLength(),t0=performance.now();
+const go=t=>{if(me!==run)return;const k=Math.min(1,(t-t0)/700),q=e.getPointAtLength(L*k);if(k<1){put(q.x,q.y);requestAnimationFrame(go)}else end()};requestAnimationFrame(go)}
+let kind='';
+const draw=()=>{const W=svg.clientWidth;if(!W)return;const k=W>=940?'w':'t'+W;if(k===kind)return;kind=k;box={};k==='w'?wide():tall(W);show(at)};
+const ro=new ResizeObserver(draw);ro.observe(svg);draw();
+// On a small screen the map is taller than the screen, so bring the stop into view.
+const see=()=>{if(kind!=='w')svg.querySelector('.node.on').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})};
+$('next').onclick=()=>{show(at+1,at<9);see()};
+$('back').onclick=()=>{show(at-1);see()};
+const pick=e=>{const n=e.target.closest('.node');if(!n)return;const i=steps.findIndex(s=>s[0]===n.dataset.id);if(i>=0)show(i)};
+svg.addEventListener('click',pick);
+svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+}
+</script>
+</body>
+</html>

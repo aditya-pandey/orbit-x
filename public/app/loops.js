@@ -1,8 +1,8 @@
 // Loops product console: lifecycle automation list, visual branching flow canvas, step editor, and EX loop templates.
 
-import { GROUPS, PRODUCTS, setActiveMenu, setMenuBadge, setSidebarMenu } from "/app/shell.js";
-import { el, fetchJson, formatDateTime, formatNumber, formatRelative, icon, pill, pollForever, renderKpis, typeInfo } from "/app/console.js";
+import { el, emptyState, fetchJson, formatDateTime, formatNumber, formatRelative, icon, pill, pollForever, typeInfo } from "/app/console.js";
 import { buildTemplates } from "/app/loop-templates.js";
+import { tile } from "/app/charts.js";
 
 const POLL_INTERVAL_MS = 5000;
 const MAX_DEPTH = 2;
@@ -17,16 +17,6 @@ const KIND = {
   show_offer: { label: "Show nudge", icon: "sparkles" },
   message:    { label: "Send message", icon: "mail" },
 };
-const OUTCOME_TONE = {
-  left: "red",
-  completed: "green",
-  "goal reached": "green",
-  branched: "purple",
-  "offer shown": "cyan",
-  message: "blue",
-  waited: "grey",
-  passed: "grey",
-};
 
 const state = {
   journeys: [],
@@ -34,7 +24,6 @@ const state = {
   offers: [],
   schemas: [],
   selectedId: new URLSearchParams(location.search).get("id"),
-  tab: "canvas",
   detail: null,
   detailJson: "",
   listJson: "",
@@ -58,27 +47,29 @@ async function sendJson(method, url, body) {
 
 function triggerText(j) {
   return j.triggerType === "event"
-    ? `When ${eventLabel(j.triggerEventType)} occurs`
-    : `When entering cohort "${j.entrySegmentName}"`;
+    ? `After: ${eventLabel(j.triggerEventType)}`
+    : `When someone joins "${j.entrySegmentName}"`;
 }
 
-function renderStats(journeys) {
+// Everyone who has been through a loop, in four numbers.
+function drawCharts(journeys) {
+  const sum = (key) => journeys.reduce((n, j) => n + (j[key] ?? 0), 0);
+  const entered = sum("entered");
+  if (!entered) return $("charts").replaceChildren();
+  const share = (n) => `${pct(n, entered)}%`;
   const live = journeys.filter((j) => j.status === "live").length;
-  const active = journeys.reduce((n, j) => n + j.active, 0);
-  const converted = journeys.reduce((n, j) => n + j.converted, 0);
-  const entered = journeys.reduce((n, j) => n + j.entered, 0);
-  renderKpis($("stats"), [
-    { label: "Live loops", value: live, hint: `${journeys.length} total in workspace`, iconName: "journey" },
-    { label: "Active participants", value: active, hint: "Currently waiting at a step", iconName: "clock" },
-    { label: "Entered", value: entered, hint: "Total loop runs started", iconName: "users" },
-    { label: "Goal reached", value: converted, hint: entered ? `${pct(converted, entered)}% overall conversion` : "No entries yet", iconName: "flag" },
-  ]);
-  setMenuBadge("all", journeys.length);
+  $("charts").replaceChildren(...[
+    ["Entered", formatNumber(entered), `${journeys.length} ${journeys.length === 1 ? "journey" : "journeys"}`],
+    ["In a journey now", formatNumber(sum("active")), `${live} live`],
+    ["Reached the goal", share(sum("converted")), `${formatNumber(sum("converted"))} people`],
+    ["Ended without the goal", share(sum("completed")), `${formatNumber(sum("completed"))} people`],
+  ].map(([name, value, note]) => { const t = tile({ name, value, note }); t.classList.add("w3"); return t; }));
 }
 
 function renderList(journeys) {
+  drawCharts(journeys);
   if (!journeys.length) {
-    $("loop-list").replaceChildren(el("li", "empty", "No loops yet. Click New loop to start from a blueprint."));
+    $("loop-list").replaceChildren(el("li", "empty", "No journeys yet. Choose New journey to start from a ready-made one."));
     return;
   }
   $("loop-list").replaceChildren(
@@ -249,46 +240,6 @@ function buildActions(journey) {
   return row;
 }
 
-function shortPerson(id) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id) ? `${id.slice(0, 8)}…` : id;
-}
-
-function stepWhere(key) {
-  if (!key) return "";
-  return key
-    .split("/")
-    .map((p, i) => (i % 2 === 0 ? `step ${Number(p) + 1}` : p))
-    .join(" › ")
-    .replace(/^s/, "S");
-}
-
-function activityTable(rows) {
-  if (!rows.length) return el("div", "empty", "No activity yet. Participants enter after publishing when the trigger occurs.");
-  const table = el("table");
-  const thead = el("thead");
-  const hr = el("tr");
-  for (const name of ["When", "Person", "Step", "Outcome"]) hr.append(el("th", "", name));
-  thead.append(hr);
-  const tbody = el("tbody");
-  for (const row of rows) {
-    const tr = el("tr");
-    const when = el("td", "nowrap", formatRelative(row.at));
-    when.title = formatDateTime(row.at);
-    const who = el("td", "nowrap");
-    const link = el("a", "table-link mono", shortPerson(row.personId));
-    link.href = `/app/profiles?id=${encodeURIComponent(row.personId)}`;
-    who.append(link);
-    const what = el("td");
-    what.append(pill(row.outcome, OUTCOME_TONE[row.outcome] ?? "blue"), " ", el("span", "text-sm", row.detail));
-    tr.append(when, who, el("td", "nowrap text-sm", stepWhere(row.stepKey)), what);
-    tbody.append(tr);
-  }
-  table.append(thead, tbody);
-  const wrap = el("div", "table-wrap");
-  wrap.append(table);
-  return wrap;
-}
-
 function redrawDetail() {
   const found = state.detail;
   if (!found) return;
@@ -316,31 +267,17 @@ function redrawDetail() {
   };
   numbers.append(
     stat("entered", formatNumber(totals.entered)),
-    stat("in loop", formatNumber(totals.active)),
+    stat("in journey", formatNumber(totals.active)),
     stat("goal reached", journey.goalEventType ? `${formatNumber(totals.converted)} (${pct(totals.converted, totals.entered)}%)` : "no goal"),
     stat("completed", formatNumber(totals.completed)),
     stat("exited", formatNumber(totals.exited)),
   );
 
-  const tabs = el("div", "detail-tabs");
-  tabs.setAttribute("role", "tablist");
-  for (const [id, label] of [["canvas", "Flow canvas"], ["activity", `Activity (${found.activity.length})`]]) {
-    const tab = el("button", "detail-tab", label);
-    tab.type = "button";
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-selected", String(state.tab === id));
-    tab.addEventListener("click", () => {
-      state.tab = id;
-      redrawDetail();
-    });
-    tabs.append(tab);
-  }
-
   const msg = el("p", "form-message", "");
   msg.id = "detail-message";
   const body = el("div", "detail-body");
-  body.append(msg, state.tab === "canvas" ? viewCanvas(found) : activityTable(found.activity));
-  $("detail").replaceChildren(header, numbers, tabs, body);
+  body.append(msg, viewCanvas(found));
+  $("detail").replaceChildren(header, numbers, body);
 }
 
 async function loadDetail() {
@@ -358,7 +295,7 @@ function select(id) {
   state.detailJson = "";
   history.replaceState(null, "", `?id=${encodeURIComponent(id)}`);
   renderList(state.journeys);
-  loadDetail().catch((err) => $("detail").replaceChildren(el("div", "empty", err.message)));
+  loadDetail().catch((err) => $("detail").replaceChildren(emptyState("alert", "This couldn't be loaded", err.message)));
 }
 
 async function refresh() {
@@ -367,7 +304,6 @@ async function refresh() {
   const snap = JSON.stringify(journeys);
   if (snap !== state.listJson) {
     state.listJson = snap;
-    renderStats(journeys);
     renderList(journeys);
   }
   if (state.selectedId && !journeys.some((j) => j.id === state.selectedId)) state.selectedId = null;
@@ -376,10 +312,10 @@ async function refresh() {
     renderList(journeys);
   }
   if (!state.selectedId) {
-    $("detail").replaceChildren(el("div", "empty", "No loops yet. Click New loop to start from a blueprint."));
+    $("detail").replaceChildren(emptyState("journey", "No journeys yet", "A journey sends people a few messages and nudges over time, after something they do.", { label: "New journey", onClick: () => $("new-loop").click() }));
     return;
   }
-  await loadDetail().catch((err) => $("detail").replaceChildren(el("div", "empty", err.message)));
+  await loadDetail().catch((err) => $("detail").replaceChildren(emptyState("alert", "This couldn't be loaded", err.message)));
 }
 
 // Editor primitives
@@ -441,7 +377,7 @@ const rerender = () => renderEditor();
 function conditionFields(target, withRandom) {
   const tests = [
     ["is_member", "they are identified"],
-    ["in_audience", "they are in a cohort"],
+    ["in_audience", "they are in an audience"],
     ["did_event", "they triggered a signal"],
   ];
   if (withRandom) tests.push(["random", "random A/B split"]);
@@ -483,7 +419,7 @@ function stepFields(step) {
     const days = el("span", "jx-inline");
     days.append(el("span", "text-sm muted", "for"), number_(step.days, 1, 90, (v) => { step.days = v; }), el("span", "text-sm muted", "days"));
     fields.append(
-      state.offers.length ? select_(offerOptions(), step.offerId, (v) => { step.offerId = v; }) : el("span", "text-sm muted", "Create a nudge in Nudges first."),
+      state.offers.length ? select_(offerOptions(), step.offerId, (v) => { step.offerId = v; }) : el("span", "text-sm muted", "Create a nudge in Personalization first."),
       days,
     );
   } else if (step.kind === "check") {
@@ -567,7 +503,7 @@ function renderEditor() {
 
 function fillTriggerSelect() {
   const type = $("j-trigger-type").value;
-  $("j-trigger-label").firstChild.textContent = type === "event" ? "Signal " : "Cohort ";
+  $("j-trigger-label").firstChild.textContent = type === "event" ? "What happens " : "Which audience ";
   const options = type === "event" ? eventOptions() : segmentOptions();
   const value = type === "event" ? state.draft.triggerEventType : state.draft.entrySegmentId;
   const node = $("j-trigger");
@@ -592,8 +528,8 @@ function loadDraft(draft) {
 
 function renderTemplates() {
   const templates = buildTemplates({ schemas: state.schemas, segments: state.segments, offers: state.offers });
-  const items = [el("span", "text-sm font-semibold", "Blueprints:")];
-  const blank = el("button", "secondary sm", "Blank loop");
+  const items = [el("span", "text-sm font-semibold", "Start from:")];
+  const blank = el("button", "secondary sm", "Blank journey");
   blank.type = "button";
   blank.addEventListener("click", () => loadDraft({ name: "", description: "", triggerType: "event", triggerEventType: state.schemas[0]?.type, goalEventType: null, steps: [{ kind: "message", channel: "in_app", subject: "" }] }));
   items.push(blank);
@@ -624,7 +560,7 @@ async function loadReferences() {
 async function openEditor(journey = null) {
   await loadReferences();
   state.editing = journey;
-  $("editor-h").textContent = journey ? `Edit "${journey.name}"` : "New loop";
+  $("editor-h").textContent = journey ? `Edit "${journey.name}"` : "New journey";
   $("templates").hidden = Boolean(journey);
   if (journey) {
     loadDraft({
@@ -659,7 +595,7 @@ function draftBody() {
 }
 
 function draftProblem(body) {
-  if (!body.name) return "Name the loop.";
+  if (!body.name) return "Name the journey.";
   if (!body.steps.length) return "Add at least one step.";
   let problem = "";
   const walk = (steps) => {
@@ -715,34 +651,10 @@ $("save-publish").addEventListener("click", () => save(true));
 $("editor-close").addEventListener("click", () => { $("editor").hidden = true; });
 $("new-loop").addEventListener("click", () => openEditor(null));
 
-setSidebarMenu(
-  [
-    {
-      label: "Loops",
-      items: [
-        { id: "all", label: "All loops", icon: "journey", badge: 0, active: true },
-        { id: "new", label: "New loop", icon: "plus" },
-      ],
-    },
-    {
-      label: "Workspace",
-      items: [{ id: "overview", label: "Overview", icon: "home", href: "/app" }],
-    },
-    ...GROUPS.map((g) => ({
-      label: g,
-      items: PRODUCTS.filter((p) => p.group === g && p.slug !== "loops").map((p) => ({
-        id: p.slug,
-        label: p.name,
-        icon: p.icon,
-        href: p.path,
-      })),
-    })),
-  ],
-  (id) => {
-    setActiveMenu(id);
-    if (id === "new") openEditor(null);
-    else $("loop-list").scrollIntoView({ behavior: "smooth", block: "start" });
-  },
-);
+// ?new=1 opens the editor straight away.
+if (new URLSearchParams(location.search).get("new")) {
+  history.replaceState(null, "", "/app/loops");
+  setTimeout(() => openEditor(null), 400);
+}
 
 loadReferences().catch(() => {}).finally(() => pollForever(refresh, POLL_INTERVAL_MS));

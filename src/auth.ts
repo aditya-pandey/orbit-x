@@ -9,7 +9,7 @@ import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import dotenv from "dotenv";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { controlPool, currentSpaceOrNull } from "./db.ts";
-import { loadUsers, userById, userByLogin, roleIn, type User, type Role } from "./users.ts";
+import { loadUsers, userById, userByLogin, roleIn, type User, type Role, mayOpenProfiles } from "./users.ts";
 
 // Settings are read as soon as this file loads, so load env file here first.
 dotenv.config({ path: process.env.ENV_FILE ?? ".env", quiet: true });
@@ -179,6 +179,8 @@ export function registerAuth(app: FastifyInstance): void {
     const path = request.url.split("?")[0] ?? "";
     if (!path.startsWith("/api/") || ["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
     if (path === "/api/login" || path === "/api/logout" || path.startsWith("/api/account/") || path.startsWith("/api/admin/")) return;
+    // Looking someone up is a read sent as POST, so the ID stays out of addresses.
+    if (path === "/api/ex/people/find") return;
     if (PUBLIC_API.has(path)) return;
     if (request.role === "viewer") {
       return reply.code(403).send({ error: { code: "VIEW_ONLY", message: "you can look at this workspace but not change it" } });
@@ -195,6 +197,8 @@ export function registerAuth(app: FastifyInstance): void {
       authRequired,
       user: who ? { login: who.login, name: who.user?.name ?? "", platformAdmin: who.platformAdmin, mustChangePassword: who.user?.mustChangePassword ?? false } : null,
       role: request.role,
+      // Whether this user may open one employee's profile here (People).
+      profileAccess: Boolean(who && space && mayOpenProfiles(who.user, who.platformAdmin, space)),
       workspace: space
         ? {
             name: space.workspaceName,

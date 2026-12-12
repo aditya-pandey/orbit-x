@@ -9,6 +9,7 @@ import { recordRejection, writeKeyOf } from "../errors.ts";
 import { InvalidJsonError } from "../json-parser.ts";
 import { triggerEventJourneys } from "../journeys.ts";
 import { scheduleProfileRefresh } from "../profiles.ts";
+import { pseudonym, withPseudonyms } from "../identity.ts";
 import { authenticateSource, batchEventProblem, batchSchema, eventEnvelopeSchema, getSchema, serverEventSchema, validatePayload, type CollectedEvent } from "../schemas.ts";
 
 type StoredEvent = { id: string; event_time: Date };
@@ -74,7 +75,8 @@ async function storeWebEvent(request: FastifyRequest, source: Source, event: Col
 
   try {
     const result = await pool.query<StoredEvent>(INSERT_EVENT_SQL, [
-      event.eventId, event.visitorId, null, event.type, event.payload, event.timestamp, event.sentAt, source.id,
+      // The employee ID becomes a pseudonym before it is stored (identity.ts).
+      event.eventId, event.visitorId, null, event.type, withPseudonyms(event.payload), event.timestamp, event.sentAt, source.id,
     ]);
     const inserted = result.rows[0];
     if (inserted) {
@@ -197,14 +199,16 @@ export async function collectRoutes(app: FastifyInstance): Promise<void> {
         return reply.code(400).send({ error: { code: "TEST_TRAFFIC_BLOCKED", message: "test events are not accepted on this server" } });
       }
 
+      // The employee ID becomes a pseudonym before it is stored (identity.ts).
+      const person = pseudonym(event.customerId);
       try {
         const result = await pool.query<StoredEvent>(INSERT_EVENT_SQL, [
-          event.eventId, null, event.customerId, event.type, event.payload, event.timestamp, event.timestamp, source.id,
+          event.eventId, null, person, event.type, withPseudonyms(event.payload), event.timestamp, event.timestamp, source.id,
         ]);
         const inserted = result.rows[0];
         if (inserted) {
           scheduleProfileRefresh(request.log);
-          await triggerEventJourneys(event.eventId, event.type, event.customerId, isTest, request.log, inserted.event_time).catch((err) => {
+          await triggerEventJourneys(event.eventId, event.type, person, isTest, request.log, inserted.event_time).catch((err) => {
             request.log.error(err, "event-triggered journey failed");
           });
           return reply.code(201).send({

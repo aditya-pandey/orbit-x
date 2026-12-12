@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build orbit experience from scratch</title>
+<meta name="description" content="A step-by-step guide for a junior developer: build an employee experience platform from an empty folder, one working piece at a time, and explain each piece in one sentence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap">
+<style>
+/* VOICE a junior developer who knows a little JavaScript and has used Adobe Analytics
+   IDEA every step ends with something that runs and a sentence you can say out loud
+   COLOUR same family as the other orbit docs; orange only for the logo dot */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#090C30);--tint:light-dark(#EDF0FE,#10154C);--ink:light-dark(#0C0E2A,#F1F2FF);--soft:light-dark(#4A4F72,#BBBFEF);
+--line:light-dark(#CFD5F3,#30367F);--blue:light-dark(#171C8F,#AEB5FF);--fill:light-dark(#4A50C8,#8189F2);--card:light-dark(#fff,#181D62);--dot:#F7A21B}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,system-ui,sans-serif;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4vw,48px);font-weight:800;line-height:1.08;letter-spacing:-.025em}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:800;line-height:1.12;letter-spacing:-.02em}
+h3{font-size:16px;font-weight:800;line-height:1.3}
+p{margin:0;text-wrap:pretty}
+p+p{margin-top:10px}
+.lead{font-size:18px;max-width:68ch;margin-top:12px}
+.soft{color:var(--soft)}
+.band{padding:clamp(36px,5vw,64px) max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+.tint{background:var(--tint)}
+a{color:var(--blue)}
+code{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--tint);border-radius:5px;padding:1px 5px}
+.tint code{background:var(--card)}
+:focus-visible{outline:3px solid var(--dot);outline-offset:3px;border-radius:6px}
+nav{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;align-items:center;gap:18px;padding:0 max(16px,calc((100vw - 1100px)/2));max-width:none;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:var(--soft);text-decoration:none;font-weight:600;font-size:14px;padding:12px 0}
+nav a:hover{color:var(--ink)}
+nav .logo{display:flex;align-items:center;gap:8px;color:var(--ink);font:800 16px Manrope;margin-right:auto}
+nav svg{width:24px;height:24px}
+pre{margin:0;background:light-dark(#0C0E2A,#050722);color:#E6E8FF;border-radius:14px;padding:16px 18px;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+pre i{color:#9DA3E6;font-style:normal}
+pre b{color:#FFC566;font-weight:600}
+.pic{display:block;width:100%;height:auto;margin-top:26px}
+.pic text{font-family:Inter,sans-serif;fill:var(--ink)}
+.pic .t{font:800 15px Manrope,sans-serif}
+.pic .s{font-size:13px;fill:var(--soft)}
+.pic .n{font:800 13px Manrope,sans-serif;fill:var(--fill)}
+.pic .box{fill:var(--card);stroke:var(--line);stroke-width:2}
+.pic .us{fill:var(--tint);stroke:var(--fill);stroke-width:2}
+.pic .e{fill:none;stroke:var(--fill);stroke-width:3}
+.pic .head{fill:var(--fill)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.rules>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.rules p{margin-top:5px;font-size:15px}
+.words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin-top:20px}
+.words div{padding:10px 0;border-top:1px solid var(--line)}
+.words b{font-family:Manrope;font-weight:800}
+.words small{color:var(--soft);display:block}
+.map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:24px;counter-reset:m}
+.map a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.3}
+.map a span{display:block;font:800 13px Manrope;color:var(--fill)}
+.map a:hover{border-color:var(--fill)}
+.step{padding:clamp(32px,4vw,52px) max(5vw,16px);border-top:1px solid var(--line)}
+.step:nth-of-type(even){background:var(--tint)}
+.step:nth-of-type(even) code{background:var(--card)}
+.top{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 20px;align-items:start}
+.num{font:800 52px/1 Manrope;color:var(--fill);letter-spacing:-.04em}
+.goal{margin-top:8px;font-size:17px;max-width:70ch}
+.say{margin-top:14px;border-left:4px solid var(--fill);padding:4px 0 4px 14px;font-size:16px;max-width:70ch}
+.say b{display:block;font:800 12px Manrope;letter-spacing:.08em;color:var(--fill);text-transform:uppercase;margin-bottom:2px}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px 40px;margin-top:22px;align-items:start}
+.body ul,.body ol{margin:8px 0 0;padding-left:20px}
+.body li{margin:6px 0}
+.side{display:grid;gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px}
+.box h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--fill);margin-bottom:4px}
+.box ul{margin:4px 0 0;padding-left:18px}
+.box li{margin:3px 0}
+.label{font:800 13px Manrope;letter-spacing:.06em;text-transform:uppercase;color:var(--fill);margin:16px 0 6px}
+.label:first-child{margin-top:0}
+.last{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 50px;margin-top:24px}
+.last p{margin-top:5px;color:var(--soft)}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:900px){.rules,.map{grid-template-columns:repeat(2,minmax(0,1fr))}.body,.last,.words{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.rules,.map{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.num{font-size:40px}}
+@media print{nav{display:none}.step{break-inside:avoid}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="in"><a class="logo" href="#top"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="var(--blue)" d="M35 22A106 106 0 0 1 35 234V182A54 54 0 0 0 35 74ZM195 234A106 106 0 0 1 142 36.2L168 81.23A54 54 0 0 0 195 182Z"/><circle cx="195" cy="48" r="26" fill="#F7A21B"/></svg>Build guide</a>
+<a href="#before">Before you start</a><a href="#steps">The 15 steps</a><a href="#s4">App kit</a><a href="#s8">Score</a><a href="#s14">Hosting</a><a href="#after">After that</a></div></nav>
+
+<header class="band" id="top"><div class="in">
+<h1>Build orbit experience from scratch</h1>
+<p class="lead">This guide starts from an empty folder and ends with a platform that collects signals from employee apps, scores how easy work is, and shows it in a console. Each step adds one piece that you can run and check before moving on, plus one sentence that explains it to someone else.</p>
+<p class="lead soft">The code here is cut down to the idea. The real version of each step is in this repository, and each step says which file to read next.</p>
+</div></header>
+
+<!-- ============ BEFORE ============ -->
+<section class="band tint" id="before"><div class="in">
+<h2>Before you start: the whole thing in one picture</h2>
+<p class="lead">If you can explain this picture, you can explain the platform. Everything after it builds one box at a time.</p>
+<svg class="pic" viewBox="0 0 1100 230" role="img" aria-labelledby="w1t w1d">
+<title id="w1t">The whole platform</title>
+<desc id="w1d">An app with the kit sends signals to the collector. The collector writes them to the events table. Summaries are built from events. The score reads the summaries using the method. The console shows the score. Step numbers are marked on each box.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box" x="10" y="40" width="170" height="130" rx="16"/><text class="n" x="28" y="66">STEP 4</text><text class="t" x="28" y="90">App + kit</text><text class="s" x="28" y="114">startTask, click,</text><text class="s" x="28" y="132">complete</text>
+<path class="e" d="M182 105H214" marker-end="url(#ar)"/>
+<rect class="us" x="220" y="40" width="190" height="130" rx="16"/><text class="n" x="238" y="66">STEPS 3, 5, 6</text><text class="t" x="238" y="90">Collector</text><text class="s" x="238" y="114">key, shape check,</text><text class="s" x="238" y="132">ID becomes a code</text>
+<path class="e" d="M412 105H444" marker-end="url(#ar)"/>
+<rect class="box" x="450" y="40" width="160" height="130" rx="16"/><text class="n" x="468" y="66">STEP 2</text><text class="t" x="468" y="90">events table</text><text class="s" x="468" y="114">add only,</text><text class="s" x="468" y="132">never edit</text>
+<path class="e" d="M612 105H644" marker-end="url(#ar)"/>
+<rect class="box" x="650" y="40" width="140" height="130" rx="16"/><text class="n" x="668" y="66">STEP 7</text><text class="t" x="668" y="90">Attempts</text><text class="s" x="668" y="114">one row per</text><text class="s" x="668" y="132">try at a task</text>
+<path class="e" d="M792 105H824" marker-end="url(#ar)"/>
+<rect class="us" x="830" y="40" width="120" height="130" rx="16"/><text class="n" x="848" y="66">STEPS 8, 9</text><text class="t" x="848" y="90">Score</text><text class="s" x="848" y="114">method +</text><text class="s" x="848" y="132">privacy</text>
+<path class="e" d="M952 105H984" marker-end="url(#ar)"/>
+<rect class="box" x="990" y="40" width="100" height="130" rx="16"/><text class="n" x="1006" y="66">10, 11</text><text class="t" x="1006" y="90">Console</text><text class="s" x="1006" y="114">see, act</text>
+</svg>
+
+<h2 style="margin-top:40px">Five words you will use every day</h2>
+<div class="words">
+<div><b>Signal</b> (also “event”): one small JSON note that something happened. <small>Adobe: an XDM event, or a hit.</small></div>
+<div><b>Task</b>: one thing an employee sets out to do, such as <code>apply_leave</code>. <small>Adobe has no direct word; closest is a conversion.</small></div>
+<div><b>Attempt</b> (in code, a “task run” or “instance”): one try at a task, from start to finish or give-up. <small>Adobe: a bit like a visit, but for one task.</small></div>
+<div><b>Journey</b>: a group of related tasks, such as Attendance and leave. <small>Adobe: a journey or flow in Analysis Workspace.</small></div>
+<div><b>Workspace and sandbox</b>: one company or division, and its live, dev and demo copies. <small>Adobe: an organisation and its sandboxes.</small></div>
+</div>
+
+<h2 style="margin-top:40px">Three rules that shape every step</h2>
+<div class="rules">
+<div><h3>Never slow down the app</h3><p>The app sends and forgets. If our server is down, the app carries on. Every kit call is wrapped so it can’t throw.</p></div>
+<div><h3>Write once, never edit</h3><p>Signals are added to a table and never changed. Every number can be traced back, and a better method can rescore old data.</p></div>
+<div><h3>Groups, not people</h3><p>Nothing is shown for fewer than 10 people. The employee ID becomes a code before it is stored.</p></div>
+</div>
+
+<h2 style="margin-top:40px" id="steps">The 15 steps</h2>
+<div class="map">
+<a href="#s0"><span>0</span>Tools</a><a href="#s1"><span>1</span>Hello server</a><a href="#s2"><span>2</span>Database and events</a><a href="#s3"><span>3</span>Collect endpoint</a><a href="#s4"><span>4</span>The app kit</a>
+<a href="#s5"><span>5</span>Identity code</a><a href="#s6"><span>6</span>Server signals</a><a href="#s7"><span>7</span>Signals to attempts</a><a href="#s8"><span>8</span>The score</a><a href="#s9"><span>9</span>Privacy guard</a>
+<a href="#s10"><span>10</span>Console</a><a href="#s11"><span>11</span>Act on it</a><a href="#s12"><span>12</span>Workspaces and users</a><a href="#s13"><span>13</span>Tests</a><a href="#s14"><span>14</span>Hosting</a>
+</div>
+</div></section>
+
+<!-- ============ STEP 0 ============ -->
+<section class="step" id="s0"><div class="in">
+<div class="top"><div class="num">0</div><div><h2>Get the tools</h2>
+<p class="goal">Install the four things everything else runs on.</p>
+<div class="say"><b>Say it like this</b>We use Node for the server, Postgres for the data, and Docker to run Postgres on a laptop.</div></div></div>
+<div class="body">
+<div>
+<ol>
+<li><b>Node 24</b> runs JavaScript on a server. We write TypeScript (JavaScript with types); Node 24 runs <code>.ts</code> files directly, and <code>tsx</code> restarts the server on each save while you work. There is no build step.</li>
+<li><b>Docker Desktop</b> runs Postgres in a box, so you don’t install a database on your laptop.</li>
+<li><b>VS Code</b> and <b>git</b>.</li>
+<li>Four packages only: <code>fastify</code> (web server), <code>@fastify/static</code> (serves the console files), <code>pg</code> (talks to Postgres), <code>dotenv</code> (reads settings from <code>.env</code>). Every extra package is code you must trust and update, so ask before adding one.</li>
+</ol>
+</div>
+<div class="side">
+<pre>mkdir orbit-experience &amp;&amp; cd orbit-experience
+git init
+npm init -y
+npm install fastify @fastify/static pg dotenv
+npm install -D typescript tsx @types/node @types/pg</pre>
+<div class="box"><h3>Check</h3><code>node -v</code> prints v24 or later, and <code>docker ps</code> runs without an error.</div>
+<div class="box"><h3>In our code</h3><code>package.json</code>: the scripts you will use are <code>db:up</code>, <code>migrate</code>, <code>dev</code>, <code>test</code> and <code>smoke</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="step" id="s1"><div class="in">
+<div class="top"><div class="num">1</div><div><h2>A server that says hello</h2>
+<p class="goal">A web server with one address, <code>/healthz</code>, that answers “ok”. Hosting uses it to check the server is alive.</p>
+<div class="say"><b>Say it like this</b>The server is one program that listens on a port and answers web requests.</div></div></div>
+<div class="body">
+<div>
+<p>Fastify maps an address (a <b>route</b>) to a function. A request comes in, the function returns a value, and Fastify sends it back as JSON.</p>
+<p>Settings such as the port come from environment variables, never from the code. Locally they live in <code>.env</code>, which is <b>never committed</b>. <code>.env.example</code> lists them without real values.</p>
+</div>
+<div class="side">
+<pre><i>// src/server.ts</i>
+import "dotenv/config";
+import Fastify from "fastify";
+
+const app = Fastify({ logger: true });
+app.<b>get</b>("/healthz", async () =&gt; ({ ok: true }));
+await app.listen({ port: Number(process.env.PORT ?? 3000) });</pre>
+<div class="box"><h3>Check</h3><code>npx tsx src/server.ts</code>, then <code>curl localhost:3000/healthz</code> prints <code>{"ok":true}</code>.</div>
+<div class="box"><h3>In our code</h3><code>src/server.ts</code> wires everything up in order; <code>/healthz</code>, rate limits and security headers are in <code>src/hardening.ts</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="step" id="s2"><div class="in">
+<div class="top"><div class="num">2</div><div><h2>A database and the events table</h2>
+<p class="goal">Start Postgres and create the one table everything else comes from: <code>events</code>.</p>
+<div class="say"><b>Say it like this</b>Every signal becomes one row in an events table, and rows are only ever added.</div></div></div>
+<div class="body">
+<div>
+<p>The <code>payload</code> column is <b>JSONB</b>: JSON stored by Postgres, so each kind of signal can have its own fields without a new column each time.</p>
+<p>The table is changed by <b>migrations</b>: numbered SQL files run once each, in order. A small table remembers which have run. Our rule: <b>migrations only add</b>. Never edit one that has run; write the next number.</p>
+<p class="soft">Adobe comparison: the events table is a dataset in Experience Platform; migrations are like publishing a schema change.</p>
+</div>
+<div class="side">
+<pre><i># docker-compose.yml starts Postgres on port 5433</i>
+npm run db:up
+
+<i>-- migrations/001_create_events.sql</i>
+CREATE TABLE <b>events</b> (
+  id      uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  type    text        NOT NULL,   <i>-- "task.completed"</i>
+  ts      timestamptz NOT NULL DEFAULT now(),
+  payload jsonb       NOT NULL DEFAULT '{}'
+);
+CREATE INDEX events_ts_desc_idx ON events (ts DESC);</pre>
+<div class="box"><h3>Check</h3><code>npm run migrate</code> twice: the second time it says there is nothing to run.</div>
+<div class="box"><h3>In our code</h3><code>migrations/001…027</code> (one copy per sandbox), <code>migrations/control/001…004</code> (shared tables), <code>src/migrator.ts</code>. Next free numbers: <code>028</code> and <code>control/005</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="step" id="s3"><div class="in">
+<div class="top"><div class="num">3</div><div><h2>The collect endpoint</h2>
+<p class="goal">An address apps send signals to: <code>POST /collect</code>. It checks the app’s key and the signal’s shape, then saves it.</p>
+<div class="say"><b>Say it like this</b>The collector is a post office: it checks the stamp and the form before it accepts a letter.</div></div></div>
+<div class="body">
+<div>
+<ol>
+<li><b>Key.</b> Each app sends <code>X-Orbit-Key</code>. We store only a hash of the key (like a password), look it up, and learn which app sent it. A wrong key gets <code>401</code>.</li>
+<li><b>Shape.</b> Each signal type has a JSON Schema: which fields, which types, nothing extra. Fastify checks it before our code runs. A bad signal is refused with <code>400</code> and kept in a “rejected” table with the reason, so the app team can see what went wrong.</li>
+<li><b>Save.</b> Insert one row, answer <code>202 Accepted</code> straight away. The app doesn’t wait for anything else.</li>
+<li><b>Batch.</b> <code>/collect/batch</code> takes up to 50 signals in one request, which saves battery on phones.</li>
+</ol>
+<p class="soft">Adobe comparison: the key is a datastream ID; the schemas are XDM; the rejected table is like the failed-batches view.</p>
+</div>
+<div class="side">
+<pre><i>// the idea, cut down</i>
+app.post("/collect", { schema: { body: <b>envelope</b> } }, async (req, reply) =&gt; {
+  const source = findSource(req.headers["x-orbit-key"]);
+  if (!source) return reply.code(401).send({ error: "BAD_KEY" });
+  await db.query(
+    "INSERT INTO events (type, payload, source_id) VALUES ($1, $2, $3)",
+    [req.body.type, req.body.payload, source.id]);
+  return reply.code(<b>202</b>).send();
+});</pre>
+<pre>curl -X POST localhost:3000/collect \
+  -H "X-Orbit-Key: dev_web_key" -H "Content-Type: application/json" \
+  -d '{"type":"task.completed","payload":{"task":"apply_leave","clicks":6,"ms":94000,"taskRunId":"r1"}}'</pre>
+<div class="box"><h3>Check</h3>The curl above returns 202. Change <code>clicks</code> to <code>"six"</code> and it returns 400 with the field named.</div>
+<div class="box"><h3>In our code</h3><code>src/routes/collect.ts</code>, <code>src/schemas.ts</code> (keys and shapes), <code>src/routes/rejected.ts</code>. The allowed shapes for MSIL are in <code>packs/msil-orbit.json</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="step" id="s4"><div class="in">
+<div class="top"><div class="num">4</div><div><h2>The app kit</h2>
+<p class="goal">A small library an app team installs. It hides the collector behind four easy calls and counts taps and time for them.</p>
+<div class="say"><b>Say it like this</b>The kit is a trip meter: the app calls start and finish, the kit counts the taps and the time and posts the result.</div></div></div>
+<div class="body">
+<div>
+<p class="label">What it must do</p>
+<ul>
+<li><b>startTask(name)</b> makes a fresh <code>taskRunId</code> and a timer. <b>click()</b> counts. <b>complete()</b> or <b>abandon(step)</b> sends one signal with the count and the time.</li>
+<li><b>Active time only.</b> Pause the timer when the app goes to the background, so lunch doesn’t count as 1 hour on a form.</li>
+<li><b>identify(employee)</b> once at sign-in, with work details only: role, location, shift, language.</li>
+<li><b>Consent first.</b> Nothing is sent until the employee turns it on.</li>
+<li><b>Queue and retry.</b> Keep unsent signals (in <code>localStorage</code> on the web, in device storage on a phone), send them in batches, try again later if offline.</li>
+<li><b>Never throw.</b> Every call is wrapped in try/catch. A bug in the kit must never break the app.</li>
+</ul>
+<p class="label">Why one core and two transports</p>
+<p>The counting logic is the same everywhere. Only the sending and storing differ: <code>fetch</code> and <code>localStorage</code> on the web; <code>fetch</code> and device storage in React Native. So: one core, plus one small transport per platform.</p>
+<p class="soft">Adobe comparison: the Web SDK (alloy) and the Mobile SDK.</p>
+</div>
+<div class="side">
+<pre><i>// what an app developer writes (React Native or web)</i>
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createOrbit } from "@orbit-experience/sdk/react-native";
+
+const orbit = <b>createOrbit</b>({ key: APP_KEY, url: "https://ex.example.in", storage: AsyncStorage });
+orbit.<b>consent</b>(true);         <i>// from the app's settings switch</i>
+orbit.<b>identify</b>({ employeeId, persona: "shop_floor", locationId: "MNS" });
+
+const task = orbit.<b>startTask</b>("apply_leave");
+task.click();                <i>// on each tap in the flow</i>
+task.<b>complete</b>();            <i>// sends clicks + active ms</i>
+<i>// or: task.abandon("dates")</i></pre>
+<pre><i>// inside the kit, cut down</i>
+function startTask(task) {
+  const run = { task, taskRunId: crypto.randomUUID(), clicks: 0, ms: 0, since: Date.now() };
+  send("task.started", { task, taskRunId: run.taskRunId });
+  return {
+    click: () =&gt; { run.clicks++; },
+    complete: () =&gt; send("task.completed",
+      { task, taskRunId: run.taskRunId, clicks: run.clicks, ms: activeMs(run) }),
+  };
+}
+function send(type, payload) {
+  try { if (consented()) queue.push({ type, payload }); flushSoon(); } catch {}
+}</pre>
+<div class="box"><h3>Check</h3>Open <code>/sdk/v1/try.html</code>, turn on consent, run a task, and see it in Data, Signals in the console within seconds. Turn the network off, run a task, turn it on: the signal still arrives. For the package: <code>npm run sdk:test</code> (16 tests), and <code>npm run smoke</code> sends through it to the running platform.</div>
+<div class="box"><h3>In our code</h3>
+<ul><li>The package: <code>packages/sdk/</code>. The core is <code>src/client.ts</code> (consent, device code, queue, batches, retries); <code>src/task.ts</code> (the on-screen clock); <code>src/privacy.ts</code> (removes personal fields); <code>src/react-native.ts</code>, <code>src/web.ts</code> (the transports); <code>src/react.ts</code> (hooks). Its <code>README.md</code> is the app developer’s guide.</li>
+<li><code>test/sdk-contract.test.ts</code>: every signal the package builds passes the collector’s own checks and the pack’s shapes.</li>
+<li>Script-tag kit for websites: <code>public/sdk/v1/orbit.js</code> (queue, retry, batch, consent).</li>
+<li>One App’s typed version: <code>one-app/packages/telemetry</code> (<code>startTask</code> returns a run with <code>click</code>, <code>step</code>, <code>error</code>, <code>complete</code>, <code>abandon</code>, <code>rate</code>).</li>
+<li>One App phone adapter: <code>one-app/apps/mobile/src/lib/experience.ts</code>.</li></ul>
+Task names are the app’s own (passed in as a type), so no MSIL task list is written into the package.<br><b>Not done yet:</b> One App still uses its own adapter. Switch it to the package (the README shows the change) and try it on a real Android phone and iPhone.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="step" id="s5"><div class="in">
+<div class="top"><div class="num">5</div><div><h2>Turn the employee ID into a code</h2>
+<p class="goal">Before saving, replace the employee ID with a code that is always the same for the same person but can’t be turned back.</p>
+<div class="say"><b>Say it like this</b>We keep a stable nickname for each person, made with a secret key, never their real ID.</div></div></div>
+<div class="body">
+<div>
+<p>A plain hash of an ID can be reversed by hashing every possible ID and comparing. <b>HMAC</b> mixes in a secret key, so without the key no one can do that.</p>
+<p>We mix in the <b>workspace</b> too, so the same person gets a different code in another company’s workspace, and data can’t be joined across them.</p>
+<p>The secret (<code>IDENTITY_SECRET</code>) is set once at hosting and <b>never changed</b>: a new secret means new codes, and everyone’s history splits in two.</p>
+<p class="soft">Adobe comparison: Identity Service with a hashed ID namespace.</p>
+</div>
+<div class="side">
+<pre>import { createHmac } from "node:crypto";
+
+function <b>pseudonymFor</b>(id: string, workspace: string) {
+  const mac = createHmac("sha256", process.env.IDENTITY_SECRET!)
+    .update(`${workspace}:${id.trim()}`).digest("hex");
+  return "emp_" + mac.slice(0, 24);
+}
+<i>// pseudonymFor("100234", "msil") → "emp_ceb5cd6b…"</i></pre>
+<div class="box"><h3>Check</h3>The same ID gives the same code twice; a different workspace gives a different code; the stored row has no plain ID in it.</div>
+<div class="box"><h3>In our code</h3><code>src/identity.ts</code> and <code>test/identity.test.ts</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="step" id="s6"><div class="in">
+<div class="top"><div class="num">6</div><div><h2>Signals from app servers</h2>
+<p class="goal">Some facts only the app’s server knows, such as when a manager approved the leave. Accept those on <code>/collect/server</code>, with a separate secret key.</p>
+<div class="say"><b>Say it like this</b>The phone tells us how the form went; the server tells us how long the answer took; the same taskRunId joins them.</div></div></div>
+<div class="body">
+<div>
+<p>The kit sends <code>taskRunId</code> along with the request to the app’s own server. When the request is decided, that server sends <code>request.resolved</code> with the same <code>taskRunId</code>, the outcome and the hours it took.</p>
+<p>Server keys are different from app keys: an app key is visible inside the app, so it must never be allowed to send server facts.</p>
+<p>For systems that can’t send requests, the same signals can arrive as a CSV upload.</p>
+</div>
+<div class="side">
+<pre>POST /collect/server
+X-Orbit-Key: <b>server_key</b>
+{ "type": "request.resolved",
+  "payload": { "taskRunId": "r1", "outcome": "approved", "hours": 31 } }</pre>
+<div class="box"><h3>Check</h3>Send a started and completed task from the web kit, then a resolved signal with the same id. In step 7 they become one attempt with steps, time and hours.</div>
+<div class="box"><h3>In our code</h3><code>src/routes/collect.ts</code> (server route), <code>src/imports.ts</code> and <code>src/csv.ts</code> (files).</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="step" id="s7"><div class="in">
+<div class="top"><div class="num">7</div><div><h2>Turn signals into attempts</h2>
+<p class="goal">Group every signal with the same <code>taskRunId</code> into one row: who, which task, finished or not, steps, time, errors, hours, rating.</p>
+<div class="say"><b>Say it like this</b>Many small notes about one try get stapled together into one line we can score.</div></div></div>
+<div class="body">
+<div>
+<p>A <b>materialized view</b> is a saved query result: Postgres runs a <code>SELECT</code> and keeps the answer as a table. It is rebuilt from <code>events</code>, so it can always be thrown away and made again.</p>
+<p>We rebuild it about 2 seconds after new signals arrive (waiting a little means one rebuild covers many signals). <code>CONCURRENTLY</code> lets the console keep reading while it rebuilds.</p>
+<p>The same pattern gives one row per <b>person</b> (the <code>profiles</code> view): their latest role, location and language.</p>
+<p class="soft">Adobe comparison: the profile store, computed from datasets.</p>
+</div>
+<div class="side">
+<pre>CREATE MATERIALIZED VIEW <b>ex_instances</b> AS
+SELECT payload-&gt;&gt;'taskRunId'                         AS run_id,
+       min(payload-&gt;&gt;'task')                           AS task,
+       bool_or(type = 'task.completed')              AS completed,
+       max((payload-&gt;&gt;'clicks')::numeric)              AS steps,      <i>-- ACT</i>
+       max((payload-&gt;&gt;'ms')::numeric)                  AS active_ms,  <i>-- ACTT</i>
+       count(*) FILTER (WHERE type = 'error.shown')  AS errors,
+       max((payload-&gt;&gt;'hours')::numeric)               AS hours
+FROM events
+WHERE payload ? 'taskRunId'
+GROUP BY 1;
+
+<i>-- after new signals</i>
+REFRESH MATERIALIZED VIEW CONCURRENTLY ex_instances;</pre>
+<div class="box"><h3>Check</h3><code>SELECT * FROM ex_instances WHERE run_id = 'r1'</code> shows one row with all three signals’ facts.</div>
+<div class="box"><h3>In our code</h3><code>migrations/024_ex_index.sql</code> (attempts), <code>migrations/023_orbit_experience.sql</code> (profiles), <code>src/profiles.ts</code> (the 2-second rebuild).</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 8 ============ -->
+<section class="step" id="s8"><div class="in">
+<div class="top"><div class="num">8</div><div><h2>The score</h2>
+<p class="goal">Turn attempts into a 0 to 100 score per task, then per journey, then one EX Index.</p>
+<div class="say"><b>Say it like this</b>Each measure is marked against its target, the marks are weighted into a task score, and tasks roll up into journeys and one index.</div></div></div>
+<div class="body">
+<div>
+<ol>
+<li><b>Measure.</b> For a task, take the typical value of each measure across attempts: steps (ACT), active time (ACTT), success rate, errors, turnaround hours, satisfaction, and how even it is across groups.</li>
+<li><b>Mark against target.</b> At the target you get 100, at the worst acceptable value 0, a straight line between. Targets live in the method file, e.g. <code>steps: [4, 14]</code>.</li>
+<li><b>Weight.</b> Combine the seven marks with weights that add to 100: effort 20, sentiment 20, completion 15, speed 15, reliability 15, continuity 10, inclusion 5.</li>
+<li><b>Roll up.</b> Tasks into journeys, journeys into the EX Index.</li>
+<li><b>Be honest about thin data.</b> Fewer than 30 attempts or 10 people: no score, shown as “not enough data” rather than a guess. Each score carries a 95% range so a small change isn’t called a win.</li>
+</ol>
+<p>The method is a <b>JSON file with a version</b>, not code. Changing a target is a new version, and each result says which version made it.</p>
+</div>
+<div class="side">
+<pre><i>// lower is better (steps, minutes, hours, errors)</i>
+const lowerIsBetter = (x, [target, worst]) =&gt;
+  100 * clamp01((worst - x) / (worst - target));
+
+<i>// apply_leave: median 6 steps, target 4, worst 14</i>
+lowerIsBetter(6, [4, 14]);   <i>// → 80</i>
+
+<i>// task score = weighted average of the marks that exist</i>
+const score = sum(marks.map(m =&gt; m.value * weight[m.dim]))
+            / sum(marks.map(m =&gt; weight[m.dim]));</pre>
+<pre><i>// methods/msil.json (part)</i>
+{ "version": "…", "nMin": 30, "kMin": 10,
+  "weights": { "effort": 20, "sentiment": 20, … },
+  "journeys": [{ "key": "attendance_leave", "tasks": [
+    { "key": "apply_leave", "steps": [4, 14], "minutes": [1, 8] } ] }] }</pre>
+<div class="box"><h3>Check</h3><code>npm test</code> runs the score tests: known inputs give known scores, and too little data gives no score.</div>
+<div class="box"><h3>In our code</h3><code>src/ex/score.ts</code> (marks, weights, roll-up, ranges), <code>src/ex/method.ts</code> (loads and checks the method), <code>src/ex/report.ts</code> (one report for the console), <code>methods/msil.json</code>, <code>test/score.test.ts</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 9 ============ -->
+<section class="step" id="s9"><div class="in">
+<div class="top"><div class="num">9</div><div><h2>The privacy guard</h2>
+<p class="goal">Make sure no answer the server gives out describes fewer than 10 people.</p>
+<div class="say"><b>Say it like this</b>Any group under 10 people is blanked, and we blank one more if subtracting could reveal it.</div></div></div>
+<div class="body">
+<div>
+<p>Hiding small groups isn’t enough. If a table shows a total and every group but one, subtracting reveals the hidden one. So after hiding small cells we keep hiding the next smallest until the hidden cells together hold at least 10 people.</p>
+<p>The guard runs on the server, on every answer. A console bug can never leak, because the data never left.</p>
+<p>One exception: a few named roles may open one person’s profile (for a support case), and every look is written to the audit log.</p>
+</div>
+<div class="side">
+<pre>function <b>protect</b>(cells, kMin = 10) {
+  for (const c of cells) c.hidden = c.people &lt; kMin;
+  const hidden = () =&gt; cells.filter(c =&gt; c.hidden);
+  const held = () =&gt; hidden().reduce((n, c) =&gt; n + c.people, 0);
+  while (hidden().length &amp;&amp; held() &lt; kMin) {
+    const next = cells.filter(c =&gt; !c.hidden)
+                      .sort((a, b) =&gt; a.people - b.people)[0];
+    if (!next) break;
+    next.hidden = true;
+  }
+  return cells;
+}</pre>
+<div class="box"><h3>Check</h3>Groups of 4, 30 and 40: the 4 is hidden, and so is the 30, because 4 alone could be worked out from the total.</div>
+<div class="box"><h3>In our code</h3><code>src/ex/explore.ts</code> (<code>protect</code>), <code>src/ex/guard.ts</code> (every response), <code>src/privacy.ts</code>, tests in <code>test/guard.test.ts</code>, <code>test/hide-small.test.ts</code> and <code>test/explore.test.ts</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 10 ============ -->
+<section class="step" id="s10"><div class="in">
+<div class="top"><div class="num">10</div><div><h2>The console</h2>
+<p class="goal">Web pages that show the report: one page per question, one API call per page, filters in the address bar.</p>
+<div class="say"><b>Say it like this</b>The console is plain web pages that ask the server for a ready-made report and draw it.</div></div></div>
+<div class="body">
+<div>
+<ul>
+<li><b>No framework.</b> Each page is an HTML file and a JavaScript module. Shared parts (menu, filters, charts) are modules too. Nothing to build.</li>
+<li><b>The server does the maths.</b> The page asks <code>/api/ex/index?days=28&amp;location=…</code> and only draws what comes back.</li>
+<li><b>Filters live in the URL</b>, so a link opens the same view for someone else.</li>
+<li><b>Four places:</b> Overview, Analytics, Actions, Data. A new page goes in one of them.</li>
+<li>No inline scripts or styles, so the strict security policy can stay on.</li>
+</ul>
+<p class="soft">Adobe comparison: Explore is the Freeform table; saved views are Workspace projects.</p>
+</div>
+<div class="side">
+<pre><i>// public/app/some-page.js, cut down</i>
+import { readFilters, queryOf } from "./filters.js";
+
+const filters = readFilters();             <i>// from the URL</i>
+const report = await (await fetch(`/api/ex/index?${queryOf(filters)}`)).json();
+document.querySelector("#score").textContent = report.index.score;</pre>
+<div class="box"><h3>Check</h3><code>npm run dev</code>, open <code>localhost:3000/app/</code>, change the dates, copy the URL into a new tab: same view.</div>
+<div class="box"><h3>In our code</h3><code>public/app/*.html</code> and <code>*.js</code>; <code>shell.js</code> (the four places), <code>orbit.css</code>, <code>explore.js</code>; APIs in <code>src/routes/ex.ts</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 11 ============ -->
+<section class="step" id="s11"><div class="in">
+<div class="top"><div class="num">11</div><div><h2>Act on it</h2>
+<p class="goal">Record improvements with a before and after; let apps ask what to show (personalization); run steps over days (journeys); define audiences.</p>
+<div class="say"><b>Say it like this</b>Seeing a problem is half the job; the other half is changing something and checking it helped.</div></div></div>
+<div class="body">
+<div>
+<ul>
+<li><b>Improvements:</b> a fix records the task, the date it shipped, and the measure it should move. The console compares the weeks before and after.</li>
+<li><b>Personalization:</b> the app calls <code>GET /api/decide?placement=home&amp;visitorId=…</code>; the server picks a message for that person’s audience and logs it, so results can be counted.</li>
+<li><b>Journeys:</b> a timed series of steps, such as a new joiner’s first week, that ends when a goal signal arrives.</li>
+<li><b>Audiences:</b> saved rules over profiles, such as “shop floor, Manesar”.</li>
+</ul>
+<p class="soft">Adobe comparison: Target, Journey Optimizer, Segmentation.</p>
+</div>
+<div class="side">
+<div class="box"><h3>Check</h3>Add a fix in the console and see it in Improvements; call <code>/api/decide</code> with a test person and get a message back.</div>
+<div class="box"><h3>In our code</h3><code>src/ex/fixes.ts</code>, <code>src/routes/offers.ts</code>, <code>src/journeys.ts</code>, <code>src/segments.ts</code>, <code>src/destinations.ts</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 12 ============ -->
+<section class="step" id="s12"><div class="in">
+<div class="top"><div class="num">12</div><div><h2>Workspaces, sandboxes and users</h2>
+<p class="goal">Let one installation serve several companies or divisions, each with live, dev and demo data, and named users with roles.</p>
+<div class="say"><b>Say it like this</b>Each company gets its own cabinet, each cabinet has three drawers, and a key opens one drawer only.</div></div></div>
+<div class="body">
+<div>
+<ul>
+<li>Each sandbox is a Postgres <b>schema</b> (a named folder of tables): <code>ws_msil_prod</code>, <code>ws_msil_dev</code>, <code>ws_msil_demo</code>. Every migration runs in each one.</li>
+<li>Shared things (workspaces, users, roles, the audit log) live in the <code>control</code> schema.</li>
+<li>Every request works out its sandbox first (from the key, or from the signed-in user) and every query runs inside it.</li>
+<li>Roles decide who may change what. Anything sensitive (opening a profile, changing a method) is written to the audit log.</li>
+<li>A new company or division: a new workspace, its own pack and method. No code change.</li>
+</ul>
+</div>
+<div class="side">
+<pre>npm run workspace -- create acme "Acme Ltd" --time-zone Asia/Kolkata
+<i># creates ws_acme_prod and ws_acme_dev, runs every</i>
+<i># migration in each, prints a web and a server key once</i>
+npm run workspace -- sandbox acme/demo   <i># a demo drawer</i>
+npm run workspace -- origin acme/prod https://app.acme.in</pre>
+<div class="box"><h3>Check</h3>A dev key sending to the live sandbox is refused; a user of one workspace can’t see another’s.</div>
+<div class="box"><h3>In our code</h3><code>src/spaces.ts</code>, <code>src/space-routing.ts</code>, <code>src/workspace-admin.ts</code>, <code>src/users.ts</code>, <code>src/auth.ts</code>, <code>src/audit.ts</code>, <code>src/packs.ts</code>, <code>migrations/control/</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 13 ============ -->
+<section class="step" id="s13"><div class="in">
+<div class="top"><div class="num">13</div><div><h2>Tests and the smoke run</h2>
+<p class="goal">Two kinds of check: small tests for the maths and privacy rules, and one smoke run that goes through the whole platform.</p>
+<div class="say"><b>Say it like this</b>Unit tests prove each rule; the smoke run proves the pieces work together.</div></div></div>
+<div class="body">
+<div>
+<ul>
+<li><b>Unit tests</b> use Node’s built-in test runner. They test pure functions: score, privacy guard, identity, scope. They run in a second.</li>
+<li><b>The smoke run</b> starts a real server on a fresh sandbox, sends signals, refreshes the views, calls the APIs, and checks the answers. If it says SMOKE PASSED, the platform works end to end.</li>
+<li>Run both before every commit. Also run <code>npx tsc --noEmit</code>, which checks the types without building anything.</li>
+</ul>
+</div>
+<div class="side">
+<pre>npx tsc --noEmit    <i># types</i>
+npm test            <i># 40 tests</i>
+npm run smoke       <i># SMOKE PASSED</i></pre>
+<div class="box"><h3>In our code</h3><code>test/*.test.ts</code>, <code>scripts/smoke.ts</code>.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ STEP 14 ============ -->
+<section class="step" id="s14"><div class="in">
+<div class="top"><div class="num">14</div><div><h2>Hosting</h2>
+<p class="goal">Run it somewhere apps can reach: one server program, one Postgres, https, secrets in a safe, daily backups.</p>
+<div class="say"><b>Say it like this</b>Every release first updates the database, then starts the server; if the update fails, nothing changes.</div></div></div>
+<div class="body">
+<div>
+<ol>
+<li><b>Database:</b> a managed Postgres in India (or MSIL’s own), with daily backups.</li>
+<li><b>Server:</b> one container running <code>npm start</code>, which runs <code>migrate</code> then the server. One copy until a load test says more are needed.</li>
+<li><b>Secrets</b> in the host’s key safe, never in git: <code>ADMIN_PASSWORD_HASH</code>, <code>SESSION_SECRET</code>, <code>IDENTITY_SECRET</code>, <code>DATABASE_URL</code>.</li>
+<li><b>https</b> in front, with <code>TRUST_PROXY</code> and <code>COOKIE_SECURE</code> set.</li>
+<li><b>Health check</b> on <code>/healthz</code>, so the host restarts it if it stops.</li>
+<li><b>Allow the apps:</b> each web app’s address goes in the sandbox’s allowed list (CORS) with <code>npm run workspace -- origin</code>. Phone apps don’t need this.</li>
+</ol>
+</div>
+<div class="side">
+<pre><i># the release command, in order</i>
+npm ci
+npm start          <i># = node src/migrate.ts &amp;&amp; node src/server.ts</i>
+
+<i># set once, in the key safe</i>
+IDENTITY_SECRET=…   <i># never change after go-live</i>
+SESSION_SECRET=…
+ADMIN_PASSWORD_HASH=…   <i># npm run hash-password</i>
+DATABASE_URL=postgres://…</pre>
+<div class="box"><h3>Check</h3><code>curl https://&lt;address&gt;/healthz</code> answers; the web kit on a test page sends a signal that appears in the console.</div>
+<div class="box"><h3>In our code</h3><code>Dockerfile</code>, <code>fly.toml</code> (Mumbai pilot), <code>scripts/go-live.ts</code> (workspace, production keys, and the settings One App needs), <code>docs/deploy.md</code> (the guide for MSIL IT), <code>render.yaml</code> (a test setup in Frankfurt, demo data only), <code>.env.example</code>, <code>src/cors.ts</code>, <code>src/hardening.ts</code>. <b>Not done yet:</b> a load test.</div>
+</div>
+</div>
+</div></section>
+
+<!-- ============ AFTER ============ -->
+<section class="band tint" id="after"><div class="in">
+<h2>After the 15 steps</h2>
+<p class="lead">You can now explain and build every part. These are the jobs that turn it into something MSIL can run, in order.</p>
+<div class="last">
+<div><h3>1. Put the kit to use</h3><p><code>@orbit-experience/sdk</code> is built (<code>packages/sdk</code>). Switch One App’s phone app to it, try it on real phones, then add it to a new app that isn’t One App.</p></div>
+<div><h3>2. Host the pilot</h3><p>Follow <code>docs/deploy.md</code> (written): create the server and the Mumbai database once IT Security agrees, run go-live, and paste its settings into One App.</p></div>
+<div><h3>3. Company sign-in</h3><p>Replace console passwords with MSIL single sign-on; keep the roles and the audit log.</p></div>
+<div><h3>4. Prove it holds</h3><p>A load test with realistic phone traffic, and an independent security review.</p></div>
+</div>
+<p class="lead soft" style="margin-top:28px">How to keep learning: read one file per step in the order above, run its check, then change one thing and watch a test fail. When you can draw the picture at the top from memory and say each step’s sentence, you understand the platform.</p>
+</div></section>
+
+<footer class="band"><div class="in"><p>Companion documents: <b>Putting orbit experience into an app</b> (<code>docs/orbit-implementation.html</code>) for managers, and <b>How orbit experience works</b> (<code>docs/orbit-architecture.html</code>) for approval. Status as of 11 December 2026.</p></div></footer>
+</body>
+</html>

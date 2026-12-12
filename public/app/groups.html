@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="/app/theme-boot.js"></script>
+    <meta name="theme-color" content="#F3F5FB" />
+    <title>Audiences · orbit experience</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="/app/workbench.css" />
+    <link rel="stylesheet" href="/app/orbit.css" />
+  </head>
+  <body data-tool="cohorts">
+    <main class="page">
+      <div class="page-header">
+        <div class="page-header-main">
+          <h1>Audiences</h1>
+        </div>
+        <div class="page-actions">
+          <button type="button" id="toggle-builder" class="btn primary">New audience</button>
+        </div>
+      </div>
+
+      <section id="builder-card" class="card builder-drawer" aria-labelledby="builder-h" hidden>
+        <div class="card-head">
+          <div class="card-head-title">
+            <h2 id="builder-h">New audience</h2>
+            <p>People join when every condition is true. An audience of fewer than 10 can be saved, but its size is never shown.</p>
+          </div>
+          <button type="button" id="close-builder" class="btn ghost sm">Close</button>
+        </div>
+        <form id="builder" class="detail-body builder">
+          <div class="builder-fields">
+            <label>
+              Name
+              <input id="segment-name" type="text" required maxlength="80" placeholder="e.g. Manesar Plant, Shift A" />
+            </label>
+            <label>
+              Description
+              <input id="segment-description" type="text" maxlength="240" placeholder="What this audience is for" />
+            </label>
+          </div>
+          <div>
+            <p class="text-sm font-semibold">People join when all of these are true</p>
+            <ul id="conditions" class="conditions"></ul>
+          </div>
+          <div class="builder-actions">
+            <button type="button" id="add-condition" class="btn secondary sm">Add condition</button>
+            <button type="button" id="preview" class="btn secondary sm">Check the size</button>
+            <button type="submit" class="btn primary sm">Save audience</button>
+            <span id="builder-result" class="text-sm font-semibold"></span>
+          </div>
+          <p id="builder-message" class="form-message"></p>
+        </form>
+      </section>
+
+      <div id="charts" class="board"></div>
+
+      <div class="split">
+        <aside class="card directory-card" aria-label="All audiences">
+          <div class="directory-controls">
+            <div class="input-with-icon">
+              <span aria-hidden="true"></span>
+              <input id="filter-cohorts" type="search" placeholder="Search audiences…" aria-label="Filter audiences" />
+            </div>
+          </div>
+          <ul id="cohort-list" class="directory-list"></ul>
+        </aside>
+
+        <section id="detail" class="card" aria-live="polite"></section>
+      </div>
+    </main>
+
+    <script type="module" src="/app/shell.js"></script>
+    <script type="module" src="/app/groups.js"></script>
+  </body>
+</html>

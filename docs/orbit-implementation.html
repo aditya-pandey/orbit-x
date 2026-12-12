@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Putting orbit experience into an app</title>
+<meta name="description" content="How an employee app joins orbit experience, what it sends, where the platform runs, how data is kept, the decisions behind it, what is ready, and the plan to a pilot. Written for managers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap">
+<style>
+/* VOICE a manager deciding whether to fund a pilot; no jargon without a plain meaning beside it
+   IDEA "it is not only a dashboard": three parts, five steps to join, one plan
+   COLOUR same family as How orbit experience works: white ground, lilac fields, indigo ink; orange only for the logo dot */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#090C30);--tint:light-dark(#EDF0FE,#10154C);--ink:light-dark(#0C0E2A,#F1F2FF);--soft:light-dark(#4A4F72,#BBBFEF);
+--line:light-dark(#CFD5F3,#30367F);--blue:light-dark(#171C8F,#AEB5FF);--fill:light-dark(#4A50C8,#8189F2);--card:light-dark(#fff,#181D62);
+--dot:#F7A21B;--good:light-dark(#1E7B4A,#7FD9A6);--goodbg:light-dark(#E3F4EA,#143D29);--mid:light-dark(#8A5200,#FFD08A);--midbg:light-dark(#FFF1DA,#4A3410);--no:light-dark(#A8443A,#FF9D90);--nobg:light-dark(#FBE7E4,#4C1F1B)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.n{font-family:Manrope,system-ui,sans-serif}
+h1,h2{margin:0;font-weight:800;line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(32px,4vw,48px)}
+h2{font-size:clamp(26px,3vw,36px);max-width:26ch}
+h3{margin:0;font-size:18px;font-weight:800;line-height:1.3}
+p{margin:0;text-wrap:pretty}
+.lead{font-size:18px;max-width:66ch;margin-top:12px}
+.soft{color:var(--soft)}
+.band{padding:clamp(40px,5vw,72px) max(5vw,16px)}
+.in{max-width:1160px;margin:0 auto}
+.tint{background:var(--tint)}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--dot);outline-offset:3px;border-radius:6px}
+nav{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;align-items:center;gap:22px;padding:0 max(16px,calc((100vw - 1160px)/2));max-width:none;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:var(--soft);text-decoration:none;font-weight:600;font-size:14.5px;padding:12px 0}
+nav a:hover{color:var(--ink)}
+nav .logo{display:flex;align-items:center;gap:8px;color:var(--ink);font:800 16px Manrope;margin-right:auto}
+nav svg{width:24px;height:24px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 60px;align-items:end}
+.facts{display:flex;gap:30px}
+.facts div{font-size:14px;color:var(--soft);line-height:1.35}
+.n{display:block;font-weight:800;font-size:32px;line-height:1.1;letter-spacing:-.03em;color:var(--ink)}
+.pic{display:block;width:100%;height:auto;margin-top:30px}
+.pic text{font-family:Inter,sans-serif;fill:var(--ink)}
+.pic .t{font:800 16px Manrope,sans-serif}
+.pic .s{font-size:13.5px;fill:var(--soft)}
+.pic .a{font-size:12.5px;font-weight:600;fill:var(--blue)}
+.pic .box{fill:var(--card);stroke:var(--line);stroke-width:2}
+.pic .us{fill:var(--tint);stroke:var(--fill);stroke-width:2}
+.pic .zone{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:6 6}
+.pic .e{fill:none;stroke:var(--fill);stroke-width:3}
+.pic .back{fill:none;stroke:var(--fill);stroke-width:2;stroke-dasharray:5 5}
+.pic .head{fill:var(--fill)}
+.pic .z{font:700 13px Inter,sans-serif;fill:var(--soft);letter-spacing:.06em}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.three>div{background:var(--tint);border-radius:20px;padding:20px 22px}
+.three p{margin-top:6px;font-size:15.5px}
+.like{display:block;margin-top:10px;font-size:14px;color:var(--soft)}
+.steps{list-style:none;counter-reset:s;margin:30px 0 0;padding:0;display:grid;gap:0}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:56px minmax(0,1.1fr) minmax(0,1fr);gap:6px 28px;padding:20px 0;border-top:1px solid var(--line)}
+.steps>li::before{content:counter(s);font:800 30px/1 Manrope;color:var(--fill)}
+.steps p{margin-top:5px}
+.who{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:14px;color:var(--soft)}
+.who b{color:var(--ink);font-weight:600}
+pre{margin:0;background:light-dark(#0C0E2A,#050722);color:#E6E8FF;border-radius:16px;padding:18px 20px;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+pre i{color:#9DA3E6;font-style:normal}
+pre b{color:#FFC566;font-weight:600}
+.note{margin-top:10px;font-size:14px;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.signal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:28px;align-items:start}
+.fields{display:grid;gap:0;margin:0}
+.fields div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--line)}
+.fields div:first-child{border-top:0}
+.fields dt{font:500 14px ui-monospace,Menlo,monospace;color:var(--blue)}
+.fields dd{margin:0}
+.fields small{display:block;color:var(--soft);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600;background:var(--nobg);color:var(--no)}
+.scroll{overflow-x:auto;margin-top:26px}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-top:1px solid var(--line)}
+thead th{font:800 15px Manrope;border-top:0;border-bottom:2px solid var(--blue);padding-bottom:8px;vertical-align:bottom}
+tbody th{font-weight:600;width:24%}
+.st{display:inline-block;border-radius:8px;padding:1px 10px;font-weight:600;font-size:13.5px;white-space:nowrap}
+.st.ok{background:var(--goodbg);color:var(--good)}
+.st.part{background:var(--midbg);color:var(--mid)}
+.st.not{background:var(--nobg);color:var(--no)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);margin-top:28px;align-items:start}
+.two p+p{margin-top:12px}
+ul.tick{margin:12px 0 0;padding-left:20px}
+ul.tick li{margin:7px 0}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:30px}
+.phases>div{background:var(--fill);color:light-dark(#fff,#0C0E2A);padding:18px 18px 20px}
+.phases>div:first-child{border-radius:18px 0 0 18px}
+.phases>div:last-child{border-radius:0 18px 18px 0}
+.phases b{display:block;font:800 26px/1 Manrope;margin-bottom:8px;opacity:.8}
+.phases h3{color:inherit}
+.phases ul{margin:10px 0 0;padding-left:18px;font-size:14.5px;line-height:1.45}
+.phases li{margin:5px 0}
+.phases p{margin-top:12px;font-size:14px;font-weight:600}
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px clamp(24px,4vw,60px);margin-top:28px}
+.faq p{margin-top:5px;color:var(--soft)}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(20px,3vw,40px);margin-top:26px}
+.words p{font-size:15px;margin-top:3px}
+.words small{display:block;color:var(--soft);font-size:13.5px;margin-top:3px}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:980px){.head{grid-template-columns:1fr}.phases{grid-template-columns:repeat(2,minmax(0,1fr))}.phases>div{border-radius:14px!important}.words{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.three,.two,.signal,.faq,.words,.phases{grid-template-columns:minmax(0,1fr)}.steps>li{grid-template-columns:40px minmax(0,1fr)}.steps>li>:last-child{grid-column:2}.fields div{grid-template-columns:minmax(0,1fr)}.facts{gap:20px}.n{font-size:26px}tbody th{width:auto}}
+@media print{nav{display:none}.band{padding:24px 0}tr,.three>div,.steps>li,.phases>div{break-inside:avoid}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="in"><a class="logo" href="#top"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="var(--blue)" d="M35 22A106 106 0 0 1 35 234V182A54 54 0 0 0 35 74ZM195 234A106 106 0 0 1 142 36.2L168 81.23A54 54 0 0 0 195 182Z"/><circle cx="195" cy="48" r="26" fill="#F7A21B"/></svg>orbit experience</a>
+<a href="#parts">Three parts</a><a href="#join">How an app joins</a><a href="#sends">What it sends</a><a href="#runs">Where it runs</a><a href="#kept">How data is kept</a><a href="#why">Decisions</a><a href="#ready">Ready today</a><a href="#plan">The plan</a><a href="#decide">For you to decide</a><a href="#faq">Questions</a></div></nav>
+
+<header class="band" id="top"><div class="in">
+<div class="head"><div>
+<h1>Putting orbit experience into an app</h1>
+<p class="lead">The console looks like a dashboard, but the dashboard is the last of three parts. Before it come a small kit that sits inside each employee app, and a collector that checks and stores what the kit sends. This page explains how an app joins, what it sends, where everything runs, and what is needed to start a pilot.</p>
+</div>
+<div class="facts"><div><span class="n">5</span>steps for an<br>app to join</div><div><span class="n">1</span>server and<br>1 database</div><div><span class="n">0</span>licence<br>fees</div></div></div>
+</div></header>
+
+<!-- ============ THREE PARTS ============ -->
+<section class="band tint" id="parts"><div class="in">
+<h2>It is three parts, not one dashboard</h2>
+<p class="lead">An app does the work. A kit inside it notes what happened. The platform turns those notes into a score and shows it.</p>
+
+<svg class="pic" viewBox="0 0 1160 330" role="img" aria-labelledby="p1t p1d">
+<title id="p1t">The three parts</title>
+<desc id="p1d">An employee app with the kit sends signals to the collector. The collector checks them, swaps the employee ID for a code, and stores them in the database. The scoring engine reads the database and the console shows the result. The platform can send a short message back to the app.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="z" x="20" y="28">IN EACH EMPLOYEE APP</text>
+<text class="z" x="330" y="28">THE PLATFORM, HOSTED BY MSIL</text>
+<rect class="zone" x="310" y="40" width="830" height="270" rx="22"/>
+<rect class="box" x="20" y="60" width="240" height="190" rx="18"/>
+<text class="t" x="40" y="96">Employee app</text>
+<text class="s" x="40" y="120">One App, NEEV portal, a kiosk,</text>
+<text class="s" x="40" y="140">any React Native or web app</text>
+<rect class="us" x="40" y="164" width="200" height="66" rx="12"/>
+<text class="t" x="56" y="192">1. The kit</text>
+<text class="s" x="56" y="214">notes taps, time, outcome</text>
+<path class="e" d="M262 196H330" marker-end="url(#ar)"/>
+<text class="a" x="268" y="186">signals</text>
+<rect class="us" x="336" y="70" width="230" height="170" rx="18"/>
+<text class="t" x="356" y="104">2. The collector</text>
+<text class="s" x="356" y="130">checks the key and the shape,</text>
+<text class="s" x="356" y="150">swaps the employee ID for a</text>
+<text class="s" x="356" y="170">code, refuses anything else</text>
+<text class="a" x="356" y="216">Adobe: Edge Network</text>
+<path class="e" d="M568 155H612" marker-end="url(#ar)"/>
+<rect class="box" x="618" y="70" width="230" height="170" rx="18"/>
+<text class="t" x="638" y="104">The database</text>
+<text class="s" x="638" y="130">every signal, kept as it came,</text>
+<text class="s" x="638" y="150">plus a summary per person</text>
+<text class="s" x="638" y="170">and per attempt</text>
+<text class="a" x="638" y="216">Adobe: data lake + Profile</text>
+<path class="e" d="M850 155H894" marker-end="url(#ar)"/>
+<rect class="us" x="900" y="70" width="220" height="170" rx="18"/>
+<text class="t" x="920" y="104">3. Score and console</text>
+<text class="s" x="920" y="130">compares each task with its</text>
+<text class="s" x="920" y="150">target, shows groups of 10+,</text>
+<text class="s" x="920" y="170">tracks each fix</text>
+<text class="a" x="920" y="216">Adobe: Analysis Workspace</text>
+<path class="back" d="M1010 242V286H140V252" marker-end="url(#ar)"/>
+<text class="a" x="430" y="280">a short message back to the right people (Adobe: Target)</text>
+</svg>
+
+<div class="three">
+<div><h3>1. The kit</h3><p>A small piece of code the app team adds once. It counts taps and time for each task, and sends a short note when a task starts and ends.</p><span class="like">Like the trip meter in a car: it doesn’t drive, it only measures.</span></div>
+<div><h3>2. The collector</h3><p>One web address that receives the notes. It checks each note comes from a known app and has the agreed shape, replaces the employee ID with a code, and stores it.</p><span class="like">Like a post office that checks the stamp before accepting a letter.</span></div>
+<div><h3>3. Score and console</h3><p>Turns notes into a score from 0 to 100 for each task and journey, shows where work is hard and for whom, and checks whether a change helped.</p><span class="like">What you have seen so far.</span></div>
+</div>
+</div></section>
+
+<!-- ============ JOIN ============ -->
+<section class="band" id="join"><div class="in">
+<h2>How an app joins, in five steps</h2>
+<p class="lead">The app keeps working exactly as before. If the platform is switched off, the app doesn’t notice.</p>
+<ol class="steps">
+<li><div><h3>Register the app</h3><p>In the console (Data, Connected apps), the platform team adds the app and gets a <b>key</b>: a password that says “this note comes from the NEEV portal”. Each app has its own key, and a test key never works on live data.</p><div class="who"><span><b>Who:</b> platform team</span><span><b>Time:</b> minutes</span></div></div>
+<p class="soft">Adobe: creating a datastream.</p></li>
+<li><div><h3>Add the kit</h3><p>The app team adds the kit and gives it the key and the platform’s address. There is one kit for each kind of app:</p>
+<ul class="tick"><li><b>Phone apps (React Native):</b> install the package <code>@orbit-experience/sdk</code> and call one setup line. The package is built and tested. One App still uses its older built-in version until it switches over, which is next in <a href="#plan">the plan</a>.</li><li><b>Websites:</b> paste one script tag into the page.</li><li><b>App servers:</b> send a web request with a secret key when something is decided.</li><li><b>Old systems that can’t change:</b> export a spreadsheet file (CSV), up to 50,000 rows at a time.</li></ul>
+<div class="who"><span><b>Who:</b> app developer</span><span><b>Time:</b> about a day for the first time</span></div></div>
+<p class="soft">Adobe: adding the Web SDK or Mobile SDK.</p></li>
+<li><div><h3>Mark the tasks</h3><p>The developer names each task from the agreed list (“apply for leave”) and marks where it starts and ends. The kit does the counting.</p></div>
+<pre><i>// when the leave form opens</i>
+const task = orbit.<b>startTask</b>("apply_leave");
+<i>// on each tap</i>
+task.click();
+<i>// when it is sent</i>
+task.<b>complete</b>();</pre></li>
+<li><div><h3>Ask for consent</h3><p>The app shows a “Help improve this app” switch. Nothing leaves the phone or browser until the employee turns it on, and it can be turned off at any time.</p><div class="who"><span><b>Who:</b> app team, with wording from HR and Legal</span></div></div>
+<p class="soft">Adobe: the Consent extension.</p></li>
+<li><div><h3>Check it arrives</h3><p>Data, Signals in the console shows each note within seconds. A task gets its first score once it has 30 attempts by at least 10 people, so a score never describes one person.</p><div class="who"><span><b>Who:</b> both teams together</span><span><b>Time:</b> same day on test data</span></div></div>
+<p class="soft">Adobe: Assurance, the live event view.</p></li>
+</ol>
+
+<div class="two">
+<div class="card"><h3>A whole new app or division needs no new code</h3><p style="margin-top:8px">Everything specific to one app lives in two settings files, not in the code:</p>
+<ul class="tick"><li><b>The pack:</b> which apps may send, and the exact shape of each note. Anything else is refused.</li><li><b>The method:</b> the journeys, the tasks in each, their targets, and the weight of each measure in the score. Each version is kept, so an old score can always be explained.</li></ul>
+<p style="margin-top:10px">A different division writes its own two files and gets its own workspace, with its own users, separate from MSIL’s.</p></div>
+<div><h3>What the app team gets back</h3><p style="margin-top:8px">The same platform can choose a short message to show in the app (“You have 3 requests waiting”), or run a series of steps over days, such as a new joiner’s first week. The app asks, the platform answers, and the app decides how to show it. Using this is optional.</p>
+<p class="soft" style="margin-top:12px">Adobe: Target for messages, Journey Optimizer for a series of steps.</p></div>
+</div>
+</div></section>
+
+<!-- ============ WHAT IT SENDS ============ -->
+<section class="band tint" id="sends"><div class="in">
+<h2>What the app sends, and what it never sends</h2>
+<p class="lead">Each note is called a <b>signal</b>. It says what happened, in which task, how many taps and how long. Every signal must match a shape agreed in advance, which works like a form with fixed boxes.</p>
+<div class="signal">
+<div class="card">
+<h3>One real signal, explained</h3>
+<p class="soft" style="margin:4px 0 12px">Sent when an employee finishes a leave request on the phone app.</p>
+<dl class="fields">
+<div><dt>type</dt><dd>task.completed<small>What happened: a task was finished</small></dd></div>
+<div><dt>task</dt><dd>apply_leave<small>Which task, from the agreed list</small></dd></div>
+<div><dt>clicks</dt><dd>6<small>Taps it took. This is ACT, average clicks per task</small></dd></div>
+<div><dt>ms</dt><dd>94000<small>Active time in thousandths of a second: 1 minute 34 seconds. This is ACTT, average time per task</small></dd></div>
+<div><dt>taskRunId</dt><dd>3f9a2c71…<small>Joins the start, the finish and the manager’s decision into one attempt</small></dd></div>
+<div><dt>key</dt><dd>orbit Mobile<small>Which app sent it</small></dd></div>
+<div><dt>person</dt><dd>emp_ceb5cd6b…<small>A code made from the employee ID. The ID itself is never stored</small></dd></div>
+</dl>
+</div>
+<div>
+<h3>The seven kinds of signal that make the score</h3>
+<div class="scroll" style="margin-top:12px"><table>
+<thead><tr><th>Signal</th><th>Sent when</th><th>Feeds</th></tr></thead>
+<tbody>
+<tr><th>task started</th><td>A task screen opens</td><td>Success rate</td></tr>
+<tr><th>task completed</th><td>It is sent, with taps and time</td><td>Steps, time, success</td></tr>
+<tr><th>task abandoned</th><td>The person gives up, with the step reached</td><td>Success rate, where people stop</td></tr>
+<tr><th>request resolved</th><td>The app server records a decision</td><td>Turnaround</td></tr>
+<tr><th>error shown</th><td>An error appears during a task</td><td>Error rate</td></tr>
+<tr><th>pulse answered</th><td>One optional tap: “did that go smoothly?”</td><td>Satisfaction</td></tr>
+<tr><th>user identified</th><td>Sign-in, with work details only</td><td>Groups: role, location, shift, language</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:26px">Never sent</h3>
+<div class="chips"><span class="chip">Names</span><span class="chip">Email addresses</span><span class="chip">Phone numbers</span><span class="chip">Anything typed</span><span class="chip">Money amounts</span><span class="chip">Messages</span></div>
+<p class="note">The kit only sends codes and counts. A signal with an unexpected box is refused and kept aside, so a mistake in an app is caught instead of stored.</p>
+</div>
+</div>
+</div></section>
+
+<!-- ============ WHERE IT RUNS ============ -->
+<section class="band" id="runs"><div class="in">
+<h2>Where it runs</h2>
+<p class="lead">Two pieces: one server program and one database. Both are standard and open source, so MSIL IT can run them on its own machines or in a cloud region in India.</p>
+<svg class="pic" viewBox="0 0 1160 250" role="img" aria-labelledby="p2t p2d">
+<title id="p2t">Hosting</title>
+<desc id="p2d">Employee phones and browsers reach one secure web address. Behind it, inside MSIL's network or an India cloud region, are one server program and one Postgres database, with daily backups and a safe for secret keys.</desc>
+<text class="z" x="20" y="28">EMPLOYEES</text>
+<text class="z" x="330" y="28">MSIL NETWORK OR AN INDIA CLOUD REGION</text>
+<rect class="zone" x="310" y="40" width="830" height="196" rx="22"/>
+<rect class="box" x="20" y="70" width="230" height="130" rx="18"/>
+<text class="t" x="40" y="106">Phones and browsers</text>
+<text class="s" x="40" y="132">with consent switched on</text>
+<path class="e" d="M252 135H336" marker-end="url(#ar)"/>
+<text class="a" x="262" y="124">https only</text>
+<rect class="us" x="342" y="70" width="250" height="130" rx="18"/>
+<text class="t" x="362" y="106">Server program</text>
+<text class="s" x="362" y="132">collector, score and console</text>
+<text class="s" x="362" y="152">in one; one copy for now</text>
+<path class="e" d="M594 135H646" marker-end="url(#ar)"/>
+<rect class="box" x="652" y="70" width="230" height="130" rx="18"/>
+<text class="t" x="672" y="106">Postgres database</text>
+<text class="s" x="672" y="132">standard, open source;</text>
+<text class="s" x="672" y="152">backed up every day</text>
+<rect class="box" x="912" y="70" width="208" height="130" rx="18"/>
+<text class="t" x="932" y="106">Key safe</text>
+<text class="s" x="932" y="132">3 secrets the server</text>
+<text class="s" x="932" y="152">needs to start</text>
+</svg>
+<div class="two">
+<div>
+<h3>What IT needs to provide</h3>
+<ul class="tick">
+<li>A small virtual machine or container for the server, sized after a load test.</li>
+<li>A Postgres database, with daily backups.</li>
+<li>One secure web address (https) that the apps can reach.</li>
+<li>A safe place for three secrets: the console password, the key that signs sign-ins, and the key that turns employee IDs into codes. That last one is set once and never changed.</li>
+<li>Hosting in India, so employee data stays in the country (DPDP Act). Legal confirms.</li>
+</ul>
+</div>
+<div>
+<h3>How a new version goes live</h3>
+<p style="margin-top:8px">Each release first applies any changes to the database, then starts. If a database change fails, the release stops and the old version keeps running. Database changes only ever add; nothing already stored is rewritten.</p>
+<p>Today it runs on a laptop. A pilot set-up is ready for Mumbai, with a step-by-step guide for IT and a single command that prepares everything and prints what One App needs. One App only changes settings, not code. Where it runs for real is still IT Security’s decision.</p>
+</div>
+</div>
+</div></section>
+
+<!-- ============ HOW DATA IS KEPT ============ -->
+<section class="band tint" id="kept"><div class="in">
+<h2>How the data is kept</h2>
+<p class="lead">Think of an accounts ledger kept in labelled cabinets.</p>
+<svg class="pic" viewBox="0 0 1160 300" role="img" aria-labelledby="p3t p3d">
+<title id="p3t">How data is kept</title>
+<desc id="p3d">Each company or division has its own cabinet. Each cabinet has three drawers: live, development and demo. Inside a drawer, signals are written once into a ledger. Every two seconds summaries are rebuilt from the ledger: one per person and one per attempt. The score reads the summaries using the published method.</desc>
+<rect class="zone" x="20" y="20" width="1120" height="260" rx="22"/>
+<text class="z" x="44" y="50">A CABINET: ONE COMPANY OR DIVISION (A WORKSPACE)</text>
+<rect class="box" x="44" y="70" width="190" height="56" rx="12"/><text class="t" x="64" y="104">Live drawer</text>
+<rect class="box" x="44" y="136" width="190" height="56" rx="12"/><text class="t" x="64" y="170">Development</text>
+<rect class="box" x="44" y="202" width="190" height="56" rx="12"/><text class="t" x="64" y="236">Demo</text>
+<path class="e" d="M236 98H300" marker-end="url(#ar)"/>
+<rect class="us" x="306" y="70" width="250" height="188" rx="18"/>
+<text class="t" x="326" y="104">The ledger</text>
+<text class="s" x="326" y="130">every signal, written once,</text>
+<text class="s" x="326" y="150">never edited; deleted after</text>
+<text class="s" x="326" y="170">13 months (a setting)</text>
+<text class="a" x="326" y="236">Adobe: a dataset</text>
+<path class="e" d="M558 164H612" marker-end="url(#ar)"/>
+<text class="a" x="560" y="152">every 2 s</text>
+<rect class="box" x="618" y="70" width="250" height="188" rx="18"/>
+<text class="t" x="638" y="104">Summaries</text>
+<text class="s" x="638" y="130">one per person (a profile)</text>
+<text class="s" x="638" y="150">one per attempt at a task</text>
+<text class="s" x="638" y="170">rebuilt from the ledger</text>
+<text class="a" x="638" y="236">Adobe: Profile store</text>
+<path class="e" d="M870 164H924" marker-end="url(#ar)"/>
+<rect class="us" x="930" y="70" width="190" height="188" rx="18"/>
+<text class="t" x="950" y="104">The score</text>
+<text class="s" x="950" y="130">reads summaries</text>
+<text class="s" x="950" y="150">with the published</text>
+<text class="s" x="950" y="170">method version</text>
+</svg>
+<div class="three">
+<div><h3>A ledger, not a spreadsheet</h3><p>Signals are only ever added, like entries in accounts. Nothing is overwritten, so any number can be traced back to what happened, and a better scoring method can be run again on old data.</p></div>
+<div><h3>Cabinets and drawers</h3><p>Each company or division is a separate cabinet (a <b>workspace</b>). Live, development and demo are separate drawers (<b>sandboxes</b>). A test can never mix into live figures: a key opens one drawer only.</p></div>
+<div><h3>Rules kept beside the data</h3><p>Who may see what, what was changed and by whom, and which profiles were opened are all written to an audit log. One person’s data can be deleted on request.</p></div>
+</div>
+</div></section>
+
+<!-- ============ DECISIONS ============ -->
+<section class="band" id="why"><div class="in">
+<h2>The decisions behind it</h2>
+<p class="lead">Each choice, why it was made, and what it means for MSIL.</p>
+<div class="scroll"><table>
+<thead><tr><th>We chose</th><th>Because</th><th>What it means for MSIL</th></tr></thead>
+<tbody>
+<tr><th>One small server and one standard database</th><td>Easy to run, review and move. No vendor licence.</td><td>IT can host it anywhere. It runs as one copy until a load test shows how far it goes.</td></tr>
+<tr><th>Only four outside code packages</th><td>Each outside package is code someone else wrote that must be trusted and updated.</td><td>A smaller security review, and fewer surprise updates.</td></tr>
+<tr><th>A kit per kind of app, one collector for all</th><td>Phone, web, kiosk and server apps all speak the same language to one address.</td><td>A new app joins without changing the platform.</td></tr>
+<tr><th>Signals kept exactly as they arrived</th><td>Numbers can be traced and recalculated, like an accounts ledger.</td><td>Auditable. If the method improves, old data can be scored again.</td></tr>
+<tr><th>Every signal must match an agreed shape</th><td>Bad data is easier to stop at the door than to clean later.</td><td>A mistake in an app shows up the same day, with the reason.</td></tr>
+<tr><th>The employee ID becomes a code on arrival</th><td>A code can join phone, web and server signals without keeping the ID.</td><td>A copy of the database doesn’t list employee IDs.</td></tr>
+<tr><th>Groups of 10 or more; a few named people can open one profile</th><td>The aim is better processes, not judging individuals.</td><td>Managers can’t look anyone up. Each profile opened is logged.</td></tr>
+<tr><th>The score’s rules in a settings file with versions</th><td>Journeys, targets and weights will change as we learn.</td><td>Changing a target needs no developer, and every past score stays explainable.</td></tr>
+<tr><th>Separate workspaces and drawers</th><td>Other divisions and companies may use it; tests must never touch live data.</td><td>One platform can serve several divisions, each seeing only its own.</td></tr>
+<tr><th>The app never waits for the platform</th><td>Measuring must never slow down or break work.</td><td>If the platform is down, employees notice nothing.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============ READY ============ -->
+<section class="band tint" id="ready"><div class="in">
+<h2>What is ready today, and what is left</h2>
+<p class="lead">It works end to end on a laptop, with One App sending real signals, 40 automatic tests and a full end-to-end check passing. It is not yet hosted, and no real employees use it.</p>
+<div class="scroll"><table>
+<thead><tr><th>Piece</th><th>Status</th><th>What is left</th></tr></thead>
+<tbody>
+<tr><th>Collector, checks and storage</th><td><span class="st ok">Ready</span></td><td>Load test</td></tr>
+<tr><th>Score, console, privacy rules</th><td><span class="st ok">Ready</span></td><td>Targets confirmed by journey owners after 12 weeks of data</td></tr>
+<tr><th>Kit for websites</th><td><span class="st ok">Ready</span></td><td>One script tag, with a retry queue if the network drops</td></tr>
+<tr><th>Server signals and CSV files</th><td><span class="st ok">Ready</span></td><td>Nothing</td></tr>
+<tr><th>Kit for React Native phone apps</th><td><span class="st part">Packaged</span></td><td>Built as one installable package with a retry queue, and tested against the platform. Left: switch One App over to it and try it on a real Android phone and iPhone. <b>Next in the plan.</b></td></tr>
+<tr><th>Messages back to the app</th><td><span class="st part">Works</span></td><td>Real push, email and text sending; today they are simulated</td></tr>
+<tr><th>Hosting in India</th><td><span class="st part">Ready to set up</span></td><td>Deployment guide, container and Mumbai settings written, and a one-command go-live tested. Left: IT Security chooses where, then the server and database are created</td></tr>
+<tr><th>Company sign-in (single sign-on)</th><td><span class="st not">Not started</span></td><td>Today the console has its own usernames and passwords</td></tr>
+<tr><th>Security review</th><td><span class="st not">Not started</span></td><td>Independent review before real employee data</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============ PLAN ============ -->
+<section class="band" id="plan"><div class="in">
+<h2>The plan to a pilot</h2>
+<p class="lead">Four stages. Each ends with something you can see.</p>
+<div class="phases">
+<div><b>1</b><h3>Make it installable</h3><ul><li>One package for React Native and web apps (built)</li><li>A deployment guide (written)</li><li>Set-up in one command (built)</li></ul><p>You see: a test app, not One App, sending signals in a day</p></div>
+<div><b>2</b><h3>Host it safely</h3><ul><li>Hosting in India, backups, key safe</li><li>Company sign-in</li><li>Security review and load test</li></ul><p>You see: a secure address, signed in with your MSIL account</p></div>
+<div><b>3</b><h3>Pilot</h3><ul><li>One App, one location, consent on</li><li>12 weeks of real data</li><li>Journey owners set targets from it</li></ul><p>You see: real scores, and the first fix checked before and after</p></div>
+<div><b>4</b><h3>Widen</h3><ul><li>More apps, such as the NEEV portal</li><li>Other divisions, each with its own workspace</li><li>Real push and email</li></ul><p>You see: one view of work across apps</p></div>
+</div>
+<div class="two">
+<div><h3>Who is needed</h3><ul class="tick"><li><b>Platform team:</b> one or two developers who own orbit experience.</li><li><b>Each app team:</b> one developer for a few days to add the kit and mark tasks.</li><li><b>IT Security:</b> hosting, sign-in, the review.</li><li><b>HR and Legal:</b> consent wording, privacy approval.</li><li><b>Journey owners:</b> agree targets after the pilot.</li></ul></div>
+<div><h3>What it costs</h3><p style="margin-top:8px">No licence. Running costs are one small server and one database, plus the time of the people above. There is no quote yet: it depends on where IT hosts it.</p><p class="soft">For comparison, the Adobe tools that cover the same ground are licensed separately, and the employee score would still have to be designed in them.</p></div>
+</div>
+</div></section>
+
+<!-- ============ DECIDE ============ -->
+<section class="band tint" id="decide"><div class="in">
+<h2>For you to decide</h2>
+<p class="lead">These are choices for management, not for developers. Each has a suggestion.</p>
+<div class="scroll"><table>
+<thead><tr><th>Question</th><th>Who decides</th><th>Suggestion</th></tr></thead>
+<tbody>
+<tr><th>Where is it hosted?</th><td>IT Security</td><td>In India, on MSIL’s own network or an India cloud region</td></tr>
+<tr><th>May app servers send signals without the employee’s consent switch?</th><td>HR and Legal</td><td>Decide before the pilot; the web kit already waits for the employee’s consent</td></tr>
+<tr><th>Should the leave type and visits to the Health page stop being sent?</th><td>HR and Legal</td><td>Yes. Both can hint at health, and the score uses neither</td></tr>
+<tr><th>Should satisfaction count in the score, or sit beside it?</th><td>Sponsor</td><td>Beside it, so the score measures what people do</td></tr>
+<tr><th>Who may open one employee’s profile?</th><td>HR</td><td>A few named roles; every look is logged</td></tr>
+<tr><th>Who approves targets?</th><td>Journey owners</td><td>After 12 weeks of pilot data</td></tr>
+<tr><th>Who owns the name, the scoring method and the code?</th><td>Sponsor and Legal</td><td>Settle ownership and register the name before it is shown outside the team</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============ FAQ ============ -->
+<section class="band" id="faq"><div class="in">
+<h2>Questions you are likely to get</h2>
+<div class="faq">
+<div><h3>Do the apps have to be rebuilt?</h3><p>No. The kit is added beside the existing code. Each task needs a few lines to mark its start and end.</p></div>
+<div><h3>What if the platform is down?</h3><p>The apps keep working. Both kits keep signals on the device and send them later: the phone kit keeps up to 1,000. One App’s phone app gets this when it switches to the new package.</p></div>
+<div><h3>How soon do we see something?</h3><p>Signals appear within seconds. Scores need 30 attempts by 10 or more people per task, so on a busy task within days, and steady results after a few weeks.</p></div>
+<div><h3>Can it measure apps we bought, not built?</h3><p>Partly. If the product can send a web request or export a CSV file, yes. Taps and time inside it need the vendor’s help.</p></div>
+<div><h3>Can a manager look up one employee?</h3><p>No. Only a few named people can open a profile, and each look is logged. Everyone else sees groups of 10 or more.</p></div>
+<div><h3>Is this the same as Adobe?</h3><p>Same family of ideas (collect, profile, analyse, act), built for employee tasks rather than customer marketing, and small enough to own.</p></div>
+</div>
+</div></section>
+
+<!-- ============ WORDS ============ -->
+<section class="band tint" id="words"><div class="in">
+<h2>Words used here</h2>
+<div class="words">
+<div><h3>Signal</h3><p>One short note from an app that something happened.</p><small>Adobe: an event</small></div>
+<div><h3>Task</h3><p>One thing a person sets out to do, such as applying for leave.</p><small>Adobe: none; ours</small></div>
+<div><h3>Attempt</h3><p>One try at a task, from opening to finishing or giving up.</p><small>Adobe: none; ours</small></div>
+<div><h3>Journey</h3><p>A group of related tasks, such as attendance and leave.</p><small>Adobe: a journey in analytics</small></div>
+<div><h3>Kit</h3><p>The code added to an app that sends signals.</p><small>Adobe: Web SDK, Mobile SDK</small></div>
+<div><h3>Key</h3><p>A password that says which app a signal came from.</p><small>Adobe: datastream ID</small></div>
+<div><h3>Pack</h3><p>Settings file: which apps may send, and the shape of each signal.</p><small>Adobe: XDM schemas</small></div>
+<div><h3>Method</h3><p>Settings file: journeys, tasks, targets and weights for the score.</p><small>Adobe: none; ours</small></div>
+<div><h3>Workspace and sandbox</h3><p>A cabinet per company or division, with live, development and demo drawers.</p><small>Adobe: organisation and sandboxes</small></div>
+<div><h3>Code (pseudonym)</h3><p>What the employee ID is turned into before it is stored.</p><small>Adobe: a hashed identity</small></div>
+<div><h3>Consent</h3><p>The employee’s switch that allows signals to be sent.</p><small>Adobe: consent preferences</small></div>
+<div><h3>EX Index</h3><p>One number from 0 to 100: how easy work is, across journeys.</p><small>Adobe: none; ours</small></div>
+</div>
+</div></section>
+
+<footer class="band"><div class="in"><p>Companion documents: <b>How orbit experience works</b> (<code>docs/orbit-architecture.html</code>) for approval, and <b>Build it from scratch</b> (<code>docs/orbit-build-guide.html</code>) for developers. Status as of 11 December 2026.</p></div></footer>
+</body>
+</html>
