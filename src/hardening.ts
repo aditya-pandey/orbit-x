@@ -2,7 +2,7 @@
 // endpoints, security headers, and a health check for the host.
 // No new packages: a small in-memory limiter is enough for one server.
 
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { controlPool } from "./db.ts";
 
 // ---------- Rate limits ----------
@@ -71,14 +71,18 @@ export function registerHardening(app: FastifyInstance): void {
     return payload;
   });
 
-  // For the host (Render) and uptime monitors: is the server up, and can it
-  // reach the database? Public, and says nothing about the data.
-  app.get("/healthz", async (_request, reply) => {
+  // For the host and uptime monitors: is the server up, and can it reach the
+  // database? Public, and says nothing about the data. Two addresses:
+  // Google Cloud Run keeps paths ending in "z" for itself, so /healthz never
+  // reaches the server there; /health does, everywhere. Render uses /healthz.
+  const health = async (_request: FastifyRequest, reply: FastifyReply) => {
     try {
       await controlPool.query("SELECT 1");
       return { ok: true };
     } catch {
       return reply.code(503).send({ ok: false });
     }
-  });
+  };
+  app.get("/healthz", health);
+  app.get("/health", health);
 }

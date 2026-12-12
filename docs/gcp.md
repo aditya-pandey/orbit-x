@@ -196,7 +196,7 @@ gcloud run deploy orbit-experience \
 - `.gcloudignore` keeps `.env` files out of the upload.
 
 Check it:
-1. `ORBIT_URL/healthz` shows `{"ok":true}`.
+1. `ORBIT_URL/health` shows `{"ok":true}`. Not `/healthz`: Cloud Run keeps paths ending in "z" for itself and answers 404.
 2. `ORBIT_URL/app`: sign in as `admin` with the same password as before.
 3. Choose **Demo**: Overview shows the EX ring.
 
