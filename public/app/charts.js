@@ -393,6 +393,91 @@ export function rankedBars(items, { most = Math.max(...items.map((i) => i.value)
   return ul;
 }
 
+// ---------- Rings: one small ring per row, filled to its value out of 100 ----------
+
+// For anything with a top (a score, a percentage), in the spirit of the EX
+// ring on Overview: the fuller the ring, the higher the number in it.
+// items: [{ name, value (0–100), text, sub, poor, tip }]. poor paints the
+// ring coral, as the Overview ring does for a score under 50.
+export function rings(items) {
+  const ul = el("ul", "rings");
+  items.forEach((item, i) => {
+    const li = el("li", "ring");
+    li.tabIndex = 0;
+    const v = Math.max(0, Math.min(100, item.value));
+    const root = svg("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
+    root.append(svg("circle", { class: "ring-track", cx: 50, cy: 50, r: 42 }));
+    if (v >= 0.5) {
+      const arc = svg("circle", { class: `ring-fill${item.poor ? " is-poor" : ""}`, cx: 50, cy: 50, r: 42, pathLength: 100, "stroke-dasharray": `${v} 100`, transform: "rotate(-90 50 50)" });
+      delay(arc, i, items.length, 360);
+      root.append(arc);
+    }
+    const figure = el("div", "ring-figure");
+    figure.append(root, el("strong", `ring-value${item.text.length > 3 ? " is-long" : ""}`, item.text));
+    const name = el("span", "ring-name", item.name);
+    if (item.sub) name.append(el("small", "", item.sub));
+    li.append(figure, name);
+    li.setAttribute("aria-label", `${item.name}: ${item.text}${item.sub ? `, ${item.sub}` : ""}`);
+    if (item.tip) hint(li, () => item.tip);
+    ul.append(li);
+  });
+  return ul;
+}
+
+// ---------- One ring split into shares, with a key beside it ----------
+
+// For counts that add up to a whole, such as tasks by task. The biggest
+// share is the darkest; past the sixth, the rest join "Everything else".
+// items: [{ name, value, tip }], largest first. total: the whole, which can
+// be more than the items add up to (hidden small groups count in "else").
+const arcAt = (r, deg) => { const a = ((deg - 90) * Math.PI) / 180; return `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`; };
+const slice = (inner, outer, a, b) => {
+  const big = b - a > 180 ? 1 : 0;
+  return `M${arcAt(outer, a)}A${outer} ${outer} 0 ${big} 1 ${arcAt(outer, b)}L${arcAt(inner, b)}A${inner} ${inner} 0 ${big} 0 ${arcAt(inner, a)}Z`;
+};
+export function shareRing(items, { total, noun, format = formatNumber }) {
+  const SHOWN = 6;
+  const parts = items.slice(0, SHOWN).map((item, i) => ({ ...item, tone: `share-${i}` }));
+  const rest = total - parts.reduce((n, p) => n + p.value, 0);
+  if (rest > 0) parts.push({ name: "Everything else", value: rest, tone: "share-else", tip: ["Everything else", `${format(rest)} ${noun}, ${Math.round((100 * rest) / total)}%`] });
+  const box = el("div", "share");
+  const root = svg("svg", { viewBox: "-104 -104 208 208", role: "img", "aria-label": `${format(total)} ${noun}, split into ${parts.length} parts` });
+  const key = el("ul", "share-key");
+  const marks = [];
+  const focus = (on) => { box.classList.toggle("is-focused", on !== null); marks.forEach((m, i) => m.forEach((n) => n.classList.toggle("is-on", i === on))); };
+  let from = 0;
+  parts.forEach((p, i) => {
+    const size = (360 * p.value) / total;
+    // A whole ring can't be drawn as one arc; stop just short of closing it.
+    const path = svg("path", { class: `share-arc ${p.tone}`, d: slice(70, 100, from, from + Math.min(size, 359.99)) });
+    from += size;
+    delay(path, i, parts.length, 360);
+    const share = Math.round((100 * p.value) / total);
+    const li = el("li", "share-item");
+    li.tabIndex = 0;
+    li.append(el("i", p.tone), el("span", "share-name", p.name), el("strong", "", format(p.value)), el("span", "share-pct", `${share}%`));
+    for (const node of [path, li]) {
+      node.addEventListener("pointerenter", () => focus(i));
+      node.addEventListener("pointerleave", () => focus(null));
+      if (p.tip) hint(node, () => p.tip);
+    }
+    li.addEventListener("focus", () => focus(i));
+    li.addEventListener("blur", () => focus(null));
+    marks.push([path, li]);
+    root.append(path);
+    key.append(li);
+  });
+  const middle = svg("text", { class: "share-total", "text-anchor": "middle", y: 8 });
+  middle.textContent = format(total);
+  const caption = svg("text", { class: "share-noun", "text-anchor": "middle", y: 30 });
+  caption.textContent = noun;
+  root.append(middle, caption);
+  const figure = el("div", "share-figure");
+  figure.append(root);
+  box.append(figure, key);
+  return box;
+}
+
 // ---------- One bar split into parts ----------
 
 const PARTS = ["#23289F", "#4A50C8", "#7A80DE", "#A5AAEC", "#C9CCF5", "#DFE1F7", "#ECEDFA"];

@@ -9,7 +9,7 @@ import {
   combine, FILTER_KEYS, firstTimeRight, importance, middle95, quantile, scoreGroups, scoreIndex, scoreJourney, scoreTransaction, winsorise,
   type GroupKey, type Instance, type Range, type TxnResult, type TxnScore,
 } from "./score.ts";
-import { DAY, keysOf, LONGEST, matches, scopeKey, singlesOut, type Scope } from "./scope.ts";
+import { DAY, keysOf, LONGEST, matches, scopeKey, singlesOut, type Grouped, type Scope } from "./scope.ts";
 
 export { DAY } from "./scope.ts";
 const TREND_WEEKS = 12;
@@ -225,10 +225,10 @@ export async function answer<T>(question: string, work: (rows: Instance[], metho
 
 export const isSynthetic = () => currentSpace().sandbox === "demo";
 export const publicMethod = (m: Method) => ({ version: m.version, status: m.status, nMin: m.nMin, kMin: m.kMin, cap: m.cap, provisionalBelow: m.provisionalBelow, labels: m.labels });
-export const within = (rows: Instance[], from: number, to: number) => rows.filter((r) => r.at >= from && r.at < to);
+export const within = <T extends { at: number }>(rows: T[], from: number, to: number) => rows.filter((r) => r.at >= from && r.at < to);
 
 // Which groups can be chosen: only those large enough to publish.
-export function choices(rows: Instance[], method: Method) {
+export function choices(rows: Grouped[], method: Method) {
   return FILTER_KEYS.map((by) => {
     const people = new Map<string, Set<string>>();
     for (const r of rows) (people.get(r[by]) ?? people.set(r[by], new Set()).get(r[by])!).add(r.person);

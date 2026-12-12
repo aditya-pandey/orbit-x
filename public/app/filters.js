@@ -208,12 +208,14 @@ export function blank(box, title, text, action, iconName) {
 }
 
 // Too few people to show: a filter that narrows too far, or a new workspace.
-export function tooSmall(box, report, filters) {
+// counts: what makes someone count on this page; tasks unless given.
+export function tooSmall(box, report, filters, counts = null) {
   const least = report.method.kMin;
   if (Object.keys(filters.only).length) {
     return blank(box, "These filters describe too few people", `To protect privacy, results need at least ${least} people, and a filter can't leave out fewer than ${least}. Remove a filter or choose longer dates.`, { label: "Clear filters", href: `${location.pathname}?${queryOf({ ...filters, only: {} })}` });
   }
   // Signing in isn't enough: a person counts once they start a measured task.
   const soFar = typeof report.peopleSoFar === "number" ? ` So far ${report.peopleSoFar} of ${least}.` : "";
-  blank(box, "Signals are arriving", `Charts appear once ${least} different people have each tried a task, such as applying for leave or booking a meeting. Signing in alone doesn't count.${soFar} The Demo workspace shows this page with data.`, { label: "See the signals", href: "/app/signals" });
+  const rule = counts ? `Charts appear once ${least} different people ${counts}.` : `Charts appear once ${least} different people have each tried a task, such as applying for leave or booking a meeting. Signing in alone doesn't count.`;
+  blank(box, "Signals are arriving", `${rule}${soFar} The Demo workspace shows this page with data.`, { label: "See the signals", href: "/app/signals" });
 }

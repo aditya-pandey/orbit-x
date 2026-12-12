@@ -12,7 +12,7 @@ const CHANNELS = ["web", "mobile", "kiosk"] as const;
 const peopleIn = (rows: Instance[]) => new Set(rows.map((r) => r.person)).size;
 
 // Splits a moment into the workspace's own day, weekday (Monday = 0) and hour.
-function clock(timeZone: string) {
+export function clock(timeZone: string) {
   const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
   return (at: number) => {
     const p = Object.fromEntries(format.formatToParts(at).map((x) => [x.type, x.value]));
@@ -21,7 +21,7 @@ function clock(timeZone: string) {
   };
 }
 // Every calendar day in the period, so a quiet day shows as a gap, not a join.
-function daysIn(days: number, read: ReturnType<typeof clock>, now = Date.now()): string[] {
+export function daysIn(days: number, read: ReturnType<typeof clock>, now = Date.now()): string[] {
   return [...new Set(Array.from({ length: days }, (_, i) => read(now - (days - 1 - i) * DAY).day))];
 }
 

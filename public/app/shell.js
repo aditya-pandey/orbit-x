@@ -23,6 +23,7 @@ export const PLACES = [
       { id: "journeys", name: "Scorecard", path: "/app/journeys", mark: "journeys", keep: true },
       { id: "profiles", name: "Compare groups", path: "/app/profiles", mark: "profiles", keep: true },
       { id: "pulse", name: "Usage", path: "/app/pulse", mark: "pulse", keep: true },
+      { id: "traffic", name: "Traffic", path: "/app/traffic", mark: "traffic", keep: true },
       { id: "explore", name: "Explore", path: "/app/explore", mark: "explore", keep: true },
       // Shown only to people with profile access (see the session below).
       { id: "people", name: "People", path: "/app/people", mark: "people", restricted: true },

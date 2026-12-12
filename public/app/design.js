@@ -3,7 +3,7 @@
 // cards are drawn by the same functions the other pages use. Change a token
 // in orbit.css and this page changes with it.
 import { el, emptyState, icon, pill } from "/app/console.js";
-import { appColour, card, DIMENSIONS, legend, paintScore, rankedBars, scoreGrid, scoreKey, spark, splitBar, tile } from "/app/charts.js";
+import { appColour, card, DIMENSIONS, legend, paintScore, rankedBars, rings, scoreGrid, shareRing, scoreKey, spark, splitBar, tile } from "/app/charts.js";
 import { PLACES } from "/app/shell.js";
 import { moreMenu } from "/app/controls.js";
 
@@ -283,6 +283,20 @@ function numbers() {
   const split = card("Parts of a whole", "One bar, named below");
   split.append(splitBar([{ value: "web", people: 620 }, { value: "mobile", people: 480 }, { value: "kiosk", people: 140 }], (v) => ({ web: "Web", mobile: "Phone", kiosk: "Kiosk" })[v]));
   box.append(wide(split, "w6"));
+
+  const ringRow = card("Rings", "For a score or a percentage");
+  ringRow.append(rings([
+    { name: "View payslip", value: 84, text: "84" },
+    { name: "Apply leave", value: 71, text: "71" },
+    { name: "Claim travel", value: 42, text: "42", poor: true },
+  ]), el("p", "quiet-note", "Full means 100. A score under 50 turns coral, as on the Overview ring. Times and steps have no top, so they stay bars."));
+  box.append(wide(ringRow, "w6"));
+
+  const shares = card("Shares of one ring", "For counts that add up");
+  shares.append(shareRing([
+    { name: "Apply leave", value: 1840 }, { name: "View payslip", value: 1320 }, { name: "Book a room", value: 640 },
+  ], { total: 4010, noun: "tasks" }));
+  box.append(wide(shares, "w6"));
 
   const key = card("Legends", "For two series or more");
   key.append(legend([{ name: "Web", colour: appColour("web") }, { name: "Phone", colour: appColour("mobile") }, { name: "Kiosk", colour: appColour("kiosk") }]),

@@ -90,7 +90,7 @@ git push origin main
 ## 4. Create orbit experience on Render, 10 minutes
 
 1. In the [Render dashboard](https://dashboard.render.com), click **New** → **Blueprint**.
-2. Pick the `work-deepti/orbit-X` repository and branch `main`.
+2. Pick the `aditya-pandey/orbit-x` repository and branch `main`.
    - If you can't see it, click **Configure GitHub** and give Render access to it.
 3. Render reads `render.yaml` and asks for three values:
 

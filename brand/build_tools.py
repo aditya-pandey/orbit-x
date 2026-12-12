@@ -1,4 +1,4 @@
-# Draws the twelve tool marks of orbit experience. Run: python3 brand/build_tools.py
+# Draws the thirteen tool marks of orbit experience. Run: python3 brand/build_tools.py
 #
 # One idea for the family: the marigold dot is the person, and it never moves.
 # It sits at half past one, where it sits in the orbit mark. The flat ink
@@ -35,11 +35,13 @@ MARKS = {
     "journeys": band(f"M56 204H120A64.6 64.6 0 0 0 {X} 139.4V118") + disc(56, 204, 34),
     # The same way, made hard work.
     "friction": band("M32 214L72 140L114 196L154 122", 36),
-    # Cover, with room for the person in it.
     # Any question, asked of the data: two axes and what lands between them.
     "explore":  band("M44 60V212H196", 36) + disc(104, 156, 26) + disc(150, 120, 22),
     # One person, in focus: the frame's last corner is the person.
+    # Who looks, and at what: an eye on the app.
+    "traffic":  band("M30 154Q110 74 190 154Q110 234 30 154Z", 26) + disc(110, 154, 26),
     "people":   band("M40 96V40H96", 30) + band("M40 160V216H96", 30) + band("M160 216H216V160", 30),
+    # Cover, with room for the person in it.
     "trust":    solid("M40 44H138.4A52 52 0 0 0 200 121V130C200 178 164 212 120 230C76 212 40 178 40 130Z"),
 }
 

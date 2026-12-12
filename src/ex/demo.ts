@@ -115,6 +115,8 @@ export async function seedDemo(): Promise<{ people: number; runs: number; events
   }
 
   let runs = 0;
+  // Each attempt, for the screens made at the end (Traffic).
+  const seen: { at: number; ended: number; source: string; person: string; task: string }[] = [];
   for (const shape of SHAPES) {
     const pool_: [Person, number][] = people.filter((p) => !shape.only || shape.only.includes(p.persona)).map((p) => [p, p.uses]);
     const total = Math.round((shape.perWeek * DAYS) / 7);
@@ -139,6 +141,7 @@ export async function seedDemo(): Promise<{ people: number; runs: number; events
       const ended = at + minutes * 60_000;
       if (random() < value("fail") * hard) rows.push(["error.shown", at + (ended - at) / 2, source, person.id, { code: shape.errors[Math.floor(random() ** 2 * shape.errors.length)], screen: shape.task, taskRunId: run }]);
       const finished = random() < 1 - (1 - value("finish")) * hard;
+      seen.push({ at, ended, source, person: person.id, task: shape.task });
       const steps = Math.max(1, Math.round(skewed(value("steps") * hard, 0.25)));
       if (!finished) {
         rows.push(["task.abandoned", at + (ended - at) * random(), source, person.id, { task: shape.task, taskRunId: run, atStep: pick(shape.stops), clicks: Math.ceil(steps / 2), ms: Math.round(minutes * 30_000) }]);
@@ -204,6 +207,33 @@ export async function seedDemo(): Promise<{ people: number; runs: number; events
         at += pause;
         i += 1;
       }
+    }
+  }
+
+  // Screens people opened, for Traffic: each task's own screen, usually after
+  // the home screen, and visits that were only a look around. Made last, so
+  // everything above comes out exactly as it did before views were added.
+  const SCREEN: Record<string, string> = {
+    view_payslip: "/money-services", withdraw_pf: "/money-services", apply_leave: "/leave-apply", regularise_attendance: "/attendance",
+    approve_request: "/inbox", book_meeting: "/meeting", invite_visitor: "/workplace-services", claim_expense: "/money-services",
+    raise_case: "/health-help", onboarding_step: "/onboarding",
+  };
+  const LOOKS: [string, number][] = [["/", 10], ["/inbox", 5], ["/me", 3], ["/money-services", 3], ["/search", 2], ["/leave-apply", 2], ["/meeting", 1], ["/health-help", 1], ["/workplace-services", 1]];
+  const view = (at: number, source: string, person: string, screen: string) => { if (at < now) rows.push(["screen.viewed", at, source, person, { screen }]); };
+  for (const r of seen) {
+    // NEEV is its own portal: its pages aren't One App screens.
+    if (r.source === "neev-portal") continue;
+    if (random() < 0.7) view(r.at - (10 + random() * 50) * 1000, r.source, r.person, "/");
+    view(r.at, r.source, r.person, SCREEN[r.task] ?? "/");
+    if (random() < 0.4) view(r.ended + (5 + random() * 60) * 1000, r.source, r.person, pick(LOOKS));
+  }
+  for (const p of people) {
+    const looks = Math.round(((p.uses * DAYS) / 7) * 0.5 * random());
+    for (let i = 0; i < looks; i++) {
+      let at = workMoment(random() * DAYS, p.shift);
+      const source = random() < p.kiosk ? "orbit-kiosk" : random() < 0.6 ? "orbit-mobile" : "orbit-web";
+      const screens = 1 + Math.floor(random() ** 1.6 * 4);
+      for (let k = 0; k < screens; k++) { view(at, source, p.id, k === 0 ? "/" : pick(LOOKS)); at += (8 + random() * 70) * 1000; }
     }
   }
 

@@ -5,7 +5,11 @@
 // Filters can be combined, so this is also where a combination that would
 // point at a few people is caught (singlesOut).
 
-import { FILTER_KEYS, type FilterKey, type Instance } from "./score.ts";
+import { FILTER_KEYS, type FilterKey } from "./score.ts";
+
+// Anything counted per person and filtered by group: a task attempt
+// (Instance) or a visit (traffic.ts).
+export type Grouped = { person: string } & Record<FilterKey, string>;
 
 export const DAY = 86_400_000;
 export const PERIODS = [7, 28, 84];
@@ -18,16 +22,16 @@ export type Scope = { days: number; end: number | null; filter: Filter };
 export const keysOf = (filter: Filter) => FILTER_KEYS.filter((k) => filter[k] !== undefined);
 export const matches = (filter: Filter) => {
   const keys = keysOf(filter);
-  return (r: Instance) => keys.every((k) => r[k] === filter[k]);
+  return (r: Grouped) => keys.every((k) => r[k] === filter[k]);
 };
 export const scopeKey = (s: Scope) => `${s.days}|${s.end ?? "now"}|${keysOf(s.filter).map((k) => `${k}=${s.filter[k]}`).join("&")}`;
 
-const peopleIn = (rows: Instance[]) => new Set(rows.map((r) => r.person));
+const peopleIn = (rows: Grouped[]) => new Set(rows.map((r) => r.person));
 
 // True when the filtered group has fewer than `least` people, or when taking
 // one filter away adds only 1 to `least` - 1 more. In that case comparing the
 // two views would describe those few people.
-export function singlesOut(rows: Instance[], filter: Filter, least: number): boolean {
+export function singlesOut(rows: Grouped[], filter: Filter, least: number): boolean {
   const mine = peopleIn(rows.filter(matches(filter)));
   if (mine.size < least) return true;
   return keysOf(filter).some((key) => {

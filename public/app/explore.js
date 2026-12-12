@@ -15,7 +15,7 @@
 import { el, fetchJson, formatNumber, icon } from "/app/console.js";
 import { duration, hint, minutes, readable, trend, whole } from "/app/ex.js";
 import { blank, drawFilters, labelFor, linkTo, queryOf, useLabels, withFilters } from "/app/filters.js";
-import { card, rankedBars } from "/app/charts.js";
+import { card, rankedBars, rings, shareRing } from "/app/charts.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -647,41 +647,68 @@ function table(answer, kids) {
 
 // ---------- The chart above the table ----------
 
+// Each kind of number gets the chart that reads at a glance:
+// a score or a percentage has a top, so each row is a ring filled to it;
+// tasks add up to a whole, so they share one ring; people can be in more
+// than one row, so each row is a ring of the share of everyone; times and
+// steps have no top, so they stay bars. Weeks are always a line.
+const chosen = (metrics) => metrics.find((x) => x.key === view.chartMetric) ?? metrics[0];
+
 function chart(answer) {
   const metrics = answer.metrics;
-  const m = metrics.find((x) => x.key === view.chartMetric) ?? metrics[0];
+  const m = chosen(metrics);
   const visible = answer.rows.filter((r) => !r.hidden && r.values[m.key] !== null);
   if (view.rows === "week") {
     const points = [...answer.rows].sort((a, b) => (a.key < b.key ? -1 : 1)).map((r) => ({ end: `${r.key}T00:00:00Z`, value: r.hidden ? null : r.values[m.key] }));
     return trend(points, { name: m.name, height: 230, format: (v) => format(m.unit, v) ?? "–", length: { days: 7 } });
   }
+  const nameOf = (r) => valueName(view.rows, r.key, answer.names);
+  const tip = (r) => [nameOf(r), ...metrics.map((x) => `${x.name}: ${format(x.unit, r.values[x.key]) ?? "not enough data"}${r.thin.includes(x.key) ? " (few readings)" : ""}`)];
+  const box = el("div", "ex-chart");
+  if (m.key === "tasks") {
+    const list = ordered(visible, view.rows, { key: m.key, desc: true }, answer.names);
+    if (!list.length) return el("p", "quiet-note", "Nothing to chart yet.");
+    box.append(shareRing(list.map((r) => ({ name: nameOf(r), value: r.values[m.key], tip: tip(r) })), { total: answer.total.values[m.key], noun: "tasks" }));
+    return box;
+  }
   const sort = sortOf(metrics);
   const list = ordered(visible, view.rows, sort.key === "name" || sort.key === m.key ? sort : { key: m.key, desc: true }, answer.names).slice(0, 12);
   if (!list.length) return el("p", "quiet-note", "Nothing to chart yet.");
-  const box = el("div", "ex-chart");
-  box.append(rankedBars(list.map((r) => ({
-    name: valueName(view.rows, r.key, answer.names), value: r.values[m.key], text: format(m.unit, r.values[m.key]),
-    tip: [valueName(view.rows, r.key, answer.names), ...metrics.map((x) => `${x.name}: ${format(x.unit, r.values[x.key]) ?? "not enough data"}${r.thin.includes(x.key) ? " (few readings)" : ""}`)],
-  })), m.unit === "percent" || m.unit === "score" ? { most: 100 } : {}));
+  if (m.unit === "score" || m.unit === "percent") {
+    box.append(rings(list.map((r) => ({
+      name: nameOf(r), value: r.values[m.key], text: format(m.unit, r.values[m.key]), tip: tip(r),
+      poor: m.unit === "score" && r.values[m.key] < 50,
+    }))));
+  } else if (m.key === "people" && answer.total.values.people) {
+    const all = answer.total.values.people;
+    box.append(rings(list.map((r) => ({
+      name: nameOf(r), value: (100 * r.values.people) / all, text: `${Math.round((100 * r.values.people) / all)}%`,
+      sub: `${formatNumber(r.values.people)} people`, tip: tip(r),
+    }))));
+    box.append(el("p", "quiet-note", `Each ring is the share of all ${formatNumber(all)} people. One person can be in more than one.`));
+  } else {
+    box.append(rankedBars(list.map((r) => ({ name: nameOf(r), value: r.values[m.key], text: format(m.unit, r.values[m.key]), tip: tip(r) }))));
+  }
   if (visible.length > 12) box.append(el("p", "quiet-note", `The first 12 of ${visible.length} rows, in the table's order.`));
   return box;
 }
 
+// The metric to chart, as a segmented control; and a button to hide the chart.
 function chartControls(answer) {
   const box = el("div", "ex-chart-controls");
   if (view.chart !== "off" && answer.metrics.length > 1) {
-    const pick = el("select");
+    const pick = el("div", "segmented ex-chart-pick");
+    pick.setAttribute("role", "group");
     pick.setAttribute("aria-label", "Metric to chart");
+    const now = chosen(answer.metrics);
     for (const m of answer.metrics) {
-      const o = el("option", "", m.name);
-      o.value = m.key;
-      o.selected = m.key === (view.chartMetric ?? answer.metrics[0].key);
-      pick.append(o);
+      const b = el("button", "", m.name);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(m === now));
+      b.addEventListener("click", () => { view.chartMetric = m.key; redraw(); });
+      pick.append(b);
     }
-    pick.addEventListener("change", () => { view.chartMetric = pick.value; redraw(); });
-    const label = el("label", "ex-chart-pick");
-    label.append(el("span", "", "Chart"), pick);
-    box.append(label);
+    box.append(pick);
   }
   const toggle = el("button", "ghost sm", view.chart === "off" ? "Show chart" : "Hide chart");
   toggle.type = "button";

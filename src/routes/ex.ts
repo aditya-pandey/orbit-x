@@ -3,6 +3,7 @@
 //   GET  /api/ex/journeys/:id   one journey and its tasks
 //   GET  /api/ex/friction       opportunities, best first
 //   GET  /api/ex/pulse          when and where work happens
+//   GET  /api/ex/traffic        people, visits, views and screens (src/ex/traffic.ts)
 //   GET  /api/ex/profiles       how each group fares (dates only)
 //   GET  /api/ex/graph, /api/ex/signals   presets only: ?days=7, 28 or 84
 //   The first five take dates (?days=28, or ?from=&to=), and the first four
@@ -30,6 +31,7 @@ import { frictionReport, indexReport, journeyReport, readinessReport } from "../
 import { readScope } from "../ex/scope.ts";
 import { endFix, fixesReport, fixProblem, removeFix, startFix } from "../ex/fixes.ts";
 import { graphReport, profilesReport, pulseReport, signalsReport } from "../ex/insight.ts";
+import { trafficReport } from "../ex/traffic.ts";
 import { groupsOnly, MIN_PEOPLE } from "../ex/guard.ts";
 import { forgetPerson } from "../privacy.ts";
 import { askProblem, exploreReport, type Ask, type Rule } from "../ex/explore.ts";
@@ -49,7 +51,7 @@ const noMethod = (reply: FastifyReply) =>
 export async function exRoutes(app: FastifyInstance): Promise<void> {
   const scopeOf = (query: Query) => readScope(query, currentSpace().settings.timeZone);
   for (const [path, report] of [
-    ["/api/ex/index", indexReport], ["/api/ex/friction", frictionReport], ["/api/ex/pulse", pulseReport],
+    ["/api/ex/index", indexReport], ["/api/ex/friction", frictionReport], ["/api/ex/pulse", pulseReport], ["/api/ex/traffic", trafficReport],
     ["/api/ex/profiles", profilesReport], ["/api/ex/graph", graphReport], ["/api/ex/signals", signalsReport],
   ] as const) {
     app.get<{ Querystring: Query }>(path, async (request, reply) => {
