@@ -1,320 +1,290 @@
-# Show it working: a test copy on Render with the One App phone app
+# Free trial: a link anyone can try
 
-For whoever sets up a live demo: orbit experience on the internet, the One App phone app (an APK) sending to it, and the console showing each tap as it lands. Allow about two hours, most of it waiting for builds.
+For whoever sets up a free trial: One App's website and orbit experience on the internet, so you can send two or three people a link, they try One App once, and their signals fill orbit experience. Everything here is free. It takes about an hour, most of it waiting for builds.
 
-**This is a test, not the pilot.** It runs in Singapore, on a free database that Render deletes after 30 days. Use the made-up people One App already has (Priya Singh, Rohit Verma…), never real employees. The real pilot follows [deploy.md](deploy.md) once IT Security agrees where it runs.
+**Use only One App's made-up people** (Priya Singh, Rohit Verma…), never real employees. The free services run in Singapore; the real pilot runs in Mumbai and follows [deploy.md](deploy.md).
 
-If you know Adobe: Part B is setting up the Experience Platform org, Part C is creating the datastream, Part D is adding the Web SDK to the app, and Part G is watching events arrive in Assurance.
+**Nothing here is thrown away later.**
+- This is the same container, database design and set-up script the pilot uses.
+- Moving up means copying the database to a Mumbai Postgres (`pg_dump`, then `pg_restore`), keeping the same `IDENTITY_SECRET`, and deploying the same `Dockerfile` there.
 
 ---
 
 ## What you end up with
 
 ```
- Android phone (orbit APK)
-   │  taps, task timings ──────────────────────────────┐
-   │  sign-in, leave, approvals                        ▼
-   └──► One App server  ── leave applied, approved ──► orbit experience  ◄── you, in a browser
-        one-app-bff.onrender.com                       orbit-experience.onrender.com/app
-        (already there)                                (new: Part B)
+ tester's browser
+   │
+   ├─► One App website        https://one-app-web.onrender.com     (new, step 6)
+   │      │
+   │      ├─► One App server  https://one-app-bff.onrender.com      (already there)
+   │      │        │ leave applied, approved…
+   │      ▼        ▼
+   └──────► orbit experience  https://orbit-experience.onrender.com (new, step 4)
+                   │
+                   ▼
+              Neon Postgres (Singapore, free)                        (new, step 1)
 ```
 
-The phone sends two kinds of signals:
+| Part | Where | Free limits that matter |
+|---|---|---|
+| orbit experience | Render, free web service | Sleeps after 15 quiet minutes. The next visit wakes it in about a minute. |
+| Its database | Neon, free | 1 GB. A thousand signals use under 1 MB, and the demo data about 85 MB. Doesn't expire. |
+| One App website | Render, free static site | Never sleeps |
+| One App server | Render, free (as now) | Sleeps like orbit experience. With no disk, it **forgets its own data** (leave requests and so on) each time it sleeps. orbit experience keeps every signal. |
 
-- **Signals from the phone itself:** which screen is open, when a task starts and finishes, how many taps it took and how long.
-- **Signals from One App's server:** what really happened in the company system, such as leave applied or a request approved, and how many hours that took.
+Keep a note open as you go. You'll fill in four things:
 
-Both arrive at orbit experience. The console shows them live.
-
-| Part | What | Time | Cost |
-|---|---|---|---|
-| A | Put orbit experience's code on GitHub, make the console password | 10 min | |
-| B | Create orbit experience on Render | 15 min | Starter service, about US$7 a month, billed by the second. Delete it after. |
-| C | Set up the workspace, keys and demo data | 10 min | |
-| D | Four small changes in One App's code | 20 min | |
-| E | Connect One App's server | 10 min | |
-| F | Build and install the APK | 30 min | Free EAS build |
-| G | The demo | 15 min | |
-
-Write your orbit experience address on a sticky note when you get it in step B4. This guide calls it **ORBIT_URL**, for example `https://orbit-experience.onrender.com`.
+| Name in this guide | What it is | Example |
+|---|---|---|
+| **NEON_URL** | The database address | `postgresql://neondb_owner:…@ep-…ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require` |
+| **ORBIT_URL** | orbit experience's address | `https://orbit-experience.onrender.com` |
+| **WEB_URL** | One App website's address | `https://one-app-web.onrender.com` |
+| The keys | Printed in step 7 | `orb_server_…`, `orb_web_…` |
 
 ---
 
-## A. Prepare orbit experience
+## 1. Make the database (Neon), 5 minutes
 
-**A1. Push the code to GitHub.** Render builds from GitHub, not from your laptop. orbit experience's repository is `github.com/work-deepti/orbit-X`, and most of the work is not committed yet.
+1. Go to [neon.com](https://neon.com) and sign up with GitHub. No card is needed.
+2. Create a project:
+   - name: `orbit-x-trial`;
+   - region: **AWS Asia Pacific (Singapore)**;
+   - Postgres version: the default.
+3. Click **Connect**. Switch **Connection pooling off**, so the host has no `-pooler` in it, then copy the address. That's **NEON_URL**.
+
+   It must be the direct address. orbit experience keeps one connection open to hear about new keys, and a pooled connection breaks that.
+
+## 2. Make your secrets, 5 minutes
+
+In a terminal, in the orbit experience folder:
 
 ```sh
-cd "~/Code/Side Projects/orbit-experience"
-git status                      # .env must NOT be listed; it is ignored on purpose
+cd "$HOME/Code/Side Projects/orbit-experience"
+npm run hash-password        # type a console password (12+ characters) twice; it prints scrypt$…
+openssl rand -hex 32         # prints 64 letters and digits: this is your IDENTITY_SECRET
+```
+
+Put the password, the `scrypt$…` line and the `IDENTITY_SECRET` in your password manager.
+
+Then make a file called `.env.trial` in the same folder, holding exactly two lines:
+
+```
+DATABASE_URL=NEON_URL
+IDENTITY_SECRET=the 64 characters from openssl
+```
+
+Git ignores `.env.*` files, so this never goes to GitHub. Your laptop uses it in step 7 to set up the same database the server uses.
+
+## 3. Put orbit experience on GitHub, 2 minutes
+
+Render builds from GitHub.
+
+```sh
+git status                   # .env and .env.trial must NOT be listed
 git add -A
 git commit -m "orbit experience: console, EX index, deploy files"
 git push origin main
 ```
 
-**A2. Make the console password.**
+## 4. Create orbit experience on Render, 10 minutes
+
+1. In the [Render dashboard](https://dashboard.render.com), click **New** → **Blueprint**.
+2. Pick the `work-deepti/orbit-X` repository and branch `main`.
+   - If you can't see it, click **Configure GitHub** and give Render access to it.
+3. Render reads `render.yaml` and asks for three values:
+
+   | Key | Paste |
+   |---|---|
+   | `ADMIN_PASSWORD_HASH` | the `scrypt$…` line |
+   | `IDENTITY_SECRET` | the 64 characters, the **same** as in `.env.trial` |
+   | `DATABASE_URL` | NEON_URL |
+
+   Click **Apply**.
+4. Wait about 5 minutes. The **Logs** show `applied control …` lines, then the server starting.
+5. The address at the top of the service page is **ORBIT_URL**. Check it:
+   - `ORBIT_URL/healthz` says `{"ok":true}`;
+   - at `ORBIT_URL/app`, you can sign in as `admin` with your password.
+
+## 5. Get One App ready, 10 minutes
+
+In `$HOME/Code/Side Projects/one-app`:
+
+1. **Stop Render switching One App's server back to "send nothing".** In `render.yaml`, change:
+
+   ```yaml
+         - key: ADAPTER_EXPERIENCE
+           value: noop
+   ```
+
+   to:
+
+   ```yaml
+         - key: ADAPTER_EXPERIENCE
+           value: http
+         - key: EXPERIENCE_URL
+           value: ORBIT_URL
+         - key: EXPERIENCE_SERVER_KEY
+           sync: false
+   ```
+
+2. **Commit and push everything.** This includes the task-timing work that is still only on your laptop; without it, approvals never report how long they took.
+
+   ```sh
+   npm run typecheck && npm test
+   git add -A                 # or name files, if inspiration/ shouldn't go to GitHub
+   git commit -m "experience: connect to orbit experience trial"
+   git push
+   ```
+
+The website needs no code change. Its settings come in step 8.
+
+## 6. Create One App's website on Render, 5 minutes
+
+1. In Render, click **New** → **Static Site**, then pick One App's repository (`aditya-pandey/ex-oneapp`).
+2. Fill in:
+
+   | Field | Value |
+   |---|---|
+   | Name | `one-app-web` |
+   | Branch | `main` |
+   | Build command | `npm ci && npm run build -w @one/web` |
+   | Publish directory | `apps/web/dist` |
+
+3. Click **Create Static Site**.
+   - This first build won't reach anything yet, because its settings come in step 8. That's fine.
+   - Its address is **WEB_URL**.
+4. Open **Redirects/Rewrites** and add one rule, so a page link like `WEB_URL/leave` works when opened directly:
+   - Source `/*`
+   - Destination `/index.html`
+   - Action **Rewrite**
+
+## 7. Set up the workspace, keys and demo data, 10 minutes
+
+On your laptop, in the orbit experience folder:
 
 ```sh
-npm run hash-password
+ENV_FILE=.env.trial node scripts/go-live.ts --url ORBIT_URL --web-origin WEB_URL
 ```
 
-Type a password of at least 12 characters, twice. It prints a line starting `scrypt$`: that's the **hash**. Keep the password in your password manager; you'll paste the hash in B2. The server never sees the password itself.
+It creates the Maruti Suzuki workspace, allows the website to send to it, loads the signal types and the scoring method, and prints a block headed **Paste into One App**.
 
-## B. Create orbit experience on Render
+**Copy that block into your password manager now.** The keys are shown only once. Running it again is safe and keeps them.
 
-**B1.** In the [Render dashboard](https://dashboard.render.com), click **New** → **Blueprint**.
-
-**B2.** Connect the `work-deepti/orbit-X` repository, and pick branch `main`.
-
-- If you can't see it, click **Configure GitHub** and give Render access to that repository.
-- It lives under the `work-deepti` account, which may not be the GitHub account Render already uses.
-
-**B3.** Render reads `render.yaml` and lists two things:
-
-- **orbit-experience**, a web service;
-- **orbit-experience-db**, a Postgres database.
-
-It asks for one value, `ADMIN_PASSWORD_HASH`: paste the `scrypt$…` line from A2. Click **Apply**.
-
-**B4.** Wait about five minutes.
-
-- Render makes the database first, then builds the container.
-- In the service's **Logs** you'll see lines like `applied control …`, then the server starting.
-- The address is at the top of the service page. That's your **ORBIT_URL**. If the name was taken, Render adds a few letters to it, so use exactly what it shows.
-
-**B5. Check it.**
-
-- Open `ORBIT_URL/healthz`. It should say `{"ok":true}`.
-- Open `ORBIT_URL/app` and sign in as `admin` with your password from A2.
-- The console is empty for now; that's expected.
-
-**B6.** In the service's **Environment** tab, copy `IDENTITY_SECRET` into your password manager. It only matters if you ever move this data, but it can't be recovered later.
-
-## C. Set up the workspace, keys and demo data
-
-**C1.** On the service page, open the **Shell** tab. It's on paid plans only, which is one reason `render.yaml` uses Starter. Run:
+Then fill the **Demo** area with twelve weeks of made-up data, so the score pages have something to show. Run these one at a time; the last takes a few minutes over the internet:
 
 ```sh
-cd /app && node scripts/go-live.ts --url ORBIT_URL
+ENV_FILE=.env.trial node scripts/workspace.ts sandbox msil/demo
+ENV_FILE=.env.trial node scripts/configure.ts packs/msil-orbit.json --space msil/demo
+ENV_FILE=.env.trial node scripts/ex.ts method methods/msil.json --space msil/demo
+ENV_FILE=.env.trial node scripts/ex.ts demo --space msil/demo
 ```
 
-Replace `ORBIT_URL` with yours, with no `/app` on the end. It creates the Maruti Suzuki workspace, loads the signal types and the scoring method, and issues new keys. It ends with a block headed **Paste into One App**.
+## 8. Connect One App, 10 minutes
 
-**C2. Copy that whole block into your password manager now.** The keys are shown only once. You need three of them:
+**One App's server:**
 
-| Line | Used in |
-|---|---|
-| `EXPERIENCE_SERVER_KEY=orb_server_…` | E1, One App's server |
-| `EXPO_PUBLIC_EXPERIENCE_URL=…` | D2, the phone app |
-| `EXPO_PUBLIC_EXPERIENCE_KEY=orb_mobile_…` | D2, the phone app |
+1. In Render, open **one-app-bff** → **Environment**, and set:
 
-**C3. Fill the Demo area with twelve weeks of made-up data,** so the score pages have something to show. In the same Shell, run these four commands one at a time:
+   | Key | Value |
+   |---|---|
+   | `ADAPTER_EXPERIENCE` | `http` |
+   | `EXPERIENCE_URL` | ORBIT_URL |
+   | `EXPERIENCE_SERVER_KEY` | the `orb_server_…` key |
 
-```sh
-node scripts/workspace.ts sandbox msil/demo
-node scripts/configure.ts packs/msil-orbit.json --space msil/demo
-node scripts/ex.ts method methods/msil.json --space msil/demo
-node scripts/ex.ts demo --space msil/demo
-```
+2. Click **Save, rebuild and deploy**.
 
-The last one takes a minute or two and ends with a list of journeys and scores.
+If Render offers to sync the Blueprint instead, accept it and paste the same key.
 
-- Refresh the console and switch from **Live** to **Demo**.
-- Today, Journeys and Explore now have charts.
-- **Live** stays empty until the phone sends something.
+**One App's website:**
 
-## D. Change One App's code
+1. In Render, open **one-app-web** → **Environment**, and add:
 
-Do these in `~/Code/Side Projects/one-app`.
+   | Key | Value |
+   |---|---|
+   | `VITE_API_URL` | `https://one-app-bff.onrender.com` |
+   | `VITE_EXPERIENCE_URL` | ORBIT_URL followed by `/collect` |
+   | `VITE_EXPERIENCE_KEY` | the `orb_web_…` key |
 
-**D1. Let the phone actually send (required).** Today the phone app never sends anything, even after the person says yes to "Help improve orbit". It remembers the answer but never tells the sending code. Without this fix, the APK sends nothing.
+2. Click **Manual Deploy** → **Clear build cache & deploy**.
 
-In `apps/mobile/src/lib/experience.ts`, add a second import under the first:
+These values are fixed into the site when it is built, so every later change needs another deploy.
 
-```ts
-import { session } from "./api.ts";
-import { prefsStore } from "./prefs.ts";
-```
+## 9. Try it yourself, then send the link
 
-Further down, in `postEvent`, change one line:
+1. Wake everything: open `https://one-app-bff.onrender.com/healthz` and `ORBIT_URL/healthz`, and wait until both answer.
+2. In one tab, open `ORBIT_URL/app`. Choose **Live**, then **Data → Signals**.
+3. In another tab, open **WEB_URL**:
+   - pick **Priya Singh**;
+   - say **Allow** to "Help improve orbit" (nothing is sent without it);
+   - apply for leave.
+4. Within seconds, **Arriving now** shows:
+   - the screens;
+   - `Started task "apply_leave"`;
+   - `Completed "apply_leave" in … clicks (…s)`;
+   - the server's `leave.applied`.
 
-```ts
-// before
-  if (!consent) return;
-// after
-  if (!consent && !prefsStore.get().analyticsConsent) return;
-```
+   Under **Each app**, orbit Web and orbit BFF say **Sending**.
 
-Now the phone sends only when the person has turned on "Help improve orbit" (on first launch, or under **Me**), and stops when they turn it off.
+Then send this to your testers:
 
-**D2. Point the APK at orbit experience.** In `apps/mobile/eas.json`, find the `preview` build. Add two lines to its `env`, using the values from C2:
+> Please try orbit, our new employee app: **WEB_URL**
+> The first load can take a minute. Pick any person, allow "Help improve orbit", and try two things: apply for leave, and look at a payslip or book a meeting.
+> It uses made-up people, so nothing is real.
 
-```json
-"env": {
-  "EXPO_PUBLIC_API_URL": "https://one-app-bff.onrender.com",
-  "EXPO_PUBLIC_EXPERIENCE_URL": "ORBIT_URL",
-  "EXPO_PUBLIC_EXPERIENCE_KEY": "orb_mobile_…"
-}
-```
-
-`EXPO_PUBLIC_EXPERIENCE_URL` is the bare address, with no `/collect`; the app adds that itself. Without this line, the phone guesses the address from One App's server and gets it wrong.
-
-The mobile key can only *send* signals, and anyone can read it from inside an APK anyway, so it's fine in this file for a test. For the pilot, put it in EAS environment variables instead, and issue a fresh key.
-
-**D3. Stop Render from switching the server back to "send nothing".** In One App's `render.yaml`, change:
-
-```yaml
-# before
-      - key: ADAPTER_EXPERIENCE
-        value: noop
-# after
-      - key: ADAPTER_EXPERIENCE
-        value: http
-      - key: EXPERIENCE_URL
-        value: ORBIT_URL
-      - key: EXPERIENCE_SERVER_KEY
-        sync: false
-```
-
-Leave One App's `fly.toml` alone; it's for the pilot, not this test.
-
-**D4. Check, then commit and push everything.** This includes the 35 task-timing changes that are still only on your laptop:
-
-```sh
-npm run typecheck
-npm test
-git add -A
-git commit -m "experience: send phone signals after consent; point test build at orbit experience"
-git push
-```
-
-`git add -A` also picks up the `inspiration/` folder. If that shouldn't go to GitHub, add the other files by name instead.
-
-The push matters for two reasons:
-
-- One App's server on Render rebuilds from GitHub, and the server half of task timing (`task-runs.ts`) isn't there yet. Without it, approvals never report their **Turnaround** in hours.
-- The APK in F is built from these files too.
-
-## E. Connect One App's server
-
-**E1.** In Render, open **one-app-bff** → **Environment**, and set:
-
-| Key | Value |
-|---|---|
-| `ADAPTER_EXPERIENCE` | `http` |
-| `EXPERIENCE_URL` | ORBIT_URL |
-| `EXPERIENCE_SERVER_KEY` | the `orb_server_…` key from C2 |
-
-Click **Save, rebuild and deploy**.
-
-If Render instead offers to sync the Blueprint (because of D3), accept it. It asks for `EXPERIENCE_SERVER_KEY`; paste the same key.
-
-**E2.** When the deploy finishes, open `https://one-app-bff.onrender.com/healthz`. It should say ok.
-
-## F. Build and install the APK
-
-**F1.**
-
-```sh
-cd apps/mobile
-npx eas-cli login        # the Expo account that owns the project (aditya-pandey)
-npm run build:apk        # = eas build -p android --profile preview
-```
-
-It uploads the project and builds in Expo's cloud, which takes 15 to 25 minutes. It ends with a link and a QR code.
-
-**F2.** On the Android phone, open the link and download the APK.
-
-- When Android asks, allow installs from your browser.
-- If an older orbit build is installed, this one installs over it.
-
-**F3.** Don't use `npm run ota` (`eas update`) for this test.
-
-- An update is built on your laptop, and it would leave out the two addresses from D2. The phone would go back to sending nothing.
-- To change anything, build a new APK.
-
-## G. The demo
-
-**Two minutes before:**
-
-- Open `https://one-app-bff.onrender.com/healthz` in a browser. One App's server is on Render's free plan, which sleeps after 15 quiet minutes and takes up to a minute to wake.
-- Open the console at `ORBIT_URL/app`. Choose **Live**, then **Data → Signals**. Keep it on the screen you're sharing.
-
-**G1. Sign in on the phone** as **Priya Singh** (Employee · Plant).
-
-- On the first-launch screens, turn on **Help improve orbit**.
-- If you skipped it, it's under **Me** → **Help improve orbit**.
-- Nothing is sent until this is on. That's the consent rule doing its job.
-
-**G2. Apply for leave:** choose dates, the type and a reason, then **Send**.
-
-In the console, **Arriving now** shows, within a few seconds:
-
-- `Viewed /leave-apply`
-- `Started task "apply_leave"`
-- `Completed "apply_leave" in 6 clicks (41.3s)`, with your own numbers
-- the server's own `leave.applied`
-
-Under **Each app**, orbit Mobile and orbit BFF change to **Sending**.
-
-**G3. Show a drop-off.** Open **Book a meeting**, tap one suggestion, then go back. The feed shows `Dropped off "book_meeting" at describe_meeting`. This is how orbit sees where people give up.
-
-**G4. Show turnaround.** Sign out, then sign in as **Rohit Verma** (Manager), Priya's manager. In **Inbox**, approve her leave. The feed shows the approval, then `Done after … hours`: the time from her request to his decision. Here that's a few minutes, so close to 0; with real requests it's what **Turnaround** measures.
-
-**G5. Show a person.** Open **People** and pick the top name under recently active.
-
-- Their profile shows the screens they used, each task they tried compared with everyone else, and their signals as they arrive.
-- It's stored under a pseudonym; the staff ID never reaches the database.
-
-**G6. Show what it becomes.** Switch to **Demo**, then open Today and Journeys.
-
-- These are the same pages, filled with twelve weeks of made-up data.
-- With only your test taps, Live shows no scores. That's deliberate:
-  - a task needs **30 attempts** before it gets a score;
-  - a group needs **10 people** before it is shown, so nobody can be singled out.
-
-## What the phone measures
-
-Each task has one ID from start to finish, so the steps of one attempt stay together.
-
-| Signal | When | What it carries | Feeds |
-|---|---|---|---|
-| `task.started` | The task's screen opens, or the person first touches the form | Which task | Completion |
-| `task.completed` | The task succeeds | **Taps**: each button or field used in the task. **Time** from start to finish, up to 1 hour. | Effort, completion |
-| `task.abandoned` | The person leaves, or presses cancel | Taps, time, and **the step where they stopped** | Completion, "where people stop" |
-| `error.shown` | An error appears during a task | A short error code only, never the message | Reliability |
-| `request.resolved` | A manager decides (sent by One App's server) | Outcome, and **hours** from request to decision | Speed (Turnaround) |
-| `screen.viewed` | Every screen | The screen's path | Journeys, People |
-| `pulse.answered` | The person rates a task | Helpful or not, 1 to 5 | Sentiment |
-
-Taps and time are counted **only inside a task**, not across the whole app. Scrolling isn't counted.
-
-Seven tasks are measured on the phone today:
-
-- view payslip, apply leave, approve a request, book a meeting, invite a visitor, claim an expense, raise a case.
-
-Three have no One App screen yet:
-
-- withdraw PF, regularise attendance, onboarding step.
-
-Two signals the score uses are not sent by the phone yet. Their parts of the score stay blank, and the score says so rather than guessing:
-
-- **Ratings (`pulse.answered`)** are asked only on the website, so phone sentiment stays blank.
-- **App switches**, meaning leaving for another app mid-task, are never reported, so continuity stays blank.
+**To see the Live Overview fill up:**
+- it needs **10 different people who each tried a task**;
+- with three testers, ask each to sign out and do one task as three or four different people;
+- until then, the empty page says how many so far;
+- scores per task need 30 attempts each, so the **Demo** area is where to show the full score pages.
 
 ## When something doesn't show
 
 | You see | Likely cause | Fix |
 |---|---|---|
-| Nothing at all from the phone | "Help improve orbit" is off, or the APK was built before D1 and D2 | Turn it on under **Me**. Otherwise rebuild (F). |
-| Phone signals arrive, but orbit BFF says **Nothing yet** | One App's server still has `noop`, or it was deployed before E1 | Check E1, and the deploy's logs |
-| Phone can't sign in | One App's server is asleep | Open its `/healthz`, wait a minute, try again |
-| The **Logs** of orbit experience show `INVALID_SOURCE_KEY` | A key was copied wrong | Settings → Connected apps → ⋯ → **New key**, then redo D2 and F (phone) or E1 (server) |
-| Shell says `could not find msil/demo` | C3's commands ran out of order | Run them again, in order |
-| The service never becomes healthy | `ADMIN_PASSWORD_HASH` is missing or was cut short | Environment tab: paste the whole `scrypt$…` line again |
+| The website loads, but nothing arrives | "Help improve orbit" wasn't allowed, or the site was built before step 8 | Allow it (also under **Me**). Otherwise redeploy the site with **Clear build cache**. |
+| Browser console says blocked by CORS | WEB_URL isn't allowed | Run step 7's first command again with the exact WEB_URL, with no `/` on the end |
+| Website can't sign in | One App's server is asleep | Open its `/healthz`, wait a minute, try again |
+| orbit BFF says **Nothing yet** | One App's server still has `noop`, or it was deployed before step 8 | Check its Environment, and redeploy |
+| orbit experience won't start: "IDENTITY_SECRET must be set" | A value is missing in step 4 | Environment tab: add it, the same value as `.env.trial` |
+| Step 7 says it can't connect | NEON_URL is the pooled one, or Neon's project is asleep | Use the direct address, then run it again; Neon wakes in a second |
 
-## After the test
+## Optional: the phone app
 
-- In Render, open **orbit-experience** → **Settings** → **Delete**, and do the same for **orbit-experience-db**. The database deletes itself after 30 days in any case.
-- Put One App's server back to `noop`, or leave it pointing at the next set-up.
-- For the real pilot (Mumbai, backups, IT Security's sign-off), follow [deploy.md](deploy.md).
+The website is the easiest way to share. If you also want the APK to send signals:
+
+1. **Fix a bug first.** One App's phone app never sends anything today, even after the person says yes. In `apps/mobile/src/lib/experience.ts`:
+   - add `import { prefsStore } from "./prefs.ts";` under the `./api.ts` import;
+   - in `postEvent`, change `if (!consent) return;` to `if (!consent && !prefsStore.get().analyticsConsent) return;`.
+2. **Point the build at orbit experience.** In `apps/mobile/eas.json`, under `build.preview.env`, add:
+   - `"EXPO_PUBLIC_EXPERIENCE_URL": "ORBIT_URL"`, the bare address with no `/collect`;
+   - `"EXPO_PUBLIC_EXPERIENCE_KEY": "orb_mobile_…"`.
+3. **Commit, push, then build:**
+
+   ```sh
+   cd apps/mobile && npx eas-cli login && npm run build:apk
+   ```
+
+   Install the APK from the link it gives you. Don't use `npm run ota` for this test: an update built on your laptop leaves those two values out.
+
+## What the apps measure
+
+Each task attempt has one ID from start to finish:
+
+| Signal | When | What it carries |
+|---|---|---|
+| `task.started` | The task's page opens, or its form is first touched | Which task |
+| `task.completed` | It succeeds | Taps and fields used in the task, and time from start to finish (up to 1 hour) |
+| `task.abandoned` | The person leaves or cancels | Taps, time, and the step where they stopped |
+| `error.shown` | An error appears | A short code, never the message |
+| `request.resolved` | A manager decides (sent by One App's server) | Outcome, and hours from request to decision |
+| `pulse.answered` | The person rates a task (website only, for now) | Helpful or not |
+| `screen.viewed` | Every page | The page's path |
+
+Scrolling isn't counted. Three tasks have no One App screen yet: withdraw PF, regularise attendance, onboarding step.
+
+## After the trial
+
+- To keep it: carry on. Nothing expires.
+- To stop it: delete **orbit-experience** and **one-app-web** in Render, delete the Neon project, and set One App's server back to `noop`.
+- To move up to the pilot: follow [deploy.md](deploy.md). Copy the data over only if it's worth keeping, which for made-up people it usually isn't.

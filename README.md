@@ -20,7 +20,7 @@ Open http://localhost:3003/app. One App sends its signals to the same address.
 | `docs/orbit-implementation.html` | Managers | How an app joins, what it sends, where it runs, how data is kept, decisions, what is ready, the plan |
 | `docs/orbit-build-guide.html` | Junior developers | Build it from an empty folder in 15 steps, each with a check and the real file |
 | `docs/orbit-guide.html` | Beginners | Each change explained, with Adobe comparisons |
-| `docs/test-demo.md` | Whoever runs a live demo | A test copy on Render (Singapore, free database) with the One App APK sending to it, step by step, including the four One App changes |
+| `docs/test-demo.md` | Whoever runs a free trial | A link anyone can try: One App's website and orbit experience on free Render and Neon (Singapore), step by step, plus the optional APK |
 | `docs/deploy.md` | IT and the platform developer | Put it on a server (Fly in Mumbai for the pilot), make the secrets, run go-live, point One App at it, release, back up |
 | `packages/sdk/README.md` | App developers | Install the kit in a React Native or web app, mark tasks, consent, what it sends |
 | `HANDOFF.md` | The next developer | Set-up, rules, what to do next |

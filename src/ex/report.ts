@@ -301,8 +301,12 @@ const filtered = (scope: Scope) => keysOf(scope.filter).length > 0;
 // Whether this view must stay hidden, because it is about too few people.
 const hide = (everyone: Instance[], scope: Scope, method: Method) =>
   everyone.length > 0 && singlesOut(everyone, scope.filter, method.kMin);
+// peopleSoFar: how many different people tried a task in these dates, so an
+// empty page can say how far it is from showing. Only without filters: a
+// count under a filter could point at someone.
 const about = (scope: Scope, everyone: Instance[], method: Method) =>
-  ({ days: scope.days, filter: scope.filter, synthetic: isSynthetic(), method: publicMethod(method), choices: choices(everyone, method) });
+  ({ days: scope.days, filter: scope.filter, synthetic: isSynthetic(), method: publicMethod(method), choices: choices(everyone, method),
+     peopleSoFar: filtered(scope) ? null : new Set(everyone.map((r) => r.person)).size });
 
 // A journey's seven dimensions: its transactions' scores, weighted by use.
 function journeyDims(journey: Journey, scored: Scored): Record<Dimension, number | null> {
