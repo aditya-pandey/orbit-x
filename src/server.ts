@@ -31,7 +31,7 @@ import { setupRoutes } from "./routes/setup.ts";
 import { exRoutes } from "./routes/ex.ts";
 import { registerGuard } from "./ex/guard.ts";
 import { registerAudit } from "./audit.ts";
-import { scheduleProfileRefresh } from "./profiles.ts";
+import { refreshIfWaiting, scheduleProfileRefresh } from "./profiles.ts";
 import { startJourneyEngine } from "./journeys.ts";
 import { startRetention } from "./privacy.ts";
 import { allSpaces, forEachSpace, listenForChanges } from "./spaces.ts";
@@ -75,6 +75,14 @@ registerHardening(app);
 registerAuth(app);
 // Groups of 10 or more, never one person, on every console API.
 registerGuard(app);
+// Reports first finish a data refresh that is still waiting, so a page opened
+// right after a signal counts it. Needed where the processor pauses between
+// requests (Cloud Run billed per request, docs/gcp.md); harmless elsewhere.
+const FRESH_READS = /^\/api\/(ex\/|reports\/|segments|journeys|summary|profiles)/;
+app.addHook("preHandler", async (request) => {
+  if (request.method !== "GET" || !request.space) return;
+  if (FRESH_READS.test(request.url.split("?")[0] ?? "")) await refreshIfWaiting(request.log);
+});
 // Every change made through the console or its API, written to control.audit_log.
 registerAudit(app);
 

@@ -163,10 +163,14 @@ async function lookup(id: string): Promise<Lookup> {
   return { status: response.status, profile: body.profile };
 }
 
-// Profiles are rebuilt about 2 s after new events, so wait (up to 8 s) for a
-// rebuild that started after `since`, then return the looked-up profile.
+// Profiles are rebuilt about 2 s after new events, or at once when a report
+// is read first (server.ts), so wait (up to 8 s) for a rebuild that started
+// after `since`, then return the looked-up profile. refreshedAt comes from
+// the database's clock and `since` from this machine's; they can differ by a
+// few milliseconds (Postgres in Docker), so the first look waits half a second.
 async function lookupAfterRebuild(id: string, since: Date): Promise<Profile | undefined> {
   const deadline = Date.now() + 8000;
+  await new Promise((resolve) => setTimeout(resolve, 500));
   while (Date.now() < deadline) {
     const found = await lookup(id);
     if (found.profile && new Date(found.profile.refreshedAt) >= since) return found.profile;

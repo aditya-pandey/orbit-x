@@ -34,9 +34,11 @@
   --track: #ECEEF8; --weekend: #EEF0F7; --empty-cell: #F8F9FD; --hidden-cell: #E3E5EC; --grid: #E9ECF5;
   --poor: #DE6758; --mark-mid: #A5AAEC; --yes-cell: #DFE2F9;
   --scroll: #CDD0DD; --selection: #D9DCF8; --topbar-bg: rgb(243 245 251 / 80%); --tint: rgb(1 4 75 / 8%); --glass: rgb(255 255 255 / 70%);
-  /* Tooltips are liquid glass: a clear tint over a strong blur, a bright rim and a top highlight. */
-  --tip-bg: linear-gradient(140deg, rgb(255 255 255 / 74%), rgb(246 247 255 / 52%)); --tip-solid: #FFFFFF; --tip-rim: rgb(255 255 255 / 80%);
-  --tip-shadow: 0 12px 32px rgb(12 14 42 / 16%), 0 2px 6px rgb(12 14 42 / 8%), inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(12 14 42 / 6%);
+  /* Tooltips are indigo liquid glass: an indigo tint over a strong blur, a light rim and a top
+     highlight, white text. Opaque enough that white text passes 4.5:1 even over a white page. */
+  --tip-bg: linear-gradient(140deg, rgb(52 58 190 / 82%), rgb(18 22 120 / 78%)); --tip-solid: #1E2399; --tip-rim: rgb(255 255 255 / 30%);
+  --tip-shadow: 0 12px 32px rgb(23 28 143 / 28%), 0 2px 6px rgb(12 14 42 / 12%), inset 0 1px 0 rgb(255 255 255 / 38%), inset 0 -1px 0 rgb(0 0 0 / 18%);
+  --tip-ink: #FFFFFF; --tip-muted: rgb(255 255 255 / 88%);
   --dim-border: #A8D5C8; --dim-soft: #EEF8F4; --dim-ink: #1D5B4D; --dim-mark: #2E7D6B;
   --seg-border: #F0C3A6; --seg-soft: #FDF1E8; --seg-ink: #8A3F12; --seg-mark: #B3561E;
   /* The score ramp (coral, grey, indigo) and the amount ramp. charts.js paints
@@ -72,9 +74,11 @@
   --track: #23274A; --weekend: #181B33; --empty-cell: #171A30; --hidden-cell: #2E3250; --grid: #232742;
   --poor: #F0806F; --yes-cell: #262B66;
   --scroll: #3A3E5C; --selection: #343A8A; --topbar-bg: rgb(11 13 31 / 80%); --tint: rgb(255 255 255 / 10%); --glass: rgb(255 255 255 / 6%);
-  /* On dark the glass is a smoky indigo, so light text stays readable over bright marks. */
-  --tip-bg: linear-gradient(140deg, rgb(58 63 116 / 66%), rgb(24 27 54 / 58%)); --tip-solid: #1F2342; --tip-rim: rgb(255 255 255 / 16%);
-  --tip-shadow: 0 14px 36px rgb(0 0 0 / 48%), inset 0 1px 0 rgb(255 255 255 / 20%), inset 0 -1px 0 rgb(0 0 0 / 25%);
+  /* On dark the indigo glass is brighter than the canvas, and dense enough that white text
+     still passes 4.5:1 over the brightest marks behind it (coral rings). */
+  --tip-bg: linear-gradient(140deg, rgb(72 78 205 / 72%), rgb(34 38 120 / 74%)); --tip-solid: #2F3590; --tip-rim: rgb(255 255 255 / 22%);
+  --tip-shadow: 0 14px 36px rgb(0 0 0 / 50%), inset 0 1px 0 rgb(255 255 255 / 28%), inset 0 -1px 0 rgb(0 0 0 / 30%);
+  --tip-ink: #FFFFFF; --tip-muted: rgb(255 255 255 / 88%);
   --dim-border: #2C5A4E; --dim-soft: #12261F; --dim-ink: #8FD8C4; --dim-mark: #4DB89B;
   --seg-border: #6A3A1C; --seg-soft: #2B1A0F; --seg-ink: #F3B48A; --seg-mark: #E07A3C;
   --ramp-2: #7A3A35; --ramp-3: #2A2D45; --ramp-4: #3F4592; --ramp-5: #8C92F6;
@@ -229,8 +233,8 @@ a.tile:hover { border-color: var(--product-ring); text-decoration: none; backgro
 .trend-area { fill: url(#trend-fade); } .trend-target { stroke: var(--green); stroke-width: 1.5; stroke-dasharray: 5 5; } .trend-start { stroke: var(--ink); stroke-width: 1.5; }
 .trend-now { fill: var(--now); stroke: var(--surface); stroke-width: 3; } .trend-value { fill: var(--ink); font: 600 15px var(--display); }
 .trend-cross { stroke: var(--border-strong); } .trend-focus { fill: var(--indigo); stroke: var(--surface); stroke-width: 2; }
-.tip { position: absolute; z-index: 90; pointer-events: none; opacity: 0; visibility: hidden; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 10px 13px; border: 1px solid var(--tip-rim); border-radius: 14px; background: var(--tip-bg); box-shadow: var(--tip-shadow); -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); color: var(--ink); font-size: 13px; line-height: 1.45; transform: translate(-50%, calc(-100% - 10px)); white-space: normal; overflow-wrap: break-word; }
-.tip strong { display: block; font-family: var(--display); font-weight: 600; color: var(--ink); } .tip span { color: var(--text-2); }
+.tip { position: absolute; z-index: 90; pointer-events: none; opacity: 0; visibility: hidden; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 10px 13px; border: 1px solid var(--tip-rim); border-radius: 14px; background: var(--tip-bg); box-shadow: var(--tip-shadow); -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); color: var(--tip-ink); font-size: 13px; line-height: 1.45; transform: translate(-50%, calc(-100% - 10px)); white-space: normal; overflow-wrap: break-word; }
+.tip strong { display: block; font-family: var(--display); font-weight: 600; color: var(--tip-ink); } .tip span { color: var(--tip-muted); }
 /* Glass only where it can be read: solid where blur is missing or transparency is turned down. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tip { background: var(--tip-solid); } }
 @media (prefers-reduced-transparency: reduce) { .tip { background: var(--tip-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }

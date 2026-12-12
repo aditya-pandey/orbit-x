@@ -81,6 +81,20 @@ export function scheduleProfileRefresh(log: Log): void {
   }, REFRESH_DELAY_MS));
 }
 
+// Runs a refresh that is still waiting on its 2-second timer, now, and
+// resolves when it is done. Reports call this first (server.ts), so they
+// count every stored signal even on a host that pauses the processor
+// between requests (Cloud Run when it bills per request): there the timer
+// may not fire until the next visit. With nothing waiting it costs nothing.
+export function refreshIfWaiting(log: Log): Promise<void> {
+  const space = currentSpace();
+  const timer = timers.get(space.schema);
+  if (!timer) return Promise.resolve();
+  clearTimeout(timer);
+  timers.delete(space.schema);
+  return enqueue(() => rebuild(log));
+}
+
 // Evaluates one segment (or all) in the same queue as rebuilds, so it never
 // runs at the same time as another evaluation. Resolves when it is done.
 export function queueSegmentEvaluation(log: Log, segmentId?: string): Promise<void> {

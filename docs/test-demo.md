@@ -286,6 +286,6 @@ Scrolling isn't counted. Three tasks have no One App screen yet: withdraw PF, re
 ## After the trial
 
 - To keep it: carry on. Nothing expires.
-- To make it fast (never sleeps, data in Mumbai): move it to Google Cloud with [gcp.md](gcp.md). Same container and same data; One App only gets the new address.
+- To make it fast: move it to Google Cloud with [gcp.md](gcp.md). Part 1 keeps this Neon database and fits the monthly Developer Program credit; Part 2 is always on, with the data in Mumbai. One App only gets the new address.
 - To stop it: delete **orbit-experience** and **one-app-web** in Render, delete the Neon project, and set One App's server back to `noop`.
 - To move up to the pilot: follow [deploy.md](deploy.md). Copy the data over only if it's worth keeping, which for made-up people it usually isn't.
