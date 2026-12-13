@@ -527,19 +527,24 @@ export function spark(values, { width = 132, height = 36, least = 0 } = {}) {
 
 // ---------- Apps as a network, joined by the people they share ----------
 
-export function network({ apps, links }) {
-  const W = 760, H = 500;
+// Drawn for the room it has: on a narrow card (a phone) the orbit is smaller
+// and rounder, so the names and counts stay readable instead of shrinking.
+export function network(data) {
+  return responsive("network", (width) => drawNetwork(data, width < 560));
+}
+function drawNetwork({ apps, links }, narrow) {
+  const W = narrow ? 440 : 760, H = narrow ? 460 : 500, RX = narrow ? 150 : 262, RY = narrow ? 168 : 178;
   // The busiest app sits at the centre; the rest orbit it.
   const order = [...apps].sort((a, b) => (b.people ?? 0) - (a.people ?? 0));
   const most = order[0]?.people ?? 1;
-  const size = (n) => 24 + 52 * Math.sqrt((n ?? 0) / most);
+  const size = (n) => (narrow ? 20 : 24) + (narrow ? 40 : 52) * Math.sqrt((n ?? 0) / most);
   const places = new Map();
   order.forEach((a, i) => {
     const angle = -Math.PI / 4 + ((i - 1) / Math.max(1, order.length - 1)) * 2 * Math.PI;
-    places.set(a.id, i === 0 ? { x: W / 2, y: H / 2 } : { x: W / 2 + 262 * Math.cos(angle), y: H / 2 + 178 * Math.sin(angle) });
+    places.set(a.id, i === 0 ? { x: W / 2, y: H / 2 } : { x: W / 2 + RX * Math.cos(angle), y: H / 2 + RY * Math.sin(angle) });
   });
   const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Apps, sized by people and joined by the people who use both" });
-  root.append(svg("ellipse", { class: "net-orbit", cx: W / 2, cy: H / 2, rx: 262, ry: 178 }));
+  root.append(svg("ellipse", { class: "net-orbit", cx: W / 2, cy: H / 2, rx: RX, ry: RY }));
   const strongest = Math.max(1, ...links.map((l) => l.people ?? 0));
   const nameOf = (id) => apps.find((a) => a.id === id).name;
   const lines = svg("g"), marks = svg("g"), labels = svg("g");
@@ -549,8 +554,11 @@ export function network({ apps, links }) {
     hint(line, () => [`${nameOf(l.from)} and ${nameOf(l.to)}`, l.people === null ? "Fewer than 10 people" : `${formatNumber(l.people)} people use both`]);
     lines.append(line);
     if (l.people !== null && l.people / strongest > 0.12) {
-      // Nearer the outer app, clear of the crossing in the middle.
-      const t = a === places.get(order[0].id) ? 0.6 : b === places.get(order[0].id) ? 0.4 : 0.5;
+      // On a line to the centre, halfway along the gap between the two circles,
+      // so the count is never hidden under either one.
+      const centre = places.get(order[0].id), length = Math.hypot(b.x - a.x, b.y - a.y);
+      const ra = size(apps.find((x) => x.id === l.from).people), rb = size(apps.find((x) => x.id === l.to).people);
+      const t = a === centre || b === centre ? (ra + (length - ra - rb) / 2) / length : 0.5;
       const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
       const text = label("net-count", x, y + 4.5, formatNumber(l.people));
       const w = 14 + 8 * String(l.people).length;
@@ -562,13 +570,11 @@ export function network({ apps, links }) {
     const dot = svg("circle", { class: "net-app", cx: p.x, cy: p.y, r, fill: appColour(a.id) });
     hint(dot, () => [a.name, a.people === null ? "Fewer than 10 people" : `${formatNumber(a.people)} people`]);
     // Names fit inside the large circles and sit outside the small ones.
-    const inside = r > 50;
+    const inside = r > (narrow ? 40 : 50);
     marks.append(dot, label("net-people", p.x, p.y + (inside ? 2 : 6), a.people === null ? "–" : formatNumber(a.people)), label(`net-name${inside ? " is-inside" : ""}`, p.x, inside ? p.y + 21 : p.y + r + 20, a.name));
   }
   root.append(lines, labels, marks);
-  const box = el("div", "network");
-  box.append(root);
-  return box;
+  return root;
 }
 
 // ---------- A number with its direction ----------

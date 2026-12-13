@@ -184,7 +184,7 @@ a.tile:hover { border-color: var(--product-ring); text-decoration: none; backgro
 /* The dial */
 .dial { margin: auto; width: 100%; max-width: 480px; } .dial svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dial-track { fill: var(--track); } .dial-fill { fill: var(--mark); } .dial-fill.is-poor { fill: var(--poor); }
-.dial-none { fill: var(--empty-cell); stroke: var(--field-border); stroke-width: 1; } .dial-hit { fill: transparent; cursor: pointer; }
+.dial-none { fill: var(--empty-cell); stroke: var(--field-border); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; } .dial-hit { fill: transparent; cursor: pointer; }
 .dial a:hover .dial-track { fill: var(--mark-faint); } .dial a:focus-visible { outline: none; } .dial a:focus-visible .dial-track { fill: var(--product-ring); }
 .dial-label { fill: var(--text-2); font: 500 20px var(--sans); }
 .dial-score { fill: var(--ink); font: 700 80px var(--display); letter-spacing: -0.05em; } .dial-caption { fill: var(--muted); font: 500 19px var(--sans); }
@@ -926,3 +926,54 @@ button.ox-select.is-empty .ox-select-text { color: var(--muted); }
 .app-health .spark { display: block; width: 96px; height: 28px; }
 .app-health .app-status { text-align: right; white-space: nowrap; } .app-health .app-status small { padding: 3px 0 0; font-size: 12.5px; }
 .signals-board { align-items: start; margin-bottom: 18px; } .signals-board > .view > .card { margin: 0; }
+
+/* ---------- Phones (13 Dec 2026) ----------
+   One layer for screens 620px and narrower, last in the file so it wins.
+   The top bar stays one row, signed in or not; its menus open as a sheet
+   across the screen, never past an edge; a title with a sentence under it
+   gets the full width; rows of choices scroll sideways instead of wrapping;
+   tables keep a tidy first column and scroll the rest. */
+.net-tag { fill: var(--surface); }
+@media (max-width: 620px) {
+  .topbar { flex-wrap: nowrap; gap: 8px; padding-inline: 14px; }
+  .topbar-right { flex: 1 1 auto; min-width: 0; justify-content: flex-end; gap: 2px; }
+  .ws-slot { flex: 0 1 auto; min-width: 0; margin-right: 4px; }
+  .ws-slot .menu { min-width: 0; max-width: 100%; }
+  .workspace { min-width: 0; max-width: 100%; gap: 4px; padding: 3px 6px 3px 3px; }
+  .workspace .env-pill { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 28px; }
+  .workspace .env-pill .env-note { white-space: nowrap; }
+  .workspace > .icon { flex: none; }
+  .topbar-right .icon-button, .topbar-right .jump-button { width: 36px; min-height: 36px; flex: none; }
+  .topbar-right .menu:has(> .account) { flex: none; margin-left: 4px; }
+  .me { width: 32px; height: 32px; }
+
+  .topbar .menu { position: static; }
+  .topbar .menu-list, .topbar-right .menu-list, .topbar-right .ws-slot .menu-list, .topbar .alert-panel {
+    position: absolute; left: 10px; right: 10px; top: calc(100% - 2px); width: auto; min-width: 0;
+    max-height: calc(100dvh - 160px); overflow-y: auto; transform-origin: 50% 0;
+  }
+  .topbar .alert-panel { overflow: hidden; display: flex; flex-direction: column; } .topbar .alert-list { max-height: none; flex: 1 1 auto; min-height: 0; }
+
+  .page-header:has(.page-header-main p) { flex-wrap: wrap; }
+  .page-header:has(.page-header-main p) .page-header-main { flex-basis: 100%; }
+  .page-actions > * { flex: none; white-space: nowrap; }
+  /* Explore's four buttons: two by two, so none runs off the edge. Not a scrolling
+     row, because a scrolling row would cut off the Views and Save view menus. */
+  .page-actions:has(> .explore-bar) { flex-basis: 100%; }
+  .page-actions > .explore-bar { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .explore-bar > .menu, .explore-bar > button, .explore-bar > .menu > button { width: 100%; justify-content: center; }
+
+  .segmented { display: flex; width: fit-content; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .segmented::-webkit-scrollbar { display: none; }
+  .segmented button { flex: none; white-space: nowrap; }
+  .zone, .zone-head, .zone-hint { min-width: 0; }
+  .ex-chart-controls { min-width: 0; max-width: 100%; } .ex-chart-controls .segmented { flex: 0 1 auto; min-width: 0; }
+
+  .data tbody th { min-width: 144px; max-width: 172px; }
+  .data tbody th small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .data th, .data td { font-size: 13.5px; }
+  .grid .cell { height: 34px; min-width: 40px; border-radius: 7px; font-size: 13px; }
+  .grid thead th { font-size: 12px; }
+
+  .share { grid-template-columns: minmax(0, 1fr); justify-items: center; } .share-figure { width: 200px; } .share-key { width: 100%; }
+}

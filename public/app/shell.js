@@ -336,8 +336,15 @@ main.replaceWith(column);
 column.append(bar, main);
 if (views.childElementCount && !aside) main.prepend(views);
 document.body.prepend(rail);
-// On a phone the current view can sit past the edge of the row.
-views.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+// On a phone the current view can sit past the edge of the row: bring it to
+// the middle. Only the row scrolls, never the page.
+const showCurrentView = () => {
+  const now = views.querySelector("[aria-current]");
+  if (!now || views.scrollWidth <= views.clientWidth) return;
+  const tab = now.getBoundingClientRect(), row = views.getBoundingClientRect();
+  views.scrollLeft += tab.left - row.left - (row.width - tab.width) / 2;
+};
+showCurrentView();
 
 const favicon = el("link");
 favicon.rel = "icon";
@@ -351,6 +358,7 @@ fetch("/api/session").then((r) => r.json()).then((session) => {
   if (session.profileAccess) {
     seesProfiles = true;
     views.append(...place.views.filter((v) => v.restricted).map(viewLink));
+    showCurrentView();
   }
   if (session.workspace) {
     document.title = document.title.replace(" · orbit experience", ` · ${session.workspace.name} · orbit experience`);

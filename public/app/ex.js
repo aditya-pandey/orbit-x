@@ -143,14 +143,21 @@ export function dial(report, filters) {
   const shrink = room / raw.reduce((a, b) => a + b, 0);
   const root = svg("svg", { viewBox: "-268 -176 536 392", role: "group", "aria-label": "Score of each journey" });
   let from = -45 + OPEN / 2;
+  // Journeys not measured yet sit side by side as one quiet band, not a comb
+  // of thin slivers. Each keeps its own link and tooltip.
+  const unmeasured = (i) => report.journeys[i]?.score === null;
+  let band = null;
   report.journeys.forEach((j, i) => {
     const size = raw[i] * shrink;
-    const a = from + GAP / 2, b = from + size - GAP / 2;
+    const a = from + (unmeasured(i) && unmeasured(i - 1) ? 0 : GAP / 2), b = from + size - (unmeasured(i) && unmeasured(i + 1) ? 0 : GAP / 2);
     from += size;
+    if (unmeasured(i)) {
+      band ??= a;
+      if (!unmeasured(i + 1)) { root.prepend(svg("path", { class: "dial-none", d: wedge(INNER, OUTER, band, b) })); band = null; }
+    }
     const link = svg("a", { href: linkTo("/app/journeys", filters, { id: j.id }), "aria-label": `${j.name}: ${j.score === null ? "not measured yet" : `${whole(j.score)} out of 100`}` });
     delay(link, i, report.journeys.length, 420);
-    if (j.score === null) link.append(svg("path", { class: "dial-none", d: wedge(INNER, OUTER, a, b) }));
-    else {
+    if (j.score !== null) {
       link.append(svg("path", { class: "dial-track", d: wedge(INNER, OUTER, a, b) }));
       link.append(svg("path", { class: `dial-fill${j.score < 50 ? " is-poor" : ""}`, d: wedge(INNER, INNER + (OUTER - INNER) * Math.max(0.03, j.score / 100), a, b) }));
     }

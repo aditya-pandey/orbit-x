@@ -23,7 +23,7 @@ function list(report, filters) {
       { key: "name", name: "Journey", sort: (j) => j.name, cell: (j) => { const a = el("a", "", j.name); a.href = linkTo("/app/journeys", filters, { id: j.id }); a.append(el("small", "", j.critical ? "Critical journey" : j.goal)); return a; } },
       { key: "score", name: "Score", num: true, about: "0 to 100, against the targets", sort: (j) => j.score, cell: (j) => scoreCell(j.score) },
       { key: "change", name: "Change", num: true, about: "Against the period before", sort: (j) => j.change?.diff ?? null, cell: (j) => changeTag(scoreChange(j.change)) },
-      { key: "trend", name: "12 weeks", cell: (j) => spark(report.trend.map((p) => p.journeys[j.id] ?? null), { width: 110, height: 30, least: 20 }) },
+      { key: "trend", name: "12 weeks", extra: true, cell: (j) => spark(report.trend.map((p) => p.journeys[j.id] ?? null), { width: 110, height: 30, least: 20 }) },
       { key: "n", name: "Volume", num: true, high: true, about: ABOUT_TASKS, sort: (j) => j.n, cell: (j) => formatNumber(j.n) },
       measure("success"), measure("turnaround"), measure("errors"), measure("satisfaction"),
     ],
