@@ -21,9 +21,9 @@ function comparison(report, filters) {
     const groups = report.groups.filter((g) => g.by === by).sort((a, b) => (a.index ?? 999) - (b.index ?? 999));
     const rowOf = (g, name, href) => ({ name, href, sub: g.people ? `${formatNumber(g.people)} people` : "", total: g.index, cells: report.journeys.map((j) => g.journeys[j.id] ?? null) });
     body.replaceChildren(scoreGrid({
-      corner: groupName(by), columns: report.journeys.map((j) => j.name), totalName: "EX Index",
+      corner: groupName(by), columns: report.journeys.map((j) => j.name), totalName: "Flow",
       rows: [...groups.map((g) => rowOf(g, labelFor(by, g.value), linkTo("/app", { ...filters, only: { [by]: g.value } }))), rowOf(report.everyone, "Everyone")],
-      tip: (row, i, score) => [`${row.name}: ${report.journeys[i].name}`, score === null ? "Not enough data to score" : `${whole(score)}. Everyone: ${whole(report.everyone.journeys[report.journeys[i].id])}`],
+      tip: (row, i, score) => [`${row.name}: ${report.journeys[i].name}`, score === null ? "Not enough moments for a share" : `${whole(score)}% flowed. Everyone: ${whole(report.everyone.journeys[report.journeys[i].id])}`],
     }));
     for (const b of picker.children) b.setAttribute("aria-pressed", String(b.dataset.by === by));
   };
@@ -35,7 +35,7 @@ function comparison(report, filters) {
     return b;
   }));
   draw();
-  return card("Score by group and journey", scoreKey(), picker, body, el("p", "quiet-note", "Lowest first. Pick a group to open its overview. A blank square means too little data."));
+  return card("Flow by group and journey", scoreKey(), picker, body, el("p", "quiet-note", "Lowest first. Pick a group to open its overview. A blank square means too little data."));
 }
 
 withFilters(async (filters, go, current) => {

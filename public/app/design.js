@@ -240,7 +240,7 @@ function numbers() {
     wide(tile({ name: "Tasks", value: "5,728", note: "205 a day" }), "w3"),
     wide(tile({ name: "Success rate", value: "87%", change: { way: 1, text: "+2.1 pts, clear" }, note: "4,995 of 5,728 tasks" }), "w3"),
     wide(tile({ name: "Error rate", value: "3.4%", change: { way: -1, text: "+0.9 pts, clear" }, note: "Apps that report errors" }), "w3"),
-    wide(tile({ name: "EX Index", value: "73", change: { way: 0, text: "−1.1, normal" }, line: spark(days) }), "w3"),
+    wide(tile({ name: "Flow", value: "61%", change: { way: 0, text: "−1.1, normal" }, line: spark(days) }), "w3"),
   );
   const states = el("div", "ds-row");
   states.append(...[["good", "Better"], ["mixed", "Watch"], ["poor", "Worse"], ["none", "Not measured"]].map(([k, t]) => el("span", `state state-${k}`, t)));

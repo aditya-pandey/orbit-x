@@ -1,6 +1,6 @@
 # Handoff: orbit experience
 
-Last updated: 11 December 2026. Read this whole file before changing anything. It takes about ten minutes.
+Last updated: 13 December 2026. Read this whole file before changing anything. It takes about ten minutes.
 
 ## 1. What this is
 
@@ -43,7 +43,7 @@ npm run workspace -- create smoke "Smoke tests" --keep-starter --dev-keys --allo
 npm run workspace -- individual-access smoke on
 ```
 
-Then run `npm run dev`, open http://localhost:3003/app and choose the **Demo** workspace. The EX Index should be about 75.
+Then run `npm run dev`, open http://localhost:3003/app and choose the **Demo** workspace. Flow should be about 61%, with Delivery about 75% and Ease about 85%.
 
 Things that look wrong but aren't:
 - "its key already belongs to msil/prod" appears when the demo is configured. That is the rule that one key belongs to one sandbox.
@@ -123,7 +123,7 @@ How the console should feel, learned from the owner's feedback:
 - Standard analytics words, real units, targets beside values (11 Dec 2026). The owner found "right first time", "one place", "how it felt" and 0-100 squares hard to read, and asked for filters like a standard analytics tool, and for the look to be as intuitive as Facet's. Don't bring back the coloured grid of scores on Overview, the number strips, scatter plots or question headings.
 - Tasks on Overview are cards, not a table (11 Dec 2026). The owner found the table had too many columns and no trend. Each card shows the score, its change, a 12-week line and the one measure furthest from target; clicking it opens every measure against its target.
 - Simple but not sparse. It must still feel like a data platform.
-- Keep the ring that shows the EX Index on Overview.
+- Keep the ring that shows Flow on Overview.
 - No navy block across the top. The look follows One App's `docs/orbit-design-system.html`. Orange `#F7A21B` is only for the logo's dot.
 - It must not look like Facet, and Facet's product names (Collect, CDP, Decide…) must not appear in the console.
 
@@ -152,24 +152,30 @@ To ask the API for the demo: `curl -H 'X-Orbit-Space: msil/demo' 'localhost:3003
 
 ## 6. How the score works
 
-This comes from the EX-Next programme concept. That document is not in any repo, so ask the owner if you need it.
+The score is **Flow**, method 2.0 (13 Dec 2026, `src/ex/score.ts`, `methods/msil.json`). It is orbit's own framework. It replaced the EX Index (method 1.0, seven weighted measures, with a cap), which came from the EX-Next programme concept. The owner said that concept was a direction, not a rulebook. The concept deck is `docs/flow-concept.html` and `.pdf`.
 
-Each finished or abandoned attempt at a task is one reading. Seven measures are each scored from 0 (worst) to 100 (target). The console shows the names on the left; code and the API use the method's keys (effort, completion, speed, reliability, continuity, sentiment, inclusion):
+**Flow = the share of moments that flowed.** A moment is one person doing one task, from the first tap until it is done or left. An unfinished try followed by another start of the same task by the same person within `retryHours` (24) is the same moment, and it is not first time right.
 
-| Measure (key) | Weight | Comes from |
+A moment flows when it passes every letter of FLOW that was measured, and the person didn't rate it unhappy:
+
+| Letter | Question | Checks (key, measure) |
 |---|---|---|
-| Steps (effort) | 20 | Taps and minutes |
-| Success rate (completion) | 15 | Finished, and not sent back or rejected |
-| Turnaround (speed) | 15 | Hours from request to decision, 75th percentile |
-| Error rate (reliability) | 15 | Errors linked to the attempt |
-| App switches (continuity) | 10 | Moves to other apps |
-| Satisfaction (sentiment) | 20 | **The only one that is asked**: one tap, now and then |
-| Group gap (inclusion) | 5 | The lowest-scoring group against the average |
+| **F** First time right | Did it work in one go? | Finished, not sent back, not tried again (`finished`, completion); no error shown (`noError`, reliability) |
+| **L** Light | Was it easy to do? | Steps within the promise (`steps`, effort); app switches within the promise (`oneApp`, continuity) |
+| **O** On time | Did it take long? | Time on task within the promise (`time`, time); turnaround within the promise (`turnaround`, speed) |
+| **W** Without help | Could they do it alone? | No IT or HR ticket within 2 days (`noTicket`). **Not measured yet**: needs the ticket systems linked |
+| The person's word | | Not rated unhappy (`notUnhappy`, sentiment). It overrides the numbers |
 
-- A measure needs 30 readings. A group needs 10 people. A task needs at least half of the weight present.
-- A journey is the average of its tasks, weighted by attempts. The index weights journeys by reach, how often they happen, and 1.5 times if critical.
-- The index can't be more than 15 points above the weakest critical journey.
-- There are 14 journeys and 11 tasks. Seven journeys have no tasks yet. All targets are provisional until 12 weeks of real use have been measured.
+- **Promises.** Each task promises numbers in the method file (`promise: {steps, minutes, hours, switches}`). A check is used only if its task promises it. View payslip has no turnaround, for example. Today's promises are provisional: halfway between each task's old target and its worst value. Journey owners should approve them after 12 weeks of real use.
+- **Missing data is never a miss.** A check counts against a moment only when it was measured and missed. Over a promise is a miss even if the task wasn't finished. Within a promise counts only once it is finished.
+- **Losses add up.** A moment that misses several letters is lost once, at the first one, read left to right (F, L, O, W, then the person's word). The FLOW strip on Overview shows this, like an Adobe fallout report.
+- **Two KPIs.** Delivery is the share of moments that passed F and O (like OTIF in a factory). Ease is the share that passed L and W (like Customer Effort Score).
+- **Every moment counts once.** There are no weights. A journey pools its tasks' moments. Flow pools every journey.
+- **Ranges and privacy.** Each share has a Wilson 95% range. Anything under 10 people is hidden, and anything under 30 moments is "thin" and shows no number.
+- **Floor.** A critical journey under `floor` (60%) is flagged on its own. It no longer caps the overall score.
+- **Group gap** is shown beside the score, not inside it: the weakest group whose range sits wholly below everyone's.
+- **Flow gain** on Improvements = 100 × (moments that missed only that check) ÷ all moments. If those moments had kept the promise, they would have flowed, so the gain is exact.
+- There are 14 journeys and 11 tasks. Journeys with no tasks yet have empty `transactions`. A sandbox still on method 1.x shows "no method" until 2.0 is published there with `npm run ex -- method methods/msil.json --space <workspace>/<sandbox>`.
 
 ## 7. How One App connects
 
@@ -185,6 +191,18 @@ Every signal about one attempt carries the same `taskRunId`. In One App, see `pa
 **One App's half was not committed on 10 December 2026.** Task timing, `taskRunId` and `request.resolved` are changes in the owner's local copy. If `packages/telemetry/src/task.ts` is missing from your copy, ask the owner to push before working on that side. That copy also contains the owner's own unrelated edits, so never reset, stash or overwrite it.
 
 ## 8. What to do next
+
+**Built on 14 December 2026**
+
+- **Words that explain themselves.** `TERMS`, `term()` and `explain()` in `ex.js` give Flow, FLOW, Delivery, Ease, moment, promise and Flow gain one wording each. A small "i" sits after the word and a tooltip opens on hover or focus. They are used on Overview, the measures card, table headings (`term:` on a column in `table.js`) and the centre of the ring.
+- **First-visit tour** (`public/app/tour.js`): 8 steps on Overview, with a spotlight and "try it" tasks that tick when done. It is shown once per browser (`localStorage` key `ox-tour`) and again from Help, "Take the tour" (`/app?tour=1`). Esc ends it and the arrow keys move.
+- The FLOW tiles and the ring's names no longer underline on hover.
+
+**Built on 13 December 2026**
+
+- **Flow replaced the EX Index** (method 2.0; see section 6). Server: `src/ex/score.ts` (moments, checks, losses, Wilson ranges), `src/ex/report.ts` (`scoreAll`, `kpis`, losses-based `findFriction`, readiness per check), `methods/msil.json` (promises per task). Console: the ring reads "61% flowed"; Overview has a "Where moments were lost" FLOW strip; measures add Delivery and Ease; a task's page lists each check against its promise; Trust explains Flow and lists every promise. Tests: `test/score.test.ts` (20 Flow tests).
+- **Still on method 1.0:** local `msil/prod`, and the hosted trial (Cloud Run with Neon, both sandboxes). Deploy the new code and publish method 2.0 to each sandbox together, or the console shows "no method" there.
+- **W (Without help)** isn't measured until IT and HR ticket systems send a signal that links a ticket to a moment.
 
 **Built on 11 December 2026**
 
@@ -238,10 +256,11 @@ Keep `docs/orbit-implementation.html` (managers) and `docs/orbit-build-guide.htm
 | Question | What we suggested |
 |---|---|
 | Should One App stop sending the type of leave, and visits to the Health page? Both can reveal health information, and the score uses neither. | Yes, remove both |
-| Should Satisfaction stay in the score at 20, or be shown beside it? On the demo, the index went from 74.4 to 78.1 without it, and Travel and expense from 45.6 to 57.0. | Score actions only, show feeling beside it |
+| Flow: should a moment the person rated unhappy fail, whatever the numbers say ("the person's word wins")? On the demo it decides 240 of 5,868 moments. | Yes, and prove Flow from outside with the pulse question and eNPS |
+| Flow: are FLOW and the two KPIs (Delivery, Ease) the names to take to approvers? | Yes. See `docs/flow-concept.html` |
 | Server signals are sent without checking consent. Is that allowed? | HR and Legal decide |
 | Where is the pilot hosted? The trial runs on Google Cloud in Singapore with made-up people; the pilot set-up is ready for Mumbai (Google Cloud, or Fly.io with a Mumbai Postgres). | IT Security decides |
-| Who approves the targets? | Journey owners, after 12 weeks |
+| Who approves each task's promises? | Journey owners, after 12 weeks |
 
 ## 10. Keep these safe
 

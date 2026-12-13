@@ -185,7 +185,7 @@ a.tile:hover { border-color: var(--product-ring); text-decoration: none; backgro
 .dial { margin: auto; width: 100%; max-width: 480px; } .dial svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dial-track { fill: var(--track); } .dial-fill { fill: var(--mark); } .dial-fill.is-poor { fill: var(--poor); }
 .dial-none { fill: var(--empty-cell); stroke: var(--field-border); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; } .dial-hit { fill: transparent; cursor: pointer; }
-.dial a:hover .dial-track { fill: var(--mark-faint); } .dial a:focus-visible { outline: none; } .dial a:focus-visible .dial-track { fill: var(--product-ring); }
+.dial a:hover { text-decoration: none; } .dial a:hover .dial-track { fill: var(--mark-faint); } .dial a:hover .dial-label { fill: var(--ink); } .dial a:focus-visible { outline: none; } .dial a:focus-visible .dial-track { fill: var(--product-ring); }
 .dial-label { fill: var(--text-2); font: 500 20px var(--sans); }
 .dial-score { fill: var(--ink); font: 700 80px var(--display); letter-spacing: -0.05em; } .dial-caption { fill: var(--muted); font: 500 19px var(--sans); }
 .dial-facts { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 13px; border-top: 1px solid var(--border-subtle); }
@@ -927,6 +927,41 @@ button.ox-select.is-empty .ox-select-text { color: var(--muted); }
 .app-health .app-status { text-align: right; white-space: nowrap; } .app-health .app-status small { padding: 3px 0 0; font-size: 12.5px; }
 .signals-board { align-items: start; margin-bottom: 18px; } .signals-board > .view > .card { margin: 0; }
 
+/* ---------- FLOW (13 Dec 2026) ----------
+   The word FLOW across a card: one tile per letter, then the person's word.
+   Tokens only, so light and dark both work. */
+.dial-middle { fill: transparent; cursor: help; outline: none; } .dial-middle:focus-visible { stroke: var(--indigo); stroke-width: 2; }
+.dial-unit { font-size: 38px; font-weight: 600; letter-spacing: 0; fill: var(--muted); }
+.flow-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.flow-tile { display: flex; gap: 12px; align-items: flex-start; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; color: inherit; text-decoration: none; background: var(--surface); }
+a.flow-tile { transition: border-color .15s, background-color .15s, transform .15s; } a.flow-tile:hover, a.flow-tile:focus-visible { text-decoration: none; border-color: var(--mark); background: var(--surface-hover); transform: translateY(-1px); } a.flow-tile:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+/* A word that explains itself: a quiet "i" that wakes on hover or focus. No underline. */
+.term { display: inline-flex; align-items: center; gap: 4px; cursor: help; border-radius: 6px; } .term:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.term-i { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; color: var(--muted); opacity: .75; transition: color .15s, opacity .15s; } .term:hover .term-i, .term:focus-visible .term-i { color: var(--indigo); opacity: 1; }
+.block-note .term-i, .dial-facts .term-i { width: 13px; height: 13px; }
+th .term-i { width: 13px; height: 13px; margin-left: 3px; vertical-align: -2px; } th:hover .term-i, .sort:hover .term-i, .measure-tab:hover .term-i { color: var(--indigo); opacity: 1; }
+.flow-letter { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--mark-faint); color: var(--ink); font: 700 21px var(--display); }
+.flow-letter svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.flow-text { display: grid; gap: 2px; min-width: 0; }
+.flow-text strong { font-weight: 600; font-size: 14.5px; color: var(--ink); }
+.flow-text small { color: var(--muted); font-size: 13px; }
+.flow-lost { font-size: 13px; color: var(--ink); }
+.flow-tile.is-none .flow-letter { background: transparent; border: 1px dashed var(--field-border); color: var(--muted); }
+.flow-tile.is-none strong { color: var(--muted); }
+.flow-tile.is-word .flow-letter { background: transparent; border: 1px solid var(--line); }
+.flow-key { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+/* The measures row holds Flow, Delivery, Ease and the measures (9 in all):
+   one row on wide screens, three across on tablets, two on phones, with an
+   odd last tile taking the whole width rather than leaving a hole. */
+.measure-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 1340px) { .measure-row { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 0; } .measure, .measure:nth-child(4), .measure:nth-child(-n+4) { border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); } .measure:nth-child(3n), .measure:last-child { border-right: 0; } .measure:last-child:nth-child(3n+1) { grid-column: span 3; } .measure:last-child:nth-child(3n+2) { grid-column: span 2; } }
+@media (max-width: 720px) { .measure-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .measure:nth-child(3n) { border-right: 1px solid var(--border-subtle); } .measure:nth-child(even), .measure:last-child { border-right: 0; } .measure:nth-last-child(-n+2) { border-bottom: 1px solid var(--border-subtle); } .measure:last-child:nth-child(3n+1), .measure:last-child:nth-child(3n+2) { grid-column: auto; } .measure:last-child:nth-child(odd) { grid-column: span 2; } }
+.flow-two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; } .flow-sentence { margin: 0 0 14px; font-size: 17px; line-height: 1.45; color: var(--ink); max-width: 52ch; } .flow-how .rules { margin-bottom: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; } .flow-rules dt { display: flex; align-items: center; gap: 8px; } .flow-promises h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+@media (max-width: 1100px) { .flow-two { grid-template-columns: minmax(0, 1fr); } }
+.check-name { display: inline-flex; align-items: center; gap: 10px; } .check-letter { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--mark-faint); color: var(--ink); font: 700 13px var(--display); flex: none; }
+@media (max-width: 1100px) { .flow-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .flow-strip { grid-template-columns: minmax(0, 1fr); gap: 8px; } .flow-tile { padding: 12px; } .flow-how .rules { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- Phones (13 Dec 2026) ----------
    One layer for screens 620px and narrower, last in the file so it wins.
    The top bar stays one row, signed in or not; its menus open as a sheet
@@ -977,3 +1012,34 @@ button.ox-select.is-empty .ox-select-text { color: var(--muted); }
 
   .share { grid-template-columns: minmax(0, 1fr); justify-items: center; } .share-figure { width: 200px; } .share-key { width: 100%; }
 }
+
+/* ---------- Tour (14 Dec 2026): the first-visit walkthrough, tour.js ---------- */
+:root { --tour-veil: rgb(12 14 42 / 52%); --tour-ring: rgb(255 255 255 / 90%); }
+:root[data-theme="dark"] { --tour-veil: rgb(0 0 0 / 66%); --tour-ring: rgb(169 176 255 / 85%); }
+.tip { z-index: 99; }
+.tour-spot { position: fixed; z-index: 96; pointer-events: none; border-radius: 18px; box-shadow: 0 0 0 2px var(--tour-ring), 0 0 0 200vmax var(--tour-veil); opacity: 0; transition: opacity .25s var(--ease), left .4s var(--ease-out), top .4s var(--ease-out), width .4s var(--ease-out), height .4s var(--ease-out); }
+.tour-spot.is-on { opacity: 1; } .tour-spot.is-empty { box-shadow: 0 0 0 200vmax var(--tour-veil); }
+.tour-wall { position: fixed; z-index: 97; }
+.tour-card { position: fixed; z-index: 98; width: min(380px, calc(100vw - 32px)); padding: 18px 20px 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lg); outline: none; transition: left .4s var(--ease-out), top .4s var(--ease-out); }
+.tour-card.is-in { animation: tour-in .28s var(--ease-out); } .tour-card.is-leaving { opacity: 0; transform: scale(.97); transition: opacity .2s, transform .2s; }
+.tour-card.is-nudge { animation: tour-nudge .32s var(--ease); }
+.tour-card.is-welcome { width: min(440px, calc(100vw - 32px)); padding: 24px 26px 20px; }
+.tour-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.tour-count { color: var(--muted); font-size: 12.5px; font-weight: 500; letter-spacing: .02em; }
+.tour-close { min-height: 28px; width: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 20px; line-height: 1; } .tour-close:hover { background: var(--surface-hover); color: var(--ink); }
+.tour-card h2 { margin: 0 0 6px; font: 600 18px/1.3 var(--display); color: var(--ink); } .tour-card.is-welcome h2 { font-size: 22px; }
+.tour-text { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.tour-try { display: flex; gap: 9px; align-items: flex-start; margin: 12px 0 0; padding: 9px 11px; border-radius: 11px; background: var(--surface-2); color: var(--ink); font-size: 13.5px; line-height: 1.4; }
+.tour-try i { flex: none; width: 16px; height: 16px; margin-top: 1px; border: 1.5px dashed var(--indigo); border-radius: 50%; animation: tour-pulse 1.6s var(--ease) infinite; }
+.tour-try.is-done i { position: relative; border: 0; background: var(--green); animation: none; }
+.tour-try.is-done i::after { content: ""; position: absolute; left: 5.5px; top: 3px; width: 4px; height: 8px; border: solid var(--surface); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.tour-word { display: flex; gap: 6px; margin: 4px 0 14px; }
+.tour-word b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--mark-faint, var(--surface-2)); color: var(--indigo); font: 700 22px var(--display); opacity: 0; animation: tour-letter .45s var(--ease-out) forwards; }
+.tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; } .tour-gap { flex: 1; }
+.tour-dots { display: flex; gap: 5px; } .tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: width .25s var(--ease-out), background-color .25s; } .tour-dots i.is-past { background: var(--mark); } .tour-dots i.is-on { width: 18px; border-radius: 3px; background: var(--indigo); }
+@keyframes tour-in { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+@keyframes tour-nudge { 30% { transform: translateX(-5px); } 60% { transform: translateX(4px); } }
+@keyframes tour-pulse { 50% { transform: scale(.82); opacity: .55; } }
+@keyframes tour-letter { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; } .tour-card.is-in, .tour-card.is-nudge, .tour-try i { animation: none; } .tour-word b { animation: none; opacity: 1; } }
+@media (max-width: 640px) { .tour-card { padding: 16px; } .tour-card h2 { font-size: 17px; } }

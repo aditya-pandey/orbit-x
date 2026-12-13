@@ -37,7 +37,7 @@ const table = (tasks, filters) => dataTable({
     { key: "outcome", name: "Outcome", cell: outcome },
     { key: "success", name: "Success rate", num: true, about: MEASURES.success.about, sort: (t) => t.rightFirstTime / t.runs, cell: (t) => `${Math.round((100 * t.rightFirstTime) / t.runs)}%` },
     { key: "minutes", name: "Avg. time", num: true, high: true, about: MEASURES.minutes.about, sort: (t) => t.minutes?.value ?? null, cell: (t) => valueCell(t.minutes && minutes(t.minutes.value)) },
-    { key: "target", name: "Target time", num: true, cell: (t) => t.minutes && minutes(t.minutes.target) },
+    { key: "target", name: "Promised time", num: true, cell: (t) => t.minutes?.target == null ? null : minutes(t.minutes.target) },
     { key: "satisfaction", name: "Satisfaction", num: true, about: MEASURES.satisfaction.about, sort: (t) => t.satisfaction, cell: (t) => (t.satisfaction === null ? null : `${Math.round(t.satisfaction)}%`) },
   ],
 });

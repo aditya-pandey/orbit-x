@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dot and the bumpy road</title>
-<meta name="claude:search" content="An interactive picture-book guide to orbit experience, a platform that measures how easy work feels. The reader smooths bumps in a road, tries a pretend task, slides seven clues to make a score, changes a score ring, visits four rooms and checks if a fix worked. Bright indigo hills with an orange ball called Dot. Also known as an explainer, onboarding guide or tutorial.">
+<meta name="claude:search" content="An interactive picture-book guide to orbit experience, a platform that measures how easy work feels. The reader smooths bumps in a road, tries a pretend task, slides clues to see whether one moment flowed (First time right, Light, On time, Without help), changes a ring of moments, visits four rooms and checks if a fix worked. Bright indigo hills with an orange ball called Dot. Also known as an explainer, onboarding guide or tutorial.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap">
@@ -95,9 +95,15 @@ nav svg{width:26px;height:26px}
 .q input[type=checkbox]{width:20px;height:20px;accent-color:#4A50C8}
 .q.off .s,.q.off output{opacity:.35}
 .sum{position:sticky;top:74px;align-self:start;background:#171C8F;color:#fff;border-radius:28px;padding:24px}
-.jar{display:flex;flex-direction:column-reverse;height:210px;border:4px solid #fff;border-top:0;border-radius:6px 6px 24px 24px;overflow:hidden;margin:14px 0}
-.jar i{display:block;background:#A5ADFF;border-top:2px solid #171C8F;transition:height .3s}
-.jar i:nth-child(even){background:#7E87F0}
+.sum .big{font-size:76px;display:flex;gap:2px}.sum .big span{transition:color .3s}.sum .big .gone{color:#FF9385;text-decoration:line-through;text-decoration-thickness:6px}
+.word{display:grid;gap:6px;margin:14px 0}
+.word div{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;font-weight:600}
+.word b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#fff;color:#171C8F;font:800 16px Manrope}
+.word i{font-style:normal;font-size:13px;color:#C9CDF7}
+.word .gone b{background:#FF9385;color:#0C0E2A}.word .gone i{color:#FF9385}
+.word .unk b{background:none;color:#fff;outline:2px dashed #7E87F0;outline-offset:-2px}
+.q h3 .lt{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:6px;border-radius:8px;background:var(--card);border:2px solid var(--line);font:800 14px Manrope;vertical-align:2px}
+.q output.miss{color:var(--bump)}
 .sum .big{font-size:74px}
 
 .ring{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:center;margin-top:26px}
@@ -151,7 +157,7 @@ svg text{font-family:Inter,sans-serif}
 .foot{font-size:15px;color:var(--soft);margin-top:40px}
 code{overflow-wrap:anywhere}
 
-@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}.sum{order:-1;top:58px;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;align-items:center;padding:12px 20px;border-radius:20px}.jar{display:none}.sum .big{font-size:46px;grid-row:span 2}.sum p{font-size:14px;line-height:1.35}.inside{grid-template-columns:minmax(0,1fr)}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.vows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}.sum{order:-1;top:58px;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;align-items:center;padding:12px 20px;border-radius:20px}.word{display:none}.sum .big{font-size:46px;grid-row:span 2}.sum p{font-size:14px;line-height:1.35}.inside{grid-template-columns:minmax(0,1fr)}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.vows{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.ring,.two,.words{grid-template-columns:minmax(0,1fr)}.bumps .in{grid-template-columns:repeat(2,minmax(0,1fr))}.q{grid-template-columns:minmax(0,1fr) 54px}.q .t{grid-column:1/-1}.phone{margin:0 auto;min-height:0}}
 @media(max-width:560px){.hero .top{grid-template-columns:minmax(0,1fr)}.mark{text-align:left;display:flex;align-items:baseline;gap:12px}.mark .big{font-size:58px}.vows{grid-template-columns:minmax(0,1fr)}.rooms button{padding:15px}.rooms span{font-size:14.5px}.bars div{grid-template-columns:96px minmax(0,1fr) 36px}.g th{font-size:13px}.g thead th{font-size:0}.g button{font-size:13px}table.g{border-spacing:3px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -182,7 +188,7 @@ code{overflow-wrap:anywhere}
 <header class="hero" id="road-top">
 <div class="top"><div><h1>Dot goes to work on a bumpy road</h1>
 <p class="say">Every job at work is a little road. Bumps make it hard. orbit experience finds the bumps, so people can flatten them. Press a bump!</p></div>
-<div class="mark" aria-live="polite"><span>Road score</span><div class="big" id="hs">53</div><span>out of 100</span></div></div>
+<div class="mark" aria-live="polite"><span>Smooth trips</span><div class="big" id="hs">53</div><span>in every 100</span></div></div>
 <svg id="road" role="img" aria-label="Dot, an orange ball, rolling along a road with bumps"></svg>
 </header>
 <div class="bumps"><div class="in" id="bb"></div></div>
@@ -196,35 +202,35 @@ code{overflow-wrap:anywhere}
 </div></section>
 
 <section class="band tint" id="score"><div class="in">
-<h2>Seven clues make one score</h2>
-<p class="say">Think of a job: “I forgot to clock in. Please fix it!” Nobody fills in a form. The platform <b>sees</b> six clues all by itself, from what people do. It <b>asks</b> about only one, and only now and then. Slide the clues. Can you get the jar above 70?</p>
+<h2>Four letters decide if a moment went well</h2>
+<p class="say">Think of a job: “I forgot to clock in. Please fix it!” Doing that job once is a <b>moment</b>. The moment <b>flowed</b> if it was <b>F</b>irst time right, <b>L</b>ight, <b>O</b>n time and <b>W</b>ithout help, and the person didn't say it went badly. Every job promises some numbers, like “8 steps or fewer”. Slide the clues. Can you make this moment flow?</p>
 <div class="lab"><div id="qs"></div>
-<aside class="sum" aria-live="polite"><div class="big" id="ls">53</div><div class="jar" id="jar" aria-hidden="true"></div><p id="lw"></p></aside></div>
+<aside class="sum" aria-live="polite"><div class="big" id="ls">FLOW</div><div class="word" id="jar" aria-hidden="true"></div><p id="lw"></p></aside></div>
 <div class="row"><button id="lr" type="button">Put it back</button><button id="lb" type="button">Make it perfect</button></div>
-<details><summary>For grown-ups: how marks are worked out</summary><ul>
-<li><b>Six clues come from actions.</b> Steps, time, giving up, waiting and errors are counted as people work. “Fair” compares groups using those same counts. Moves between apps need other apps to be connected, so the employee app doesn't send that one yet.</li>
-<li><b>One clue is asked.</b> “Was that easy?” is a single tap, shown at most twice a week, never at each step. Without it, the other six still make a score.</li>
-<li>Every clue has a <b>target</b> (100 marks) and a <b>worst</b> value (0 marks). In between is a straight line.</li>
-<li>The clues don't count the same. Effort and how it felt count 20 each. Right first time, waiting and breaking count 15 each. Staying in one place counts 10, and being fair counts 5.</li>
-<li>Effort is the average of two marks: steps and minutes. Waiting uses the time three in four people can count on.</li>
-<li>A clue needs at least 30 readings. If it has fewer, it drops out. It never counts as zero.</li>
-<li>If the clues we have add up to less than half the weight, there is no score at all.</li>
-<li>70 or more is “working well”, 50 to 69 is “uneven”, and under 50 is “struggling”.</li></ul></details>
+<details><summary>For grown-ups: how a moment is judged</summary><ul>
+<li><b>A moment</b> is one person doing one task, from the first tap until it is done or left. If they give up and try again within a day, it is still the same moment, and it wasn't first time right.</li>
+<li><b>Each task makes promises</b> in <code>methods/msil.json</code>: steps, minutes, turnaround hours and app switches. A check is only used if the task promises it. Viewing a payslip has no turnaround, so nobody checks one.</li>
+<li><b>F, L, O and W are seen</b> from what people do. Only “how did it feel?” is asked: one tap, at most twice a week.</li>
+<li><b>Their word wins.</b> If they say it went badly, the moment didn't flow, even if every number was fine.</li>
+<li><b>Missing is never a miss.</b> A check with no reading is left out, never guessed. Tick “We don't know” to see it. W works like that today, because the IT and HR ticket systems aren't linked yet.</li>
+<li><b>Read the word left to right.</b> A moment that misses several letters is counted once, at the first one it missed, so the losses add up. Adobe calls this kind of chart a fallout report.</li>
+<li>Over a promise is a miss, even if they didn't finish. Within it only counts once it is finished.</li></ul></details>
 </div></section>
 
 <section class="band deep" id="ring"><div class="in">
-<h2>All the roads join into a ring</h2>
-<p class="say">Each slice is a family of jobs. A <b>wide</b> slice matters to lots of people. A <b>tall</b> slice is going well. The dotted one is a mystery: nobody has measured it yet. Press a slice and move it.</p>
+<h2>All the moments join into a ring</h2>
+<p class="say">Each slice is a family of jobs. A <b>wide</b> slice has lots of moments. A <b>tall</b> slice flows well. The big number is simple: out of all the moments, how many flowed? The dotted one is a mystery: nobody has measured it yet. Press a slice and move it.</p>
 <div class="ring"><svg id="rg" viewBox="-282 -186 564 372" role="group" aria-label="The score ring"></svg>
-<div class="panel"><h3 id="rn"></h3><input type="range" id="rs" min="0" max="100" aria-label="Score of the chosen slice">
+<div class="panel"><h3 id="rn"></h3><input type="range" id="rs" min="0" max="100" aria-label="Flow of the chosen slice">
 <div class="row"><button type="button" id="rb">Break the payslip</button><button type="button" id="rr">Put it back</button></div>
 <p class="note" id="rt" aria-live="polite"></p></div></div>
-<details><summary>For grown-ups: the EX Index</summary><ul>
-<li>A slice is a <b>journey</b>, such as Pay and finances. Its score is the average of its tasks, weighted by how often each is done.</li>
-<li>Its width is how many people it reaches, times how often they need it. A journey marked critical counts half as much again.</li>
-<li><b>The cap:</b> the whole score can't be more than 15 above the weakest critical journey. Good small things can't hide a broken big thing.</li>
-<li>Next to the score you'll see a likely range. The platform re-draws the same tries 200 times; 95% of the answers land in that range.</li>
-<li>The dotted slice is journeys nobody has measured yet. They lower “measured”, not the score.</li></ul></details>
+<details><summary>For grown-ups: Flow, Delivery and Ease</summary><ul>
+<li><b>Flow</b> is the share of moments that flowed. A slice is a <b>journey</b>, such as Pay and finances. Its Flow is all its tasks' moments together.</li>
+<li><b>Every moment counts once.</b> There are no weights. A busy journey counts more only because more people live it.</li>
+<li><b>Two numbers people already know</b> sit beside it. <b>Delivery</b>: first time right and on time, like on-time-in-full in a factory. <b>Ease</b>: light and without help, like a customer effort score.</li>
+<li><b>The floor:</b> a critical journey under 60% gets its own red flag. It isn't hidden inside a good total.</li>
+<li>Next to the score you'll see a likely range (a Wilson 95% range). Fewer than 30 moments shows no number, and fewer than 10 people shows nothing.</li>
+<li>The dotted slice is journeys nobody has measured yet. They don't count in the score.</li></ul></details>
 </div></section>
 
 <section class="band" id="rooms"><div class="in">
@@ -271,7 +277,7 @@ code{overflow-wrap:anywhere}
 <li><b>She applies for leave.</b> Opening the page sends <code>task.started</code>; sending it sends <code>task.completed</code> with taps and active time. Both carry the same <code>taskRunId</code>, so they join into one attempt.</li>
 <li><b>Her manager approves.</b> One App's server sends <code>request.resolved</code> to <code>POST /collect/server</code> with her ID and the same <code>taskRunId</code>, using a secret server key. Same code, same profile.</li>
 <li><b>Signals become people and attempts.</b> About 2 seconds after a signal arrives, the database rebuilds two saved views: <code>profiles</code> (one row per person) and <code>ex_instances</code> (one row per attempt). (<code>src/profiles.ts</code>.) Adobe: Real-Time Customer Profile.</li>
-<li><b>Attempts become a score.</b> Each task is scored 0 to 100 on seven measures against targets in <code>methods/msil.json</code>; tasks roll into journeys, journeys into the EX Index. (<code>src/ex/score.ts</code>.) This part is ours: Adobe has nothing like it.</li>
+<li><b>Attempts become moments, and moments become Flow.</b> Tries at the same task by the same person within a day join into one moment. Each moment is checked against the task's promises in <code>methods/msil.json</code>, letter by letter (F, L, O, W, and their word). Flow is the share of moments that passed. (<code>src/ex/score.ts</code>.) This part is ours: Adobe has nothing like it.</li>
 <li><b>People look at it.</b> Most users see groups of 10 or more: Overview, Analytics, and Explore, where you drag dimensions and metrics to build your own table (Adobe: a Freeform table). A few people a platform admin chooses can open People and type 108812 to see Priya's own page, live. Each look is written to the audit log.</li>
 </ol>
 
@@ -285,7 +291,7 @@ code{overflow-wrap:anywhere}
 <tr><td>Explore</td><td>Drag dimensions, metrics and segments to build a table. Break down one row or every row; a chart follows the table; start from a ready-made view, save yours, share a link, download a CSV</td><td>Analytics, Explore</td><td>Analysis Workspace: Freeform table, breakdowns, linked visualisation, projects</td></tr>
 <tr><td>Segments and audiences</td><td>Saved filters for analysis; saved groups of people for action</td><td>Explore; Actions, Audiences</td><td>Segments; Audiences</td></tr>
 <tr><td>Personalization and journeys</td><td>A message in the app (a nudge), and a sequence of steps over days</td><td>Actions, Personalization; Actions, Journeys</td><td>Target; Journey Optimizer</td></tr>
-<tr><td>EX Index</td><td>How easy work is, 0 to 100, with targets, fairness and an evidence check</td><td><code>src/ex/score.ts</code>, <code>methods/msil.json</code></td><td>None</td></tr>
+<tr><td>Flow</td><td>The share of moments that went well: first time right, light, on time, without help, and not rated unhappy. Two KPIs beside it: Delivery and Ease</td><td><code>src/ex/score.ts</code>, <code>methods/msil.json</code></td><td>None</td></tr>
 </tbody></table></div>
 
 <h3 style="margin-top:44px">ACT and ACTT, and where they went</h3>
@@ -378,6 +384,20 @@ code{overflow-wrap:anywhere}
 <li><strong>The current tab in view.</strong> On a phone the page tabs scroll sideways. The current one now scrolls into the middle, including People, which only appears once your access has loaded.</li>
 </ul>
 <p style="max-width:84ch"><em>In our code:</em> the “Phones” block at the end of <code>orbit.css</code>, <code>network()</code> in <code>charts.js</code> (it uses <code>responsive()</code>, which redraws a chart when its box changes size, the way a <code>ResizeObserver</code> reports it), <code>dial()</code> in <code>ex.js</code>, <code>showCurrentView</code> in <code>shell.js</code>, and <code>extra: true</code> on a column in <code>journeys.js</code>. The bottom bar (Overview, Analytics, Actions, Data) was already right and is unchanged.</p>
+
+<h3 style="margin-top:44px">A score of our own: Flow</h3>
+<p style="max-width:84ch">Until 13 December the big number was the <b>EX Index</b>: seven measures, each marked 0 to 100 against a target, mixed with weights (steps 20, satisfaction 20, and so on), then held down by a cap if a critical journey did badly. It worked, but nobody could say what “74” meant. Why 20 for steps and not 25? Which fix would raise it most? The owner asked for our own named framework instead, built on <b>moments</b>. The old one came from a programme concept that was only ever meant as a direction.</p>
+<p style="max-width:84ch"><b>Flow</b> is the share of moments that went well. A moment is one person doing one task. It flowed if it was <b>F</b>irst time right (finished in one go, no error), <b>L</b>ight (steps and app switches within the promise), <b>O</b>n time (time on task and turnaround within the promise) and <b>W</b>ithout help (no IT or HR ticket afterwards), and the person didn't rate it unhappy. On the demo: 3,588 of 5,868 moments flowed, so Flow is <b>61%</b>.</p>
+<ul style="max-width:84ch">
+<li><strong>A yes or no for every moment, not a mark out of 100.</strong> This is how a crash-free rate works in Firebase Crashlytics: each session crashed or it didn't, and the score is the share that didn't. It is also how factories measure <em>on-time-in-full</em> (OTIF): an order counts only if it was on time <em>and</em> complete. A mix of yes-or-no checks is always lower than each check on its own, and that is the point: one missed promise is enough to spoil a moment for the person living it.</li>
+<li><strong>Promises instead of targets and weights.</strong> Each task promises numbers, such as “regularise attendance in 8 steps or fewer, 3.5 minutes or less, answered within 2.5 days”. Engineers call this a <em>service level objective</em> (SLO): a line you promise to stay on the right side of. Today's promises are provisional, halfway between each task's old target and its worst value, until journey owners approve them after 12 weeks of real use.</li>
+<li><strong>Losses add up.</strong> A moment that misses several letters is lost once, at the first letter, reading F, L, O, W, then the person's word. So Overview can say: of the moments lost, 39% were lost at F, 34% at L, 16% at O and 11% at their word. Adobe Analytics draws the same idea as a <em>fallout report</em>: of everyone who started, where did they drop out?</li>
+<li><strong>Two KPIs people already know.</strong> <b>Delivery</b> (75% on the demo) is the share that passed F and O: did it get done, right and on time? <b>Ease</b> (85%) is the share that passed L and W: was it easy, without help? Ease is like the <em>Customer Effort Score</em> used by service teams.</li>
+<li><strong>Every moment counts once.</strong> No weights. Pay counts more than Health only because more people live it. A critical journey under 60% (Pay is at 58% on the demo) gets its own flag instead of a cap on the total.</li>
+<li><strong>The gain from a fix is exact.</strong> Improvements shows “+1.4 pts”: if every moment that missed only that promise had kept it, those moments would have flowed. That is arithmetic, not a guess.</li>
+<li><strong>A range, worked out properly.</strong> Beside each share is a Wilson 95% range: the band the true share very likely sits in, given how many moments we saw. It is the standard way to put error bars on a percentage, and it stays sensible near 0% and 100%.</li>
+</ul>
+<p style="max-width:84ch"><em>In our code:</em> <code>momentsOf</code> joins tries into moments, <code>judge</code> checks one moment against its task's promise, and <code>flowOf</code> adds them up, in <code>src/ex/score.ts</code>. <code>scoreAll</code>, <code>kpis</code> and <code>findFriction</code> are in <code>src/ex/report.ts</code>. The promises are in <code>methods/msil.json</code> (method 2.0). On screen: <code>flowStrip()</code> and <code>dial()</code> in <code>ex.js</code>, the check table in <code>tasks.js</code>, and “How Flow is worked out” on Data, Trust. The 20 tests in <code>test/score.test.ts</code> pin each rule, for example “losses add up to every moment that didn't flow”. The idea, with worked examples for approvers, is in <code>docs/flow-concept.html</code>.</p>
 </div></section>
 
 <section class="band" id="words"><div class="in">
@@ -401,9 +421,10 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),R=Math.round;
 const heat=s=>{const p=[[25,[222,103,88]],[50,[246,205,197]],[62,[238,239,245]],[75,[186,191,240]],[95,[129,137,242]]];if(s<=25)return`rgb(${p[0][1]})`;for(let i=1;i<5;i++){const[a,c]=p[i-1],[b,d]=p[i];if(s<=b)return`rgb(${c.map((v,k)=>R(v+(d[k]-v)*(s-a)/(b-a)))})`}return`rgb(${p[4][1]})`};
 
 /* The road */
-const B=[['Too much to do',47,20,'Eight steps and three minutes. Three steps would be enough.'],['Had to do it twice',51,15,'One in five people gave up, or had it sent back.'],['Waiting and waiting',58,15,'The answer took more than two days.'],['It broke',61,15,'Four times in a hundred, something went wrong.'],['Running around',67,10,'People had to go and use another app too.'],['It felt yucky',33,20,'Only about half the people said it went well.']];
+const B=[['Too much to do',46,20,'Eight steps and three minutes. Three steps would be enough.'],['Had to do it twice',33,15,'One in five people gave up, or had it sent back.'],['Waiting and waiting',73,15,'The answer took more than two days.'],['It broke',87,15,'Four times in a hundred, something went wrong.'],['Running around',82,10,'People had to go and use another app too.'],['It felt yucky',69,20,'Some people said it went badly, even when the numbers looked fine.']];
 const flat=B.map(()=>0),h=B.map(b=>(100-b[1])/67);let px=0.04,said='Bigger bumps hurt more. Which one would you flatten first?';
-const heroScore=()=>R(B.reduce((n,b,i)=>n+b[2]*(flat[i]?100:b[1]),0)/100+5);
+/* Each bump spoils some trips (out of 100), counted once at the first bump: flattening it gives those trips back. Like Flow. */
+const SPOILS=[12,15,6,3,4,7],heroScore=()=>100-SPOILS.reduce((n,v,i)=>n+(flat[i]?0:v),0);
 const cx=i=>(i+.75)/6.5;
 const ground=(x,W,H)=>{let y=H*.70;B.forEach((b,i)=>{const d=(x/W-cx(i))/(W<600?.027:.023);y-=Math.max(0,h[i])*H*.33*Math.exp(-d*d/2)});return y};
 const hill=(W,H,base,amp,f,p)=>{let d=`M0 ${H}`;for(let x=0;x<=W+20;x+=20)d+=`L${x} ${H*base-Math.sin(x/W*f+p)*H*amp-Math.sin(x/W*f*2.3+p)*H*amp*.35}`;return d+`L${W+20} ${H}Z`};
@@ -414,7 +435,7 @@ road.innerHTML=`<circle cx="${W*.8}" cy="${H*.2}" r="${H*.12}" fill="#fff" opaci
 const place=()=>{const W=road.clientWidth,H=road.clientHeight;if(!face||!W)return;const r=clamp(W*.022,16,26),x=px*W,y=ground(x,W,H)-r-6,s=(ground(x+6,W,H)-ground(x-6,W,H))/12,sad=Math.abs(s)>.22||h.some((v,i)=>v>.2&&Math.abs(px-cx(i))<.045);
 face.setAttribute('transform',`translate(${x} ${y})`);face.innerHTML=`<circle r="${r}" fill="#F7A21B"/><circle cx="${r*.02}" cy="${-r*.12}" r="${r*.12}" fill="#0C0E2A"/><circle cx="${r*.52}" cy="${-r*.12}" r="${r*.12}" fill="#0C0E2A"/><path d="${sad?`M${r*.06} ${r*.46}Q${r*.28} ${r*.22} ${r*.5} ${r*.46}`:`M${r*.02} ${r*.22}Q${r*.28} ${r*.58} ${r*.54} ${r*.22}`}" fill="none" stroke="#0C0E2A" stroke-width="${r*.11}" stroke-linecap="round"/>`;return s};
 const chips=()=>{$('bb').innerHTML=B.map((b,i)=>`<button type="button" data-b="${i}" aria-pressed="${!!flat[i]}">${flat[i]?'Smooth!':b[0]}</button>`).join('')+`<p aria-live="polite"><span>${said}</span><button type="button" data-b="all">${flat.every(Boolean)?'Bumpy again':'Flatten them all'}</button></p>`;$('hs').textContent=heroScore()};
-const press=k=>{if(k==='all'){const v=flat.every(Boolean)?0:1;flat.fill(v);said=v?'So smooth! Dot is happy, and the score is 100.':'Oh no, bumps! Which one would you flatten first?'}else{flat[k]=flat[k]?0:1;said=flat[k]?`${B[k][3]} Now it's smooth.`:`The bump is back. ${B[k][3]}`}chips();if(calm){B.forEach((b,i)=>h[i]=flat[i]?0:(100-b[1])/67);paint()}};
+const press=k=>{if(k==='all'){const v=flat.every(Boolean)?0:1;flat.fill(v);said=v?'So smooth! Dot is happy: all 100 trips go well.':'Oh no, bumps! Which one would you flatten first?'}else{flat[k]=flat[k]?0:1;said=flat[k]?`${B[k][3]} Now it's smooth.`:`The bump is back. ${B[k][3]}`}chips();if(calm){B.forEach((b,i)=>h[i]=flat[i]?0:(100-b[1])/67);paint()}};
 $('bb').onclick=e=>{const b=e.target.closest('[data-b]');if(b){const k=b.dataset.b;press(k==='all'?k:+k);$('bb').querySelector(`[data-b="${k}"]`)?.focus()}};
 road.onclick=e=>{const b=e.target.closest('[data-b]');if(b)press(+b.dataset.b)};
 const roadWatch=new ResizeObserver(paint);roadWatch.observe(road);chips();
@@ -442,37 +463,42 @@ else if(a==='quit'){ding(`<b>Ding!</b> They gave up at “${T.at==='day'?'pick a
 else if(a==='yes'||a==='no'){ding(`<b>Ding!</b> They said: ${a==='yes'?'easy':'not easy'}.`);ding('<b>Ding!</b> The boss said yes, one day later.');T.at='end'}
 else fresh();phone()};phone();
 
-/* Seven clues, with the platform's own targets for this task */
+/* One moment of "fix my clocking in", with the platform's own promises for that task.
+   Each clue: question, how we know, slider min, max, step, start, promise, words, letter, check name.
+   up: a bigger value is better. The slider runs from bad (left) to good (right). */
 const Q=[
-['Was it a lot of work?','We see it: steps and minutes.',3,12,.1,8.2,20,v=>`${v.toFixed(1)} steps, ${(1+(v-3)*.4544).toFixed(1)} min`,v=>((12-v)/9+(6-(1+(v-3)*.4544))/5)*50],
-['Did it work the first time?','We see it: finished, and not sent back.',60,98,1,79.5,15,v=>`${R(v)} in 100 people`],
-['Did they wait long?','We see it: from asking until the answer.',24,96,1,54,15,v=>v<48?`${R(v)} hours`:`${(v/24).toFixed(1)} days`],
-['Did it break?','We see it: errors on the screen.',.5,10,.1,4.2,15,v=>`${v.toFixed(1)} in 100 tries`],
-['Could they stay in one place?','We see it: moves to another app.',0,3,.1,1,10,v=>`${v.toFixed(1)} extra apps`],
-['How did it feel?','We ask this one. One tap, now and then.',30,90,1,50,20,v=>`${R(v)} in 100 happy`],
-['Is it the same for everyone?','We see it: the unluckiest group against all the others.',70,100,1,100,5,v=>v>99?'Same for all':`${R(v)}% as good for some`]];
-/* slider goes from worst (left) to target (right); up: a bigger value is better */
-const up=[0,1,0,0,0,1,1],st=Q.map(q=>({v:q[5],on:true}));
-const marks=(q,i)=>{const[, ,lo,hi]=q,v=st[i].v;return clamp(q[8]?q[8](v):up[i]?100*(v-lo)/(hi-lo):100*(hi-v)/(hi-lo),0,100)};
-$('qs').innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><div class="t"><h3>${q[0]}</h3><p>${q[1]} Counts ${q[6]}.</p></div><div class="s"><span class="v" id="v${i}"></span><input type="range" id="r${i}" min="${q[2]}" max="${q[3]}" step="${q[4]}" ${up[i]?'':'style="direction:rtl"'} aria-label="${q[0]}"></div><output id="o${i}" for="r${i}"></output><label><input type="checkbox" id="c${i}">We don't know</label></div>`).join('');
-const lab=()=>{let sum=0,w=0;Q.forEach((q,i)=>{const s=st[i],m=marks(q,i);if(s.on){sum+=m*q[6];w+=q[6]}$('q'+i).className=s.on?'q':'q off';$('r'+i).value=s.v;$('r'+i).disabled=!s.on;$('r'+i).setAttribute('aria-valuetext',q[7](s.v));$('c'+i).checked=!s.on;$('v'+i).textContent=s.on?q[7](s.v):'No clue yet';$('o'+i).textContent=s.on?R(m):'–'});
-const ok=w>=50,t=ok?R(sum/w):null;$('ls').textContent=ok?t:'?';$('jar').innerHTML=ok?Q.map((q,i)=>st[i].on?`<i style="height:${marks(q,i)*q[6]/w}%"></i>`:'').join(''):'';
-$('lw').textContent=!ok?`We only know ${w} out of 100 of the story. That's less than half, so there is no score. Guessing isn't allowed!`:(t>=70?'Working well! That road is nice and smooth.':t>=50?'Uneven. Some bumps left.':'Struggling. Lots of bumps.')+(w<100?` We know ${w} out of 100 of the story.`:'')};
+['How many tries?','We see it: they gave up and came back.',1,3,1,1,1,v=>v===1?'First go':`${v} tries`,'F','finished in one go'],
+['Errors on the screen','We see it: an error showed.',0,3,1,0,0,v=>v===0?'None':`${v} ${v===1?'error':'errors'}`,'F','no error'],
+['Steps','We see it: taps to get it done.',3,16,1,11,8,v=>`${v} steps`,'L','8 steps or fewer'],
+['Other apps opened','We see it: moves to another app.',0,4,1,1,2,v=>v===0?'None':`${v} ${v===1?'app':'apps'}`,'L','2 apps or fewer'],
+['Time on the job','We see it: active minutes.',1,8,.5,3,3.5,v=>`${v} min`,'O','3.5 min or less'],
+['Waiting for the answer','We see it: from asking until the boss said yes.',4,120,4,32,60,v=>v<48?`${v} hours`:`${(v/24).toFixed(1)} days`,'O','2.5 days or less'],
+['Tickets to IT afterwards','We will see it once the ticket systems are linked.',0,2,1,0,0,v=>v===0?'None':`${v} ${v===1?'ticket':'tickets'}`,'W','no ticket'],
+['How did it feel?','We ask this one. One tap, now and then.',1,3,1,2,2,v=>['','Bad','Okay','Good'][v],'+','not bad']];
+const up=[0,0,0,0,0,0,0,1],LET={F:'First time right',L:'Light',O:'On time',W:'Without help','+':'Their word'};
+const fresh0=()=>Q.map((q,i)=>({v:q[5],on:i!==6}));let st=fresh0();
+const pass=(q,i)=>up[i]?st[i].v>=q[6]:st[i].v<=q[6];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><div class="t"><h3><b class="lt">${q[8]==='+'?'”':q[8]}</b> ${q[0]}</h3><p>${q[1]} Promise: ${q[9]}.</p></div><div class="s"><span class="v" id="v${i}"></span><input type="range" id="r${i}" min="${q[2]}" max="${q[3]}" step="${q[4]}" ${up[i]?'':'style="direction:rtl"'} aria-label="${q[0]}"></div><output id="o${i}" for="r${i}"></output><label><input type="checkbox" id="c${i}">We don't know</label></div>`).join('');
+const lab=()=>{const miss={};Q.forEach((q,i)=>{const s=st[i],ok=pass(q,i);if(s.on&&!ok)miss[q[8]]??=i;$('q'+i).className=s.on?'q':'q off';$('r'+i).value=s.v;$('r'+i).disabled=!s.on;$('r'+i).setAttribute('aria-valuetext',q[7](s.v));$('c'+i).checked=!s.on;$('v'+i).textContent=s.on?q[7](s.v):'No clue yet';$('o'+i).textContent=s.on?(ok?'✓':'✗'):'–';$('o'+i).className=s.on&&!ok?'miss':''});
+const order=['F','L','O','W','+'],first=order.find(l=>l in miss);
+$('ls').innerHTML=['F','L','O','W'].map(l=>`<span class="${l in miss?'gone':''}">${l}</span>`).join('');
+$('jar').innerHTML=order.map(l=>{const known=Q.some((q,i)=>q[8]===l&&st[i].on);return`<div class="${l in miss?'gone':known?'':'unk'}"><b>${l==='+'?'”':l}</b>${LET[l]}<i>${l in miss?'missed':known?'kept':'not known'}</i></div>`}).join('');
+$('lw').textContent=first===undefined?'It flowed! Every promise we could check was kept, and they didn\'t say it went badly.':`It didn't flow. It is counted as lost at ${first==='+'?'their word: they said it went badly':`${first}, ${LET[first]}: ${Q[miss[first]][0].toLowerCase()} missed the promise`}. A moment is lost only once, at the first letter it missed.`};
 $('qs').oninput=e=>{const i=+e.target.id.slice(1);if(e.target.type==='range')st[i].v=+e.target.value;else st[i].on=!e.target.checked;lab()};
-$('lr').onclick=()=>{Q.forEach((q,i)=>st[i]={v:q[5],on:true});lab()};
-$('lb').onclick=()=>{Q.forEach((q,i)=>st[i]={v:up[i]?q[3]:q[2],on:true});lab()};lab();
+$('lr').onclick=()=>{st=fresh0();lab()};
+$('lb').onclick=()=>{st=Q.map((q,i)=>({v:up[i]?q[3]:q[2],on:true}));lab()};lab();
 
-/* The ring, with the platform's own weights and cap */
-const J=[['Pay and money',.567,71,1],['Days off and clocking in',.944,76,1],['Everyday work',.39,82],['Meetings',.286,79],['Trips and receipts',.075,46],['Asking for help',.061,54],['Starting a new job',.021,63],['Nobody knows yet',.25,null]];
+/* The ring, with the demo's own moments and Flow per journey. [name, moments, Flow, critical] */
+const J=[['Pay and money',871,58,1],['Days off and clocking in',1847,63,1],['Everyday work',1144,83],['Meetings',961,71],['Trips and receipts',393,12],['Asking for help',352,28],['Starting a new job',288,48],['Nobody knows yet',700,null]];
 let js=J.map(j=>j[2]),pick=4;
 const wedge=(a,b,r1,r2)=>{const p=(r,t)=>`${(r*Math.cos(t)).toFixed(1)} ${(r*Math.sin(t)).toFixed(1)}`,f=b-a>Math.PI?1:0;return`M${p(r2,a)}A${r2} ${r2} 0 ${f} 1 ${p(r2,b)}L${p(r1,b)}A${r1} ${r1} 0 ${f} 0 ${p(r1,a)}Z`};
-const ring=()=>{const tiny=innerWidth<560;$('rg').setAttribute('viewBox',tiny?'-172 -172 344 344':'-282 -186 564 372');let sum=0,w=0,worst=0;J.forEach((j,i)=>{if(js[i]===null)return;sum+=j[1]*js[i];w+=j[1];if(j[3]&&js[i]<js[worst])worst=i});const mean=sum/w,cap=js[worst]+15,held=cap<mean,total=R(Math.min(mean,cap));
-const open=.28,all=2*Math.PI-open,least=.11,raw=J.map(j=>Math.max(least,j[1]/2.6*all)),k=all/raw.reduce((a,b)=>a+b);let a=-Math.PI/4+open/2,s='';
-J.forEach((j,i)=>{const b=a+raw[i]*k,m=(a+b)/2,v=js[i];s+=v===null?`<path d="${wedge(a+.02,b-.02,88,158)}" fill="none" stroke="#7E87F0" stroke-dasharray="4 5"/>`:`<g class="slice" tabindex="0" role="button" data-i="${i}" aria-pressed="${i===pick}" aria-label="${j[0]}, ${v}"><path class="tr" d="${wedge(a+.02,b-.02,88,158)}" fill="#2C34B8" ${i===pick?'stroke="#fff" stroke-width="4"':''}/><path d="${wedge(a+.02,b-.02,88,88+70*Math.max(.04,v/100))}" fill="${v<50?'#FF9385':'#C9CDF7'}" pointer-events="none"/></g>`;
+const ring=()=>{const tiny=innerWidth<560;$('rg').setAttribute('viewBox',tiny?'-172 -172 344 344':'-282 -186 564 372');let flowed=0,n=0;J.forEach((j,i)=>{if(js[i]===null)return;flowed+=j[1]*js[i]/100;n+=j[1]});const total=R(100*flowed/n),low=J.map((j,i)=>i).filter(i=>J[i][3]&&js[i]!==null&&js[i]<60);
+const open=.28,all=2*Math.PI-open,least=.11,sum=J.reduce((a,j)=>a+j[1],0),raw=J.map(j=>Math.max(least,j[1]/sum*all)),k=all/raw.reduce((a,b)=>a+b);let a=-Math.PI/4+open/2,s='';
+J.forEach((j,i)=>{const b=a+raw[i]*k,m=(a+b)/2,v=js[i];s+=v===null?`<path d="${wedge(a+.02,b-.02,88,158)}" fill="none" stroke="#7E87F0" stroke-dasharray="4 5"/>`:`<g class="slice" tabindex="0" role="button" data-i="${i}" aria-pressed="${i===pick}" aria-label="${j[0]}, ${v}% of ${j[1]} moments flowed"><path class="tr" d="${wedge(a+.02,b-.02,88,158)}" fill="#2C34B8" ${i===pick?'stroke="#fff" stroke-width="4"':''}/><path d="${wedge(a+.02,b-.02,88,88+70*Math.max(.04,v/100))}" fill="${v<50?'#FF9385':'#C9CDF7'}" pointer-events="none"/></g>`;
 if(!tiny&&raw[i]*k>.5&&v!==null){const x=174*Math.cos(m),y=174*Math.sin(m),c=Math.cos(m),wds=j[0].split(' '),h2=Math.ceil(wds.length/2),ls=wds.length>2?[wds.slice(0,h2).join(' '),wds.slice(h2).join(' ')]:[j[0]];s+=ls.map((l,n)=>`<text x="${x}" y="${y+5+(n-(ls.length-1)/2)*17}" fill="#C9CDF7" font-size="14" text-anchor="${c>.25?'start':c<-.25?'end':'middle'}">${l}</text>`).join('')}a=b});
-const keep=document.activeElement?.dataset?.i;$('rg').innerHTML=s+`<text y="20" fill="#fff" text-anchor="middle" style="font:800 78px Manrope;letter-spacing:-.05em">${total}</text><text y="46" fill="#C9CDF7" font-size="15" text-anchor="middle">the whole score</text>`;if(keep)$('rg').querySelector(`[data-i="${keep}"]`)?.focus();
-$('rn').textContent=`${J[pick][0]}: ${js[pick]}`;$('rs').value=js[pick];
-$('rt').textContent=held?`${J[worst][0]} is super important, and it's in trouble. So the whole score can't go above ${R(cap)}, even though the rest adds up to ${R(mean)}. We can't pretend everything is fine!`:J[pick][1]<.1?`${J[pick][0]} is a thin slice. Moving it barely changes the big number, but for the people who need it, it matters a lot.`:J[pick][3]?`${J[pick][0]} is a wide, very important slice. Move it and the big number moves too.`:`${J[pick][0]} is a middle-sized slice. Slide it and watch the big number.`};
+const keep=document.activeElement?.dataset?.i;$('rg').innerHTML=s+`<text y="18" fill="#fff" text-anchor="middle" style="font:800 64px Manrope;letter-spacing:-.05em">${total}%</text><text y="46" fill="#C9CDF7" font-size="15" text-anchor="middle">flowed</text>`;if(keep)$('rg').querySelector(`[data-i="${keep}"]`)?.focus();
+$('rn').textContent=`${J[pick][0]}: ${js[pick]}%`;$('rs').value=js[pick];
+$('rt').textContent=low.length?`${low.map(i=>J[i][0]).join(' and ')} ${low.length>1?'are':'is'} super important, and under 60%. That gets its own red flag, even though all the moments together say ${total}%. A good total can't hide a broken big thing.`:J[pick][1]<400?`${J[pick][0]} is a thin slice: only ${J[pick][1]} moments. Moving it barely changes the big number, but for the people who need it, it matters a lot.`:`${J[pick][0]} has ${J[pick][1].toLocaleString('en-IN')} moments. Move it and the big number moves too, because every moment counts once.`};
 const choose=e=>{const g=e.target.closest('[data-i]');if(g){pick=+g.dataset.i;ring()}};
 $('rg').onclick=choose;$('rg').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e)}};
 $('rs').oninput=e=>{js[pick]=+e.target.value;ring()};$('rb').onclick=()=>{pick=0;js[0]=15;ring()};$('rr').onclick=()=>{js=J.map(j=>j[2]);ring()};addEventListener('resize',ring);ring();
@@ -512,10 +538,10 @@ const win=()=>{const n=+$('wr').value;$('wn').className=n>=10?'win open':'win';$
 $('wr').oninput=()=>{const n=+$('wr').value,w=$('wn');w.querySelectorAll('i').forEach(i=>i.remove());w.insertAdjacentHTML('afterbegin','<i></i>'.repeat(n));w.classList.toggle('open',n>=10);$('wt').textContent=n>=10?`${n} people. The curtain opens!`:`${n} ${n===1?'person':'people'}. The curtain stays shut. ${10-n} more, please.`};win();
 
 /* Word book */
-$('wd').innerHTML=[['today','EX Index','The one big number. It says how smooth all the roads are together.'],['journeys','Journey','A family of jobs that go together, like everything about pay.'],['friction','Friction','A bump. Something that makes a job harder than it should be.'],['signals','Signal','A ding from an app. “Someone started.” “Someone finished.”'],['profiles','Profiles','The big crowd split into groups, like office people and factory people.'],['pulse','Pulse','When people do their jobs: which days, and which hours.'],['graph','Graph','How many people use the phone app and the web app too.'],['cohorts','Cohort','A group picked by a rule, like “everyone at one factory”.'],['nudges','Nudge','A little sign in the app that helps you at the right moment.'],['loops','Loop','Help that comes back by itself, like “How is your first week going?”'],['trust','Trust','The promises, and the rules for working out the score.'],['friction','Fix','A bump someone is flattening. We check before and after.']].map(([m,t,d])=>`<div>${mk(m)}<span><h3>${t}</h3><p>${d}</p></span></div>`).join('');
+$('wd').innerHTML=[['today','Flow','The one big number: out of every time someone did a job, how many times it went well.'],['journeys','Journey','A family of jobs that go together, like everything about pay.'],['friction','Friction','A bump. Something that makes a job harder than it should be.'],['signals','Signal','A ding from an app. “Someone started.” “Someone finished.”'],['profiles','Profiles','The big crowd split into groups, like office people and factory people.'],['pulse','Pulse','When people do their jobs: which days, and which hours.'],['graph','Graph','How many people use the phone app and the web app too.'],['cohorts','Cohort','A group picked by a rule, like “everyone at one factory”.'],['nudges','Nudge','A little sign in the app that helps you at the right moment.'],['loops','Loop','Help that comes back by itself, like “How is your first week going?”'],['trust','Trust','The promises, and the rules for working out the score.'],['friction','Fix','A bump someone is flattening. We check before and after.']].map(([m,t,d])=>`<div>${mk(m)}<span><h3>${t}</h3><p>${d}</p></span></div>`).join('');
 
 /* Quiz */
-const Z=[['A number is red with a ▼. What does it mean?',['That job is hard','That job is easy','Someone was naughty'],0,'It is far from its target. Open the task to see why.'],['Only 4 people did a job. What do you see?',['Their names','Nothing. Too few people','A score of zero'],1,'The curtain stays shut until there are 10.'],['A clue is missing. What do we do?',['Make one up','Give it zero','Leave it out'],2,'A missing clue is never zero, and never a guess.']],zs=Z.map(()=>null);
+const Z=[['A number is red with a ▼. What does it mean?',['That job is hard','That job is easy','Someone was naughty'],0,'Too many of its moments miss a promise. Open the task to see which one.'],['Only 4 people did a job. What do you see?',['Their names','Nothing. Too few people','A score of zero'],1,'The curtain stays shut until there are 10.'],['A clue is missing. What do we do?',['Make one up','Give it zero','Leave it out'],2,'A missing clue is never a miss, and never a guess.'],['Someone did a job in 3 quick steps, but said it went badly. Did the moment flow?',['Yes, the numbers were fine','No. Their word wins','Half of it did'],1,'If they say it went badly, it did not flow, whatever the numbers say.']],zs=Z.map(()=>null);
 const quiz=()=>{$('qz').innerHTML=Z.map((z,i)=>`<div><h3>${z[0]}</h3><div class="row">${z[1].map((o,k)=>`<button type="button" data-z="${i},${k}" class="${zs[i]===null?'':k===z[2]&&zs[i]===k?'yes':k===zs[i]?'oops':''}">${o}</button>`).join('')}</div><p style="margin-top:8px" aria-live="polite">${zs[i]===null?'':zs[i]===z[2]?`Yes! ${z[3]}`:'Not quite. Have another go.'}</p></div>`).join('')};
 $('qz').onclick=e=>{const b=e.target.closest('[data-z]');if(b){const[i,k]=b.dataset.z.split(',').map(Number);zs[i]=k;quiz();$('qz').querySelector(`[data-z="${i},${k}"]`).focus()}};quiz();
 }</script>

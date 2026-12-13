@@ -1,11 +1,11 @@
 // Did it work? Each fix compares its task before it started with now: the
-// four weeks before, against the latest four weeks since. It says the score
+// four weeks before, against the latest four weeks since. It says Flow
 // changed after the fix, not because of it; other things change too.
 
 import { pool } from "../db.ts";
 import { DIMENSIONS, liveMethod, type Dimension, type Method, type Transaction } from "./method.ts";
-import { scoreTransaction, type Instance } from "./score.ts";
-import { answer, average, byTask, compare, DAY, isSynthetic, metricsOf, priorFor, publicMethod, within, type Measure } from "./report.ts";
+import { flowTask, judgeAll, type Instance } from "./score.ts";
+import { answer, average, compare, DAY, isSynthetic, metricsOf, publicMethod, within, type Measure } from "./report.ts";
 
 const WINDOW = 28 * DAY;
 export type Fix = { id: string; task: string; dimension: Dimension; how: "nudge" | "process"; startedAt: Date; endedAt: Date | null };
@@ -17,15 +17,16 @@ function measured(rows: Instance[], dimension: Dimension, method: Method): Measu
   const m = metricsOf(rows, method);
   switch (dimension) {
     case "effort": return average(rows.map((r) => r.steps), method);
+    case "time": return m.minutes;
     case "completion": return m.success;
     case "speed": return m.turnaround;
     case "reliability": return m.errors;
     case "continuity": return average(rows.map((r) => r.switches), method);
     case "sentiment": return m.satisfaction;
-    default: return null; // the group gap is judged by the whole score
+    default: return null; // the group gap is judged by the whole of Flow
   }
 }
-const FALL_IS_GOOD = new Set<Dimension>(["effort", "speed", "reliability", "continuity"]);
+const FALL_IS_GOOD = new Set<Dimension>(["effort", "time", "speed", "reliability", "continuity"]);
 
 export async function fixesReport() {
   const method = await liveMethod();
@@ -39,11 +40,10 @@ export async function fixesReport() {
     const start = fix.startedAt.getTime();
     const compared = await answer(`fix|${fix.task}|${fix.dimension}|${start}`, (all) => {
       const now = Date.now();
-      const prior = priorFor(method.journeys.find((j) => j.id === journeyId)!, byTask(all));
       const mine = all.filter((r) => r.task === fix.task);
-      const score = (from: number, to: number, resamples = 200) => scoreTransaction(within(mine, from, to), t, method, prior, { resamples }).result;
+      const score = (from: number, to: number) => flowTask(judgeAll(within(mine, from, to), method).get(fix.task) ?? [], t, method, { groups: false });
       const before = score(start - WINDOW, start), after = score(Math.max(start, now - WINDOW), Infinity);
-      const early = after.dims[fix.dimension].score === null;
+      const early = after.status !== "measured";
       const was = measured(within(mine, start - WINDOW, start), fix.dimension, method), is = measured(within(mine, Math.max(start, now - WINDOW), Infinity), fix.dimension, method);
       const whole = compare(after, before);
       const moved = was && is ? (is.value - was.value) * (FALL_IS_GOOD.has(fix.dimension) ? -1 : 1) : whole?.diff ?? null;
@@ -53,16 +53,16 @@ export async function fixesReport() {
         // Judged on the measure the fix is about: better or worse only when it
         // moved by more than chance would give.
         result: early ? "collecting" as const : moved === null || !clear ? "same" as const : moved > 0 ? "better" as const : "worse" as const,
-        early, collected: after.dims[fix.dimension].n, needs: method.nMin,
+        early, collected: after.n ?? 0, needs: method.nMin,
         weeks: Array.from({ length: 16 }, (_, i) => {
           const end = now - (15 - i) * 7 * DAY;
-          return { end: new Date(end).toISOString(), value: score(end - WINDOW, end, 0).dims[fix.dimension].value };
+          return { end: new Date(end).toISOString(), value: score(end - WINDOW, end).dims[fix.dimension].value };
         }),
       };
     });
     return {
       ...fix, name: t.name, system: t.system, journeyId, journey,
-      targets: { steps: t.steps, minutes: t.minutes, hours: t.hours, switches: t.switches, ...method.floors }, ...compared!,
+      promise: t.promise, ...compared!,
     };
   }));
   return { synthetic: isSynthetic(), method: publicMethod(method), fixes: found };

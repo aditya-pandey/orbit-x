@@ -1,10 +1,10 @@
-// The panel beside the opportunities: the value now and its target, how it
-// has moved, what the data points to, which groups score lowest, and two ways
-// to start improving it.
+// The panel beside the opportunities: the value now and the task's promise,
+// how it has moved, what the data points to, which groups flow least, and two
+// ways to start improving it.
 
 import { el, fetchJson } from "/app/console.js";
 import { DIMENSIONS, rankedBars } from "/app/charts.js";
-import { frictionWords, gainOf, measureText, minutes, readable, targetText, trend, whole } from "/app/ex.js";
+import { frictionWords, gainOf, measureText, minutes, pct, readable, targetText, trend } from "/app/ex.js";
 import { groupName, labelFor, linkTo, queryOf } from "/app/filters.js";
 
 const sentence = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -15,7 +15,7 @@ function evidence(t, key, worth) {
   if (key === "completion" && t.stops.shown.length) {
     return part("Drop-off by step", rankedBars(t.stops.shown.slice(0, 4).map((s) => ({ name: sentence(readable(s.step)), value: s.runs }))));
   }
-  if (key === "effort" && t.detail.minutes !== null) return part("Average time", el("p", "why-line", `${minutes(t.detail.minutes)}, target ${minutes(t.targets.minutes[0])}`));
+  if (key === "effort" && t.detail.minutes !== null) return part("Average time", el("p", "why-line", `${minutes(t.detail.minutes)}, promise ${targetText("time", t.promise).toLowerCase()}`));
   if (key === "reliability" && worth?.detail.code) return part("Most common error", el("p", "why-line", sentence(readable(worth.detail.code))));
   if (key === "inclusion" && worth) return part("Who is behind", el("p", "why-line", frictionWords(worth).text));
   return null;
@@ -27,9 +27,9 @@ function lowest(t) {
     const open = groups.filter((g) => g.score !== null);
     if (open.length < 2) return [];
     const worst = open.reduce((a, b) => (b.score < a.score ? b : a));
-    return [{ name: labelFor(by, worst.value), sub: groupName(by), value: worst.score, text: whole(worst.score), colour: worst.score < 50 ? "#DE6758" : undefined, gap: t.score - worst.score }];
+    return [{ name: labelFor(by, worst.value), sub: groupName(by), value: worst.score, text: pct(worst.score), colour: worst.score < 50 ? "#DE6758" : undefined, gap: t.score - worst.score }];
   }).filter((r) => r.gap > 2).sort((a, b) => b.gap - a.gap).slice(0, 3);
-  return rows.length ? part(`Lowest-scoring groups (average ${whole(t.score)})`, rankedBars(rows, { most: 100 })) : null;
+  return rows.length ? part(`Groups that flow least (everyone: ${pct(t.score)})`, rankedBars(rows, { most: 100 })) : null;
 }
 
 async function post(url, body) {
@@ -61,7 +61,7 @@ export async function why(box, at, filters, { changed }) {
   const head = el("div", "why-head");
   head.append(el("h2", "", worth ? frictionWords(worth).title : DIMENSIONS[key]), el("p", "", t.name));
   const values = el("dl", "why-values");
-  for (const [name, text] of [[DIMENSIONS[key], measureText(key, d.value)], ["Target", targetText(key, t.targets)]]) {
+  for (const [name, text] of [[DIMENSIONS[key], measureText(key, d.value)], ["Promise", targetText(key, t.promise)], ...(worth && worth.kind !== "unequal" ? [["Miss it", `${pct(worth.figure)} of moments`]] : [])]) {
     const pair = el("div");
     pair.append(el("dt", "", name), el("dd", "", text));
     values.append(pair);
@@ -72,7 +72,7 @@ export async function why(box, at, filters, { changed }) {
   parts.push(...[evidence(t, key, worth), lowest(t)].filter(Boolean));
 
   const foot = el("div", "why-foot");
-  if (worth) foot.append(el("p", "", `Reaching the target adds ${gainOf(worth).toFixed(1)} points ${worth.gain >= 0.05 ? "to the EX Index" : `to ${worth.journey}`}.`));
+  if (worth) foot.append(el("p", "", `If every moment kept this promise, Flow ${worth.gain >= 0.05 ? "" : `for ${worth.journey} `}would rise ${gainOf(worth).toFixed(1)} points.`));
   const nudge = el("a", "btn primary", "Create a nudge");
   nudge.href = `/app/nudges?new=${encodeURIComponent(t.name)}&fix=${encodeURIComponent(`${at.task}|${key}`)}`;
   const process = el("button", "secondary", "Track a process change");

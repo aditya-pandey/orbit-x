@@ -1,30 +1,41 @@
-// The published scoring method: which journeys and transactions exist, what
-// "good" and "worst" mean for each, and the weights. It is data, not code
-// (methods/msil.json, stored in ex_method), so another company is
-// another file, and a change is a new version rather than a silent edit.
+// The published scoring method: which journeys and tasks exist, and what
+// each task promises. It is data, not code (methods/msil.json, stored in
+// ex_method), so another company is another file, and a change is a new
+// version rather than a silent edit.
+//
+// Method 2.0 is FLOW: a moment flowed when it was First time right, Light,
+// On time and done Without help, and the person didn't rate it unhappy.
+// The score is the share of moments that flowed (src/ex/score.ts).
 
 import { pool } from "../db.ts";
 
-export const DIMENSIONS = ["effort", "completion", "speed", "reliability", "continuity", "sentiment", "inclusion"] as const;
+// The measures a fix or a problem is about, each in its own unit. Each one
+// is also a FLOW check (CHECKS in score.ts), except the group gap, which is
+// shown beside the score, never inside it.
+export const DIMENSIONS = ["effort", "time", "completion", "speed", "reliability", "continuity", "sentiment", "inclusion"] as const;
 export type Dimension = (typeof DIMENSIONS)[number];
 
-// [target, worst]: the target scores 100, the worst value scores 0.
-export type Band = [number, number];
+// What a task promises. A check whose promise is left out isn't picked for
+// that task (viewing a payslip has nothing to approve, so no turnaround).
+export type Promised = { steps?: number; minutes?: number; hours?: number; switches?: number };
+export const PROMISE_KEYS = ["steps", "minutes", "hours", "switches"] as const;
 export type Transaction = {
   task: string; name: string; system: string;
-  steps: Band; minutes: Band; hours: Band; switches: Band;
-  basis: "concept" | "proposed";
+  promise: Promised;
+  basis: "concept" | "proposed" | "baseline";
 };
 export type Journey = {
   id: string; name: string; goal: string; critical: boolean;
-  reach: number; frequency: number; systems: string; transactions: Transaction[];
+  systems: string; transactions: Transaction[];
 };
 export type Method = {
   version: string; status: "provisional" | "approved"; summary: string; source: string;
-  weights: Record<Dimension, number>;
-  // completion, sentiment and inclusion: [floor, target]. reliability: [worst, target] failure %.
-  floors: { completion: Band; reliability: Band; sentiment: Band; inclusion: Band };
-  cap: number; nMin: number; kMin: number; minEvidence: number; provisionalBelow: number; shrinkage: number;
+  // nMin: moments before a share is shown. kMin: people before a group is shown.
+  nMin: number; kMin: number;
+  // A critical journey whose Flow falls below this is flagged on its own.
+  floor: number;
+  // An unfinished try followed by another within this many hours is one moment.
+  retryHours: number;
   journeys: Journey[];
   // Readable names for the codes apps send, e.g. GGN-PLANT → Gurgaon Plant.
   labels: Record<"location" | "persona" | "language" | "channel", Record<string, string>>;
@@ -32,29 +43,36 @@ export type Method = {
 
 // What is wrong with a method document, or null when it can be published.
 export function methodProblem(m: Method): string | null {
-  if (!m || typeof m !== "object" || !/^[0-9]+\.[0-9]+$/.test(m.version ?? "")) return "version must look like 1.0";
-  const sum = DIMENSIONS.reduce((n, d) => n + (m.weights?.[d] ?? NaN), 0);
-  if (sum !== 100) return `the seven weights must add up to 100 (now ${sum})`;
+  if (!m || typeof m !== "object" || !/^[0-9]+\.[0-9]+$/.test(m.version ?? "")) return "version must look like 2.0";
   if (!(m.kMin >= 10)) return "kMin must be at least 10 people: smaller groups could identify someone";
-  if (!(m.nMin >= 30)) return "nMin must be at least 30 runs";
+  if (!(m.nMin >= 30)) return "nMin must be at least 30 moments";
+  if (!(m.floor > 0 && m.floor < 100)) return "floor must be a share between 0 and 100";
+  if (!(m.retryHours > 0 && m.retryHours <= 72)) return "retryHours must be between 0 and 72";
   if (!Array.isArray(m.journeys) || !m.journeys.length) return "the method needs at least one journey";
   const tasks = new Set<string>();
   for (const j of m.journeys) {
-    if (!(j.reach > 0 && j.reach <= 1) || !(j.frequency > 0)) return `${j.id}: reach must be 0 to 1 and frequency above 0`;
+    // A journey with no tasks yet is allowed: it shows as "not measured yet".
+    if (!j.id || !Array.isArray(j.transactions)) return `${j.id ?? "a journey"}: needs an id and a list of tasks`;
     for (const t of j.transactions) {
       if (tasks.has(t.task)) return `${t.task} appears in two journeys`;
       tasks.add(t.task);
-      for (const key of ["steps", "minutes", "hours", "switches"] as const) {
-        if (!(t[key]?.[0] < t[key]?.[1])) return `${t.task}: the ${key} target must be below the worst value`;
+      if (!t.promise || typeof t.promise !== "object") return `${t.task}: needs a promise`;
+      for (const [key, value] of Object.entries(t.promise)) {
+        if (!(PROMISE_KEYS as readonly string[]).includes(key)) return `${t.task}: ${key} isn't something a task can promise`;
+        if (!(typeof value === "number" && value >= 0)) return `${t.task}: the ${key} promise must be a number, 0 or more`;
       }
     }
   }
   return null;
 }
 
+// A sandbox still on a method from before FLOW (1.x, weights and bands, no
+// promises) has no method this code can score with, until 2.0 is published
+// there: npm run ex -- method methods/msil.json --space <workspace>/<sandbox>
 export async function liveMethod(): Promise<Method | null> {
   const found = await pool.query<{ body: Method }>("SELECT body FROM ex_method WHERE live");
-  return found.rows[0]?.body ?? null;
+  const body = found.rows[0]?.body;
+  return body && body.journeys?.every((j) => j.transactions?.every((t) => t.promise)) ? body : null;
 }
 
 // Publishes a version and makes it the live one. A published version never

@@ -15,8 +15,8 @@
 // as in a Freeform table in Analysis Workspace (Adobe), with segments.
 
 import type { Method } from "./method.ts";
-import { average, answer, metricsOf, priorFor, byTask, within } from "./report.ts";
-import { scoreTransaction, type FilterKey, type Instance } from "./score.ts";
+import { average, answer, metricsOf, within } from "./report.ts";
+import { flowOf, judgeAll, type FilterKey, type Instance } from "./score.ts";
 import { DAY, matches, type Scope } from "./scope.ts";
 import { currentSpace } from "../db.ts";
 
@@ -62,7 +62,7 @@ export function catalogue(method: Method) {
   const metrics: Metric[] = [
     { key: "tasks", name: "Tasks", unit: "count", about: "Times someone started a task", of: (rows) => rows.length },
     { key: "people", name: "People", unit: "count", about: "Different people", of: (rows) => new Set(rows.map((r) => r.person)).size },
-    { key: "score", name: "Score", unit: "score", about: "0 to 100 against the targets, weighted by tasks", of: (rows, m) => scoreOf(rows, m) },
+    { key: "score", name: "Flow", unit: "percent", about: "Share of moments that flowed: first time right, light, on time, and not rated unhappy", of: (rows, m) => scoreOf(rows, m) },
     { key: "success", name: "Success rate", unit: "percent", about: "Finished, and not sent back or rejected", of: (rows, m) => metricsOf(rows, m).success?.value ?? null },
     { key: "dropoff", name: "Drop-off rate", unit: "percent", about: "Stopped part way", of: share((rows) => rows, (r) => r.abandoned) },
     { key: "minutes", name: "Avg. time", unit: "minutes", about: "Active time to finish", of: (rows, m) => metricsOf(rows, m).minutes?.value ?? null },
@@ -74,19 +74,9 @@ export function catalogue(method: Method) {
   return { dimensions, metrics };
 }
 
-// The score of any set of runs: each task scored on its own runs, then
-// averaged by how many runs each has, as a journey is.
+// Flow for any set of runs: every moment counts once, whichever task it is.
 function scoreOf(rows: Instance[], method: Method): number | null {
-  const tasks = byTask(rows);
-  let sum = 0, n = 0;
-  for (const journey of method.journeys) {
-    const prior = priorFor(journey, tasks);
-    for (const t of journey.transactions) {
-      const { result } = scoreTransaction(tasks.get(t.task) ?? [], t, method, prior, { inclusion: false });
-      if (result.score !== null && result.n) { sum += result.score * result.n; n += result.n; }
-    }
-  }
-  return n ? sum / n : null;
+  return flowOf([...judgeAll(rows, method).values()].flat(), method).score;
 }
 
 export type Rule = { by: string; values: string[] };

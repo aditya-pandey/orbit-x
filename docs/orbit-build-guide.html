@@ -399,37 +399,41 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY ex_instances;</pre>
 <!-- ============ STEP 8 ============ -->
 <section class="step" id="s8"><div class="in">
 <div class="top"><div class="num">8</div><div><h2>The score</h2>
-<p class="goal">Turn attempts into a 0 to 100 score per task, then per journey, then one EX Index.</p>
-<div class="say"><b>Say it like this</b>Each measure is marked against its target, the marks are weighted into a task score, and tasks roll up into journeys and one index.</div></div></div>
+<p class="goal">Turn attempts into moments, judge each moment against its task’s promises, and count the share that flowed: Flow.</p>
+<div class="say"><b>Say it like this</b>Each moment either flowed or it didn’t. Flow is the share that flowed, for a task, a journey or everything.</div></div></div>
 <div class="body">
 <div>
 <ol>
-<li><b>Measure.</b> For a task, take the typical value of each measure across attempts: steps (ACT), active time (ACTT), success rate, errors, turnaround hours, satisfaction, and how even it is across groups.</li>
-<li><b>Mark against target.</b> At the target you get 100, at the worst acceptable value 0, a straight line between. Targets live in the method file, e.g. <code>steps: [4, 14]</code>.</li>
-<li><b>Weight.</b> Combine the seven marks with weights that add to 100: effort 20, sentiment 20, completion 15, speed 15, reliability 15, continuity 10, inclusion 5.</li>
-<li><b>Roll up.</b> Tasks into journeys, journeys into the EX Index.</li>
-<li><b>Be honest about thin data.</b> Fewer than 30 attempts or 10 people: no score, shown as “not enough data” rather than a guess. Each score carries a 95% range so a small change isn’t called a win.</li>
+<li><b>Make moments.</b> One person, one task, from first tap until done or left. An unfinished try followed by another start of the same task by the same person within 24 hours is the same moment, and it is not first time right.</li>
+<li><b>Check each moment.</b> Against the task’s promise in the method file, e.g. <code>"promise": {"steps": 9, "minutes": 4.5, "hours": 48, "switches": 2}</code>. F: finished, not sent back, not tried again, no error. L: steps and app switches within the promise. O: time on task and turnaround within the promise. W: no IT or HR ticket within 2 days (not measured yet). Last, the person’s word: rated unhappy never flows.</li>
+<li><b>Missing is never a miss.</b> A check counts against a moment only when it was measured and missed. A check the task doesn’t promise isn’t used.</li>
+<li><b>Count once.</b> Flow = flowed ÷ all moments. A journey pools its tasks’ moments; the overall Flow pools every journey. No weights. A moment that missed is lost once, at the first letter it missed, so the losses add up.</li>
+<li><b>Two KPIs.</b> Delivery = share passing F and O. Ease = share passing L and W.</li>
+<li><b>Be honest about thin data.</b> Fewer than 30 moments or 10 people: no number, shown as “not enough data” rather than a guess. Each share carries a Wilson 95% range, so a small change isn’t called a win. A critical journey under 60% is flagged on its own.</li>
 </ol>
-<p>The method is a <b>JSON file with a version</b>, not code. Changing a target is a new version, and each result says which version made it.</p>
+<p>The method is a <b>JSON file with a version</b>, not code. Changing a promise is a new version, and each result says which version made it.</p>
 </div>
 <div class="side">
-<pre><i>// lower is better (steps, minutes, hours, errors)</i>
-const lowerIsBetter = (x, [target, worst]) =&gt;
-  100 * clamp01((worst - x) / (worst - target));
+<pre><i>// one moment against its task's promise</i>
+const missed = [
+  (!m.finished || m.retried)   &amp;&amp; "F",
+  m.steps   &gt; promise.steps    &amp;&amp; "L",
+  m.minutes &gt; promise.minutes  &amp;&amp; "O",
+  m.rated === "unhappy"        &amp;&amp; "word",
+].filter(Boolean);
+const flowed = missed.length === 0;
+const lostAt = missed[0];       <i>// counted once, at the first</i>
 
-<i>// apply_leave: median 6 steps, target 4, worst 14</i>
-lowerIsBetter(6, [4, 14]);   <i>// → 80</i>
-
-<i>// task score = weighted average of the marks that exist</i>
-const score = sum(marks.map(m =&gt; m.value * weight[m.dim]))
-            / sum(marks.map(m =&gt; weight[m.dim]));</pre>
+<i>// Flow for any set of moments</i>
+const flow = 100 * moments.filter(flowed).length / moments.length;</pre>
 <pre><i>// methods/msil.json (part)</i>
-{ "version": "…", "nMin": 30, "kMin": 10,
-  "weights": { "effort": 20, "sentiment": 20, … },
-  "journeys": [{ "key": "attendance_leave", "tasks": [
-    { "key": "apply_leave", "steps": [4, 14], "minutes": [1, 8] } ] }] }</pre>
-<div class="box"><h3>Check</h3><code>npm test</code> runs the score tests: known inputs give known scores, and too little data gives no score.</div>
-<div class="box"><h3>In our code</h3><code>src/ex/score.ts</code> (marks, weights, roll-up, ranges), <code>src/ex/method.ts</code> (loads and checks the method), <code>src/ex/report.ts</code> (one report for the console), <code>methods/msil.json</code>, <code>test/score.test.ts</code>.</div>
+{ "version": "2.0", "nMin": 30, "kMin": 10,
+  "floor": 60, "retryHours": 24,
+  "journeys": [{ "id": "attendance_leave", "critical": true,
+    "transactions": [{ "task": "apply_leave",
+      "promise": { "steps": 9, "minutes": 4.5, "hours": 48, "switches": 2 } }] }] }</pre>
+<div class="box"><h3>Check</h3><code>npm test</code> runs the Flow tests: a step over the promise is a miss, losses add up to every moment that didn’t flow, a retry within a day is one moment, and too little data gives no number.</div>
+<div class="box"><h3>In our code</h3><code>src/ex/score.ts</code> (moments, checks, losses, Wilson ranges), <code>src/ex/method.ts</code> (loads and checks the method), <code>src/ex/report.ts</code> (one report for the console), <code>methods/msil.json</code>, <code>test/score.test.ts</code>.</div>
 </div>
 </div>
 </div></section>

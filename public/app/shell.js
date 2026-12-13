@@ -145,6 +145,7 @@ function helpMenu() {
     search.addEventListener("click", () => document.querySelector(".jump-button")?.click());
     list.append(
       el("div", "menu-group", "Help"), search,
+      go("Take the tour", "/app?tour=1", "One minute, on Overview"),
       go("How a score is made", "/app/trust#score", "Trust"),
       go("Privacy rules", "/app/trust#privacy", "Trust"),
       go("What each signal may carry", "/app/connect#events", "Contracts"),

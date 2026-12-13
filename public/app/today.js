@@ -1,14 +1,15 @@
-// Overview: the EX Index, one line over time, every task as a light card, and
+// Overview: Flow, one line over time, every task as a light card, and
 // a map of every other section, each with one live finding in words. The
 // numbers behind all of it are one click away, in the section that owns them.
 
 import { el, fetchJson, formatNumber, icon } from "/app/console.js";
-import { dial, frictionWords, hint, whole } from "/app/ex.js";
+import { dial, flowStrip, frictionWords, hint, pct, term, whole } from "/app/ex.js";
 import { ask, askDays, beforeName, blank, drawFilters, labelFor, linkTo, tooSmall, useLabels, whoName, withFilters } from "/app/filters.js";
 import { card, hourName } from "/app/charts.js";
 import { measuresCard, scoreChange } from "/app/measures.js";
 import { taskCards } from "/app/tasks.js";
 import { PLACES } from "/app/shell.js";
+import { seenTour, startTour } from "/app/tour.js";
 
 const $ = (id) => document.getElementById(id);
 const wide = (node, size) => { node.classList.add(size); return node; };
@@ -16,14 +17,25 @@ const wide = (node, size) => { node.classList.add(size); return node; };
 function scoreCard(report, filters) {
   const { index } = report;
   const facts = el("div", "dial-facts");
-  const add = (name, value, about, tone = "") => { const d = el("div"); d.append(el("span", "", name), el("strong", tone, value)); hint(d, () => [name, ...about]); facts.append(d); };
+  // A fact is named by a term when the word itself needs explaining.
+  const add = (name, value, about, tone = "") => { const d = el("div"); const label = el("span"); label.append(about === null ? term(name, name.toLowerCase()) : name); d.append(label, el("strong", tone, value)); if (about) hint(d, () => [name, ...about]); facts.append(d); };
   const moved = scoreChange(index.change);
-  add("Change", moved.text, [`Against the ${beforeName(filters)}`, ...(index.ci ? [`95% range: ${whole(index.ci[0])}–${whole(index.ci[1])}`] : [])], moved.tone);
-  add("Measured", `${Math.round(index.coverage * 100)}% of journeys`, ["Share of journeys with enough data, by importance"]);
-  const capped = index.cappedBy && report.journeys.find((j) => j.id === index.cappedBy);
-  const box = card("EX Index by journey", report.method.status === "provisional" ? "Provisional targets" : null, dial(report, filters), facts);
-  if (capped) box.append(el("p", "quiet-note", `Capped by ${capped.name}, a critical journey with a low score.`));
+  add("Change", moved.text, [`Against the ${beforeName(filters)}`, ...(index.ci ? [`Likely range now: ${whole(index.ci[0])}–${whole(index.ci[1])}%`] : [])], moved.tone);
+  add("Delivery", pct(index.kpis.delivery.value), null);
+  add("Ease", pct(index.kpis.ease.value), null);
+  const box = card([term("Flow", "flow"), " by journey"], report.method.status === "provisional" ? "Provisional promises" : null, dial(report, filters), facts);
+  const below = index.belowFloor.map((id) => report.journeys.find((j) => j.id === id)?.name).filter(Boolean);
+  if (below.length) box.append(el("p", "quiet-note", `Below the ${report.method.floor}% floor for a critical journey: ${below.join(", ")}.`));
   return box;
+}
+
+// Where the moments that didn't flow were lost, letter by letter.
+function lossCard(report, filters) {
+  const { index } = report;
+  const note = el("p", "flow-key", `Of ${formatNumber(index.n)} moments, ${formatNumber(index.flowed)} flowed. Each of the others is counted once, at the first letter it missed, so the losses add up.`);
+  const key = el("span", "block-note");
+  key.append(term("Read FLOW left to right", "FLOW"));
+  return card([term("Where moments were lost", "moment")], key, flowStrip(index, { href: linkTo("/app/friction", filters) }), note);
 }
 
 // ---------- The map of sections ----------
@@ -40,9 +52,9 @@ function findings(report, filters, session) {
   const weakest = report.journeys.filter((j) => j.score !== null).sort((a, b) => a.score - b.score)[0];
   const first = report.friction[0];
   return {
-    journeys: { plain: "Every journey and its score", now: weakest && `${weakest.name} is the weakest journey` },
+    journeys: { plain: "Every journey and its Flow", now: weakest && `${weakest.name} is the weakest journey` },
     profiles: {
-      plain: "Scores for each worker type, location and shift",
+      plain: "Flow for each worker type, location and shift",
       later: ask("profiles", filters).then((r) => {
         const low = r.groups?.filter((g) => g.index !== null && g.index !== undefined).sort((a, b) => a.index - b.index)[0];
         if (!low) return null;
@@ -65,7 +77,7 @@ function findings(report, filters, session) {
     explore: { plain: "Build your own table, or start from a ready-made one" },
     people: { plain: "One employee's profile, by employee ID. Every look is logged" },
     friction: {
-      plain: "What would raise the score most, and whether changes worked",
+      plain: "What would raise Flow most, and whether changes worked",
       now: first && `Start with ${frictionWords(first).title.toLowerCase()} in ${first.transaction}`,
       later: fetchJson("/api/ex/fixes").then(({ fixes }) => {
         if (!fixes?.length || !first) return null;
@@ -143,6 +155,11 @@ function sectionMap(report, filters, session) {
 // ---------- The page ----------
 
 const session = fetchJson("/api/session").catch(() => null);
+// The walkthrough: on a first visit, or when Help asks for it (?tour=1).
+// Only once per page load, and only when there is a Flow to point at.
+const asked = new URLSearchParams(location.search);
+let tour = asked.has("tour") || !seenTour();
+if (asked.has("tour")) { asked.delete("tour"); history.replaceState(null, "", `${location.pathname}${asked.size ? `?${asked}` : ""}`); }
 
 withFilters(async (filters, go, current) => {
   const report = await ask("index", filters);
@@ -153,15 +170,17 @@ withFilters(async (filters, go, current) => {
   const content = $("content");
   if (report.hidden) return tooSmall(content, report, filters);
   if (report.index.score === null) {
-    return blank(content, "No score yet", report.runs ? `${formatNumber(report.runs)} tasks recorded. Each kind of task needs ${report.method.nMin} to be scored.` : "Connect an app to start measuring. The Demo workspace shows this page with data.", { label: "Connect an app", href: "/app/connect" });
+    return blank(content, "No Flow yet", report.runs ? `${formatNumber(report.runs)} tasks recorded. Flow needs ${report.method.nMin} moments from ${report.method.kMin} or more people.` : "Connect an app to start measuring. The Demo workspace shows this page with data.", { label: "Connect an app", href: "/app/connect" });
   }
   const tasks = report.journeys.flatMap((j) => j.transactions.filter((t) => t.score !== null).map((t) => ({ ...t, journeyId: j.id, journey: j.name })));
   content.className = "board";
   const cards = taskCards(tasks, report, filters);
   content.replaceChildren(
     wide(scoreCard(report, filters), "w4"),
-    wide(measuresCard({ metrics: report.metrics, trend: report.trend, score: report.index.score, change: report.index.change }, filters, { compact: true }), "w8"),
+    wide(measuresCard({ metrics: report.metrics, trend: report.trend, score: report.index.score, change: report.index.change, kpis: report.index.kpis }, filters, { compact: true }), "w8"),
+    lossCard(report, filters),
     card("Tasks", cards.sort, cards.grid),
     sectionMap(report, filters, await session),
   );
+  if (tour) { tour = false; setTimeout(startTour, 700); }
 });

@@ -176,12 +176,13 @@ td[data-l]::before{content:attr(data-l);display:block;font-weight:600;font-size:
 
 <section class="band tint" id="why"><div class="in">
 <h2>It answers one question: where is work hard, and did the fix help?</h2>
-<div class="two"><div><p>An employee has to apply for leave, read a payslip, claim expenses and book meetings. Each task can live in a different system. Each system can report that it is running fine, and still nobody can say whether the <b>whole task</b> was easy.</p><p>orbit experience measures the task itself, across systems. There are 14 journeys set up. Eleven tasks inside them have targets, for example “apply for leave in about 4 steps and 1 minute, with an answer in a day”.</p></div>
+<div class="two"><div><p>An employee has to apply for leave, read a payslip, claim expenses and book meetings. Each task can live in a different system. Each system can report that it is running fine, and still nobody can say whether the <b>whole task</b> was easy.</p><p>orbit experience measures the task itself, across systems. There are 14 journeys set up. Eleven tasks inside them make promises, for example “apply for leave in 9 steps or fewer and under 5 minutes, with an answer within 2 days”.</p></div>
 <div><p><b>Who uses it:</b> HR, the people who own each journey, and the teams who run the systems.</p><p><b>What they do with it:</b> see which journey scores lowest, open the reason, start a fix (a message in the app, or a change by a system team), then compare before and after.</p><p><b>What it isn’t:</b> a way to check on one employee. Screens show groups of 10 or more people only.</p></div></div>
-<div class="clues" role="img" aria-label="The score is made of seven measures out of 100: steps 20, success rate 15, turnaround 15, error rate 15, app switches 10, satisfaction 20, group gap 5. Only satisfaction is asked.">
-<div style="flex:20"><b>20</b>Steps</div><div style="flex:15"><b>15</b>Success rate</div><div style="flex:15"><b>15</b>Turnaround</div><div style="flex:15"><b>15</b>Error rate</div><div style="flex:10"><b>10</b>App switches</div><div class="ask" style="flex:20"><b>20</b>Satisfaction</div><div style="flex:7"><b>5</b>Group gap</div></div>
-<div class="key"><span><i></i>Seen from what people do: 80 of 100</span><span><i class="a"></i>Asked with one tap, now and then: 20 of 100</span></div>
-<p class="gap">Two rules keep the score honest. If a measure is missing, it is left out; it is never guessed and never counted as zero. And if a critical journey such as pay does badly, it holds the overall score down, however good the rest is.</p>
+<p class="gap">The score is called <b>Flow</b>: the share of moments that went well. A moment is one person doing one task. It flowed when it passed all four letters, and the person didn’t say it went badly.</p>
+<div class="clues" role="img" aria-label="A moment flows when it is First time right, Light, On time and Without help, and the person did not rate it unhappy. The four letters are seen from what people do; only the last is asked. Without help is not measured yet.">
+<div style="flex:1"><b>F</b>First time right: finished, no error</div><div style="flex:1"><b>L</b>Light: few steps, one app</div><div style="flex:1"><b>O</b>On time: quick, answered in time</div><div style="flex:1"><b>W</b>Without help: no ticket (next)</div><div class="ask" style="flex:1"><b>”</b>Not rated unhappy</div></div>
+<div class="key"><span><i></i>Seen from what people do</span><span><i class="a"></i>Asked with one tap, now and then</span></div>
+<p class="gap">Three rules keep the score honest. Missing data is never a miss: a check with no reading is left out, never guessed. The person’s word wins: a moment rated unhappy never flows, whatever the numbers say. And a critical journey such as pay under 60% is flagged on its own, however good the rest is. Flow splits into two numbers people already know: <b>Delivery</b> (first time right and on time, like on-time-in-full in a factory) and <b>Ease</b> (light and without help, like a customer effort score).</p>
 </div></section>
 
 <section class="band" id="built"><div class="in">
@@ -233,9 +234,9 @@ td[data-l]::before{content:attr(data-l);display:block;font-weight:600;font-size:
 <div class="scroll" style="margin-top:10px"><table><thead><tr><th>If you want to…</th><th>You change</th><th>In practice</th></tr></thead><tbody>
 <tr><th>Create a group or a message</th><td><span class="tag">A screen</span></td><td>Done in the console by anyone with edit rights.</td></tr>
 <tr><th>Connect another app</th><td><span class="tag">A screen</span></td><td>Create a key in the console, then that app’s team adds the script or request. Measuring tasks well means marking their start and end in that app.</td></tr>
-<tr><th>Add a journey, change a target or a weight</th><td><span class="tag file">A settings file</span></td><td>All journeys, targets and weights sit in one method file. Each version is kept.</td></tr>
+<tr><th>Add a journey, or change a task’s promise</th><td><span class="tag file">A settings file</span></td><td>All journeys and the promise of each task sit in one method file. Each version is kept.</td></tr>
 <tr><th>Accept a new kind of signal</th><td><span class="tag file">A settings file</span></td><td>Describe its fields once. Anything that doesn’t match is refused.</td></tr>
-<tr><th>Add an eighth measure to the score</th><td><span class="tag code">New code</span></td><td>The way each measure is worked out is written in code.</td></tr>
+<tr><th>Add a new check to the score, such as IT tickets</th><td><span class="tag code">New code</span></td><td>The way each check is worked out is written in code.</td></tr>
 <tr><th>Send real emails, texts or push messages</th><td><span class="tag code">New code</span></td><td>Needs a sending provider. Today those steps are only simulated.</td></tr>
 <tr><th>Move to a different platform later</th><td><span class="tag code">New code</span></td><td>Only one connector in the app changes; its screens stay. The scoring would have to be rebuilt on the new platform.</td></tr>
 </tbody></table></div>
@@ -276,7 +277,7 @@ td[data-l]::before{content:attr(data-l);display:block;font-weight:600;font-size:
 <tr><th>Security review</th><td>Protections are built in, but no independent review has been done. Sign-in is its own username and password, not the company login.</td><td data-l="Suggested decider">IT Security</td></tr>
 <tr><th>Size of the pilot</th><td>It runs as one server and has not been load tested. On a laptop, working out the full score from about 124,000 test signals took about 2 seconds.</td><td data-l="Suggested decider">IT</td></tr>
 <tr><th>Targets</th><td>They are provisional. The plan is to fix them after measuring 12 weeks of real use.</td><td data-l="Suggested decider">Journey owners</td></tr>
-<tr><th>Does feeling count in the score?</th><td>It counts for 20 of 100 today. The alternative is to score actions only and show feeling beside it.</td><td data-l="Suggested decider">HR</td></tr>
+<tr><th>Does the person’s word override the numbers?</th><td>Today a moment rated unhappy never flows, whatever the numbers say. On the test data that decides about 4 in 100 moments. The alternative is to score actions only and show feeling beside it.</td><td data-l="Suggested decider">HR</td></tr>
 <tr><th>Missing signals</th><td>Moves between apps are not sent yet, so that measure is empty. Signals are also lost if the platform is down, because the employee app doesn’t store and retry them yet. A kit that does is built and tested; One App has not switched to it.</td><td data-l="Suggested decider">Our team, before the pilot</td></tr>
 </tbody></table></div>
 <p class="gap"><b>A sensible first approval:</b> a pilot at one location, with people who agree to take part, on two or three journeys, for the 12 weeks needed to set real targets.</p>
@@ -314,7 +315,8 @@ const stages=[
 ['6 Dec','The employee app joins in','The app learns to send signals and to ask for messages.','First use for employees, not customers.'],
 ['9 Dec','Many companies, many users','Separate workspaces, roles, a change log, and one script any site can add.','Needed before anyone else can use it.'],
 ['10 Dec','Files in, other tools out','CSV import, and groups sent to other systems.','Older systems can’t send live signals.'],
-['10 Dec','orbit experience','Copy the engine, remove the shop parts, add tasks with targets, the score, before and after, and the groups-only rule.','The part that is made for employees.']];
+['10 Dec','orbit experience','Copy the engine, remove the shop parts, add tasks with targets, the score, before and after, and the groups-only rule.','The part that is made for employees.'],
+['13 Dec','A score of its own','Flow: the share of moments that went well, checked against each task’s promises.','Easy to explain, and every lost moment points to one fix.']];
 $('build').innerHTML=stages.map((s,i)=>`<li><time>${s[0]}</time><div class="cells" aria-hidden="true">${stages.map((_,k)=>`<i class="${k<i?'f':k===i?'new':''}"></i>`).join('')}</div><p><b>${s[1]}.</b> ${s[2]}</p><p class="soft">${s[3]}</p></li>`).join('');
 
 const cmp=[
@@ -348,7 +350,7 @@ slot:['Message spot','One small card','in the app','nudges'],
 door:['Front door','Checks key','and shape','trust'],
 log:['Signal log','Adds each one,','edits none','log'],
 groups:['Audiences','Joins signals,','counts 10 or more','cohorts'],
-score:['Score','Compares with','the target','pulse'],
+score:['Flow','Each moment against','its promises','pulse'],
 console:['Console','Overview, Analytics,','Actions, Data','orbit'],
 nudges:['Personalization','and journeys: who sees','what, and when','nudges'],
 owner:['Journey owner','Reads the reason,','chooses a fix','journeys'],
@@ -359,7 +361,7 @@ const steps=[
 ['door','Every signal is checked','Does it carry a known key? Does it have the right fields? If not, it is refused and kept for 30 days with the reason, so a broken app is easy to spot.','Accepted or refused','Edge Network and schemas (XDM)'],
 ['log','It is written down once','Signals are added and never edited. Every score can be worked out again from this log. Signals are deleted only when they are too old, or when a person asks.','One row per signal','Data lake and datasets'],
 ['groups','Signals become people, then groups','Phone, web and server signals are joined through the employee ID, which is replaced by a scrambled code before it is stored. Then people are counted by location, shift or role type. Anything under 10 people is hidden. A few people with profile access can open one employee’s profile; each view is logged.','“Shift workers at one plant”','Identity Service, Profile, Segmentation'],
-['score','Groups get a score','Each measure is compared with its target, from 0 to 100. Leave aims for about 4 steps and an answer in 24 hours. It needs at least 30 readings to count.','Seven measures, then one number','Customer Journey Analytics, but you would design the score yourself'],
+['score','Each moment flows or not','A moment flows when it was first time right, light, on time and without help, and the person didn’t rate it unhappy. Leave promises 9 steps or fewer and an answer within 2 days. A share needs at least 30 moments to count.','Flow: the share of moments that flowed','Customer Journey Analytics, but you would design the score yourself'],
 ['console','The score is shown with its reason','Four places: Overview, Analytics, Actions and Data, with filters for dates, location, worker type, shift, language and device. Each measure is shown in its own unit beside its target.','A score, its reason, and how sure we are','Analysis Workspace'],
 ['owner','A person chooses the fix','The platform points to the problem. It doesn’t decide. The owner may ask a system team to remove a step, or write a short message for the group affected.','A fix with a start date','Your own team'],
 ['nudges','The right message is picked','When the app asks, the platform checks who the person is, what they’ve already seen, and whether they’re on shift. Then it answers with one card, or none.','One card, or nothing','Journey Optimizer'],

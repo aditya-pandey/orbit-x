@@ -2,12 +2,19 @@
 // units, and a mark beside anything far from its target.
 
 import { el, icon } from "/app/console.js";
-import { hint } from "/app/ex.js";
+import { explain, hint, svg } from "/app/ex.js";
 
-// columns: [{ key, name, about, num, extra, sort(row) -> value, cell(row) -> node or text }]
+// columns: [{ key, name, about, term, num, extra, sort(row) -> value, cell(row) -> node or text }]
+// term: a key of TERMS (Flow, Delivery, Ease…): the heading explains that word, with a small "i".
 // extra: a column that small screens leave out.
 // sort is optional: without it the column can't be sorted. high: true puts
 // large values first on the first click.
+const mark = (node, key) => {
+  const chevron = node.querySelector(".icon");
+  if (chevron) chevron.before(info()); else node.append(info());
+  explain(node, key);
+};
+const info = () => svg("svg", { class: "term-i", viewBox: "0 0 16 16", "aria-hidden": "true" }, svg("circle", { cx: 8, cy: 8, r: 6.5 }), svg("path", { d: "M8 7.2v4M8 4.9v.1" }));
 const classOf = (c) => `${c.num ? "num" : ""}${c.extra ? " extra" : ""}`.trim();
 export function dataTable({ caption, columns, rows, sortBy = null, descending = false }) {
   const table = el("table", "data");
@@ -45,7 +52,7 @@ export function dataTable({ caption, columns, rows, sortBy = null, descending = 
       const b = el("button", "sort", c.name);
       b.type = "button";
       b.append(icon("chevronDown"));
-      if (c.about) hint(b, () => [c.name, c.about]);
+      if (c.term) mark(b, c.term); else if (c.about) hint(b, () => [c.name, c.about]);
       b.addEventListener("click", () => {
         if (by === c.key) down = !down; else { by = c.key; down = Boolean(c.high); }
         draw();
@@ -53,7 +60,7 @@ export function dataTable({ caption, columns, rows, sortBy = null, descending = 
       th.append(b);
     } else {
       th.append(c.name);
-      if (c.about) hint(th, () => [c.name, c.about]);
+      if (c.term) mark(th, c.term); else if (c.about) hint(th, () => [c.name, c.about]);
     }
     head.append(th);
   }
@@ -83,7 +90,7 @@ export function belowKey() {
   key.append(el("span", "below", ""), "Well below target");
   return key;
 }
-// A score out of 100 with a short bar, the same on every page.
+// A share of moments that flowed, with a bar filled to it.
 export function scoreCell(score) {
   if (score === null || score === undefined) return null;
   const box = el("span", "score-cell");
@@ -91,6 +98,6 @@ export function scoreCell(score) {
   const fill = el("b", score < 50 ? "is-poor" : "");
   fill.style.width = `${score}%`;
   bar.append(fill);
-  box.append(el("strong", "", String(Math.round(score))), bar);
+  box.append(el("strong", "", `${Math.round(score)}%`), bar);
   return box;
 }

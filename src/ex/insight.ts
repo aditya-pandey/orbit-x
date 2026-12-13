@@ -81,7 +81,7 @@ export function pulseReport(scope: Scope) {
         return {
           task: t.task, name: t.name, journey: j.name, journeyId: j.id, runs: list.length,
           finished, rightFirstTime: list.filter(firstTimeRight).length,
-          minutes: minutes && { value: minutes.value, target: t.minutes[0] }, satisfaction: satisfaction?.value ?? null,
+          minutes: minutes && { value: minutes.value, target: t.promise.minutes ?? null }, satisfaction: satisfaction?.value ?? null,
         };
       })).filter((t) => t.runs !== null).sort((a, b) => b.runs! - a.runs!),
     };
@@ -105,7 +105,7 @@ export async function profilesReport(scope: Scope) {
   const scores = await answer(`profiles|${scopeKey({ ...scope, filter: {} })}`, (all) => {
     const rows = within(all, (end ?? Date.now()) - days * DAY, end ?? Infinity);
     const score = (list: Instance[]) => {
-      const s = scoreAll(list, method, { resamples: 0, inclusion: false });
+      const s = scoreAll(list, method);
       return { index: s.index.score, journeys: Object.fromEntries(s.journeys.filter((j) => j.score !== null).map((j) => [j.journey.id, j.score])) };
     };
     return {

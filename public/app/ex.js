@@ -15,6 +15,8 @@ export function svg(tag, attrs = {}, ...children) {
 // ---------- Words ----------
 
 export const whole = (n) => (n === null || n === undefined ? "–" : String(Math.round(n)));
+// A share of moments, such as Flow: "61%".
+export const pct = (n) => (n === null || n === undefined ? "–" : `${Math.round(n)}%`);
 const trim = (n) => String(Math.round(n * 10) / 10);
 
 // Words, not just colour: bands from the published method (50 and 70).
@@ -24,7 +26,7 @@ export function stateOf(score) {
   if (score >= 50) return { key: "mixed", text: "Fair" };
   return { key: "poor", text: "Poor" };
 }
-// A measure against its target. Its score is 100 at the target and 0 at the
+// A measure against a target, for charts that still draw one. Its score is 100 at the target and 0 at the
 // worst value expected (src/ex/score.ts), so 100 means met. Anything short
 // of the target never says "Good", however close it is.
 export function targetState(score) {
@@ -54,28 +56,31 @@ export const readable = (code) => code.replace(/_/g, " ").toLowerCase();
 
 const percent = (n) => `${Math.round(n)}%`;
 const n1 = (n) => `${trim(n)}`;
-// Each kind of problem: its name, the most telling detail, and the value now
-// with its target.
+// Each kind of problem: its name, the most telling detail, and how many
+// moments miss the promise. figure is that share; value is the measure now.
+const missed = (f) => `${percent(f.figure)} miss it`;
 const FRICTION = {
-  drop_off: (f) => ({ title: "High drop-off", text: f.detail.step ? `${percent(f.detail.stepShare * 100)} leave at “${readable(f.detail.step)}”` : `${formatNumber(f.affected)} tasks not finished`, now: `${percent(f.figure)} succeed`, target: percent(f.target) }),
-  redo: (f) => ({ title: "Sent back or rejected", text: `${formatNumber(f.affected)} requests came back`, now: `${percent(f.figure)} succeed`, target: percent(f.target) }),
-  slow: (f) => ({ title: "Slow turnaround", text: "Request to decision", now: duration(f.figure), target: duration(f.target) }),
-  effort: (f) => ({ title: "Too many steps", text: f.detail.minutes ? `${minutes(f.detail.minutes)} on average` : "", now: `${n1(f.figure)} steps`, target: `${f.target} steps` }),
-  errors: (f) => ({ title: "High error rate", text: f.detail.code ? `Mostly “${readable(f.detail.code)}”` : `${formatNumber(f.affected)} tasks hit an error`, now: `${n1(f.figure)}%`, target: `${f.target}%` }),
-  switching: (f) => ({ title: "Too many app switches", text: "Moves to other systems", now: `${n1(f.figure)} switches`, target: `${f.target}` }),
-  unhappy: (f) => ({ title: "Low satisfaction", text: "Of people asked afterwards", now: percent(f.figure), target: percent(f.target) }),
-  unequal: (f) => ({ title: "Gap between groups", text: `${labelFor(f.detail.by, f.detail.group)} scores ${whole(f.detail.groupScore)}, average is ${whole(f.detail.overall)}`, now: `${percent(100 * (1 - f.figure))} behind`, target: "None" }),
+  drop_off: (f) => ({ title: "Not finished", text: f.detail.step ? `${percent(f.detail.stepShare * 100)} stop at “${readable(f.detail.step)}”` : `${formatNumber(f.affected)} moments not finished`, now: missed(f), target: "Finished in one go" }),
+  redo: (f) => ({ title: "Sent back or tried again", text: f.detail.code ? `Mostly “${readable(f.detail.code)}”` : `${formatNumber(f.affected)} moments came back`, now: missed(f), target: "Finished in one go" }),
+  errors: (f) => ({ title: "Errors shown", text: f.detail.code ? `Mostly “${readable(f.detail.code)}”` : `${formatNumber(f.affected)} moments hit an error`, now: missed(f), target: "No error" }),
+  effort: (f) => ({ title: "Too many steps", text: f.value !== null ? `${n1(f.value)} steps on average` : "", now: missed(f), target: `${f.target} steps or fewer` }),
+  switching: (f) => ({ title: "Left the app", text: f.value !== null ? `${n1(f.value)} switches on average` : "Moves to other systems", now: missed(f), target: f.target === 0 ? "Stay in one app" : `${f.target} switches or fewer` }),
+  long: (f) => ({ title: "Takes too long", text: f.value !== null ? `${minutes(f.value)} on average` : "", now: missed(f), target: `${minutes(f.target)} or less` }),
+  slow: (f) => ({ title: "Slow turnaround", text: f.value !== null ? `3 in 4 answered within ${duration(f.value)}` : "Request to decision", now: missed(f), target: `${duration(f.target)} or less` }),
+  unhappy: (f) => ({ title: "Rated unhappy", text: "Of people asked afterwards", now: `${percent(f.figure)} unhappy`, target: "Not unhappy" }),
+  unequal: (f) => ({ title: "Gap between groups", text: `${labelFor(f.detail.by, f.detail.group)}: ${pct(f.detail.groupScore)} flowed, against ${pct(f.detail.overall)} for everyone`, now: `${percent(100 * (1 - f.figure))} behind`, target: "No gap" }),
 };
 export const frictionWords = (f) => FRICTION[f.kind](f);
-// Points the fix would add: on the index, or on its journey when another
-// journey is holding the index down.
+// Points the fix would add to Flow, or to its journey when that is the
+// clearer number (a small task in a big total).
 export const gainOf = (f) => (f.gain >= 0.05 ? f.gain : f.journeyGain);
 
-// One of the seven measures behind a score, in its own unit.
+// One of the measures behind the checks, in its own unit.
 export function measureText(key, value, { withUnit = true } = {}) {
   if (value === null || value === undefined) return null;
   switch (key) {
     case "effort": return `${trim(value)}${withUnit ? " steps" : ""}`;
+    case "time": return minutes(value);
     case "completion": return `${Math.round(value)}%`;
     case "speed": return duration(value);
     case "reliability": return `${trim(value)}%`;
@@ -84,17 +89,65 @@ export function measureText(key, value, { withUnit = true } = {}) {
     default: return value >= 0.995 ? "No gap" : `${percent(100 * (1 - value))} behind`;
   }
 }
-// The same measure's target. goal is a task's published targets.
-export function targetText(key, goal) {
+// What the task promises for that measure. promise is a task's published
+// promise; a measure it leaves out isn't checked for that task.
+export function targetText(key, promise = {}) {
+  const or = (v, text) => (v === undefined || v === null ? "Not promised" : text);
   switch (key) {
-    case "effort": return `${goal.steps[0]} steps`;
-    case "completion": return `${goal.completion[1]}%`;
-    case "speed": return duration(goal.hours[0]);
-    case "reliability": return `${goal.reliability[1]}%`;
-    case "continuity": return String(goal.switches[0]);
-    case "sentiment": return `${goal.sentiment[1]}%`;
+    case "effort": return or(promise.steps, `${promise.steps} steps or fewer`);
+    case "time": return or(promise.minutes, `${minutes(promise.minutes ?? 0)} or less`);
+    case "speed": return or(promise.hours, `${duration(promise.hours ?? 0)} or less`);
+    case "continuity": return or(promise.switches, promise.switches === 0 ? "Stay in one app" : `${promise.switches} switches or fewer`);
+    case "completion": return "Finished in one go";
+    case "reliability": return "No error";
+    case "sentiment": return "Not unhappy";
     default: return "No gap";
   }
+}
+
+// ---------- FLOW: the letters and their checks ----------
+
+export const LETTER_INFO = {
+  F: { name: "First time right", question: "Did it work in one go?" },
+  L: { name: "Light", question: "Was it easy to do?" },
+  O: { name: "On time", question: "Did it take long?" },
+  W: { name: "Without help", question: "Could they do it alone?" },
+  word: { name: "Rated unhappy", question: "The person's word wins" },
+};
+// Each check: its letter, its name, and the measure it is about.
+export const CHECK_INFO = {
+  finished: { stage: "F", name: "Finished in one go", look: "unfinished tries", measure: "completion" },
+  noError: { stage: "F", name: "No error", look: "errors", measure: "reliability" },
+  steps: { stage: "L", name: "Steps", look: "steps", measure: "effort" },
+  oneApp: { stage: "L", name: "App switches", look: "app switches", measure: "continuity" },
+  time: { stage: "O", name: "Time on task", look: "time on task", measure: "time" },
+  turnaround: { stage: "O", name: "Turnaround", look: "turnaround", measure: "speed" },
+  noTicket: { stage: "W", name: "No ticket", look: "tickets", measure: null },
+  notUnhappy: { stage: "word", name: "Not rated unhappy", look: "ratings", measure: "sentiment" },
+};
+
+// The word FLOW across a card: for each letter, the share of moments that
+// passed it and how many were lost there first. The losses add up to the
+// moments that didn't flow, because each is counted once, left to right.
+export function flowStrip(result, { href = null } = {}) {
+  const box = el("div", "flow-strip");
+  const lost = result.n - (result.flowed ?? Math.round((result.score / 100) * result.n));
+  for (const key of ["F", "L", "O", "W", "word"]) {
+    const s = result.stages?.[key];
+    const info = LETTER_INFO[key];
+    const tile = el(href ? "a" : "div", `flow-tile${key === "word" ? " is-word" : ""}${!s?.n ? " is-none" : ""}`);
+    if (href) tile.href = href;
+    const mark = el("span", "flow-letter", key === "word" ? "" : key);
+    if (key === "word") mark.append(svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 15.5a5 5 0 0 1 7 0M9 10h.01M15 10h.01" })));
+    const text = el("span", "flow-text");
+    text.append(el("strong", "", info.name));
+    if (!s?.n) text.append(el("small", "", key === "W" ? "Not measured yet: needs tickets linked" : "Nothing to judge yet"));
+    else text.append(el("small", "", `${pct(s.score)} passed`), el("span", "flow-lost", `${formatNumber(s.lost)} lost${lost > 0 ? `, ${Math.round((100 * s.lost) / lost)}% of all lost` : ""}`));
+    tile.append(mark, text);
+    hint(tile, () => [`${key === "word" ? "" : `${key}: `}${info.name}`, info.question, s?.n ? `${pct(s.score)} of ${formatNumber(s.n)} moments passed` : key === "W" ? "Comes when the IT and HR ticket systems are linked" : "", s?.n ? `${formatNumber(s.lost)} moments were lost here first` : ""]);
+    box.append(tile);
+  }
+  return box;
 }
 
 // ---------- Tooltip ----------
@@ -111,6 +164,31 @@ export function showTip(x, y, [title, ...lines]) {
   tip.style.top = `${y + scrollY}px`;
 }
 export const hideTip = () => { tip.classList.remove("is-on"); };
+// ---------- Terms: what Flow, FLOW, Delivery and Ease mean ----------
+
+// One wording for each new word, used by every tooltip that explains it.
+export const TERMS = {
+  flow: ["Flow", "The share of moments that went well.", "A moment is one person doing one task. It flowed when it was First time right, Light, On time and Without help, and they didn't rate it unhappy."],
+  FLOW: ["FLOW: the four letters", "F  First time right: finished in one go, no error", "L  Light: few steps, stayed in one app", "O  On time: quick, and answered in time", "W  Without help: no IT or HR ticket (not measured yet)", "Read left to right: a moment is lost once, at the first letter it missed."],
+  delivery: ["Delivery", "Moments that were first time right and on time (F and O).", "Our side: did people get what they asked for, when we promised? Like on-time-in-full in a factory."],
+  ease: ["Ease", "Moments that were light and done without help (L and W).", "Their side: what did it cost them? Like a customer effort score."],
+  moment: ["Moment", "One person doing one task, from the first tap until it is done or left.", "Trying again within a day is the same moment, and isn't first time right."],
+  promise: ["Promise", "What each task promises, such as 8 steps or fewer.", "A check passes when the moment stays within it. Provisional until journey owners approve them."],
+  gain: ["Flow gain", "Points Flow would rise if every moment that missed only this promise had kept it.", "Exact arithmetic, not a guess."],
+};
+
+// A word with a small "i" after it. Hover or focus it to read what it means.
+export function term(text, key) {
+  const node = el("span", "term", text);
+  node.tabIndex = 0;
+  node.append(svg("svg", { class: "term-i", viewBox: "0 0 16 16", "aria-hidden": "true" }, svg("circle", { cx: 8, cy: 8, r: 6.5 }), svg("path", { d: "M8 7.2v4M8 4.9v.1" })));
+  node.setAttribute("aria-label", `${text}: ${TERMS[key].slice(1).join(" ")}`);
+  explain(node, key);
+  return node;
+}
+// The same explanation on something that already exists, like a tab.
+export const explain = (node, key) => hint(node, () => TERMS[key]);
+
 export function hint(node, lines) {
   const show = () => {
     const r = node.getBoundingClientRect();
@@ -133,20 +211,24 @@ const wedge = (inner, outer, a, b) => {
   return `M${turn(outer, a)}A${outer} ${outer} 0 ${big} 1 ${turn(outer, b)}L${turn(inner, b)}A${inner} ${inner} 0 ${big} 0 ${turn(inner, a)}Z`;
 };
 
-// Each arc is a journey. Width is how much it counts, height is its score.
+// Each arc is a journey. Width is how many moments it has (every moment
+// counts once), height is its Flow: the share of them that flowed.
 // The ring opens at half past one, like the orbit mark.
 export function dial(report, filters) {
   const INNER = 88, OUTER = 158, GAP = 2.2, OPEN = 16, LEAST = 5;
   const room = 360 - OPEN;
-  const total = report.journeys.reduce((n, j) => n + j.importance, 0);
-  const raw = report.journeys.map((j) => Math.max(LEAST, (j.importance / total) * room));
+  const total = report.journeys.reduce((n, j) => n + (j.moments ?? 0), 0) || 1;
+  const raw = report.journeys.map((j) => Math.max(LEAST, ((j.moments ?? 0) / total) * room));
   const shrink = room / raw.reduce((a, b) => a + b, 0);
-  const root = svg("svg", { viewBox: "-268 -176 536 392", role: "group", "aria-label": "Score of each journey" });
+  const root = svg("svg", { viewBox: "-268 -176 536 392", role: "group", "aria-label": "Flow of each journey" });
   let from = -45 + OPEN / 2;
   // Journeys not measured yet sit side by side as one quiet band, not a comb
   // of thin slivers. Each keeps its own link and tooltip.
   const unmeasured = (i) => report.journeys[i]?.score === null;
   let band = null;
+  // A name is skipped when it would sit on the one before it; the tooltip
+  // still names every journey.
+  let labelled = -Infinity;
   report.journeys.forEach((j, i) => {
     const size = raw[i] * shrink;
     const a = from + (unmeasured(i) && unmeasured(i - 1) ? 0 : GAP / 2), b = from + size - (unmeasured(i) && unmeasured(i + 1) ? 0 : GAP / 2);
@@ -155,7 +237,7 @@ export function dial(report, filters) {
       band ??= a;
       if (!unmeasured(i + 1)) { root.prepend(svg("path", { class: "dial-none", d: wedge(INNER, OUTER, band, b) })); band = null; }
     }
-    const link = svg("a", { href: linkTo("/app/journeys", filters, { id: j.id }), "aria-label": `${j.name}: ${j.score === null ? "not measured yet" : `${whole(j.score)} out of 100`}` });
+    const link = svg("a", { href: linkTo("/app/journeys", filters, { id: j.id }), "aria-label": `${j.name}: ${j.score === null ? "not measured yet" : `${pct(j.score)} of moments flowed`}` });
     delay(link, i, report.journeys.length, 420);
     if (j.score !== null) {
       link.append(svg("path", { class: "dial-track", d: wedge(INNER, OUTER, a, b) }));
@@ -164,7 +246,8 @@ export function dial(report, filters) {
     link.append(svg("path", { class: "dial-hit", d: wedge(INNER - 6, OUTER + 14, a - 1, b + 1) }));
     const middle = (a + b) / 2;
     const side = Math.cos((middle * Math.PI) / 180);
-    if (size > 17) {
+    if (size > 17 && middle - labelled >= 26) {
+      labelled = middle;
       const [x, y] = turn(OUTER + 13, middle).split(" ");
       const anchor = side > 0.25 ? "start" : side < -0.25 ? "end" : "middle";
       // Short lines, so the names stay readable beside the ring.
@@ -173,14 +256,21 @@ export function dial(report, filters) {
       lines.forEach((line, n) => text.append(Object.assign(svg("tspan", { x, y: Number(y) + 5 + (Math.abs(side) <= 0.25 ? n + 0.4 : n - (lines.length - 1) / 2) * 22 }), { textContent: line })));
       link.append(text);
     }
-    hint(link, () => [j.name, j.score === null ? "Not measured yet" : `${whole(j.score)} out of 100, ${stateOf(j.score).text.toLowerCase()}`, j.critical ? "Critical journey" : ""]);
+    hint(link, () => [j.name, j.score === null ? "Not measured yet" : `${pct(j.score)} of ${formatNumber(j.moments)} moments flowed, ${stateOf(j.score).text.toLowerCase()}`, j.critical ? `Critical journey${j.score !== null && j.score < (report.method.floor ?? 0) ? `, below the ${report.method.floor}% floor` : ""}` : ""]);
     root.append(link);
   });
   const score = svg("text", { class: "dial-score", "text-anchor": "middle", y: 14 });
-  score.textContent = whole(report.index.score);
+  score.append(document.createTextNode(whole(report.index.score)));
+  if (report.index.score !== null) score.append(svg("tspan", { class: "dial-unit", dy: -26, dx: 2 }, document.createTextNode("%")));
   const caption = svg("text", { class: "dial-caption", "text-anchor": "middle", y: 46 });
-  caption.textContent = report.index.score === null ? "No score yet" : "out of 100";
+  caption.textContent = report.index.score === null ? "No Flow yet" : "flowed";
   root.append(score, caption);
+  if (report.index.score !== null) {
+    // The middle explains the big number, like the word Flow does elsewhere.
+    const middle = svg("circle", { class: "dial-middle", r: INNER - 8, tabindex: 0, "aria-label": `Flow ${pct(report.index.score)}. The share of moments that went well.` });
+    hint(middle, () => [`Flow: ${pct(report.index.score)}`, `${formatNumber(report.index.flowed)} of ${formatNumber(report.index.n)} moments went well.`, ...TERMS.flow.slice(2)]);
+    root.append(middle);
+  }
   const box = el("div", "dial");
   box.append(root);
   return box;

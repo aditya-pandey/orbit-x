@@ -32,7 +32,7 @@ Four places, named the way analytics tools name them, in the top bar beside the 
 
 | Place | Question | Views |
 |---|---|---|
-| Overview | How are we doing, and where do I go next? | EX Index ring; one 12-week line with tabs for the seven measures (Avg. steps is ACT, Avg. time is ACTT), one value shown at a time; every task as a light card (score, 12-week line, what to look at, a change only when it is real; click for every number); a map of every section with one live finding each (Overview, `public/app/today.js`) |
+| Overview | How are we doing, and where do I go next? | Flow ring (the share of moments that flowed); one 12-week line with tabs for Flow, Delivery, Ease and the measures (Avg. steps is ACT, Avg. time is ACTT), one value shown at a time; a FLOW strip showing where moments were lost; every task as a light card (Flow, 12-week line, what to look at, a change only when it is real; click for every number); a map of every section with one live finding each (Overview, `public/app/today.js`) |
 | Analytics | Which journeys and tasks are hard, and for whom? | Scorecard (every employee journey), Compare groups (Profiles), Usage (Pulse: tasks a day as columns with a 7-day average, weekends shaded and today drawn lighter, or one line per device; busiest times by weekday and hour with totals for each hour and day, quiet night hours left out and counted underneath), Traffic (people, visits, views and the typical visit; views a day by device; busiest times; most viewed screens with entries and exits; people by device, worker type and location; anything about fewer than 10 people blanked or folded into "more screens"), Explore (a Freeform-style table: drag dimensions, metrics and segments; break down one row or all rows; chart above; ready-made and saved views; copy link; CSV), People (one employee's profile, only with profile access). One journey: measures against targets, drop-off by step, breakdown by any group |
 | Actions | What should we improve, and is it working? | Improvements (Friction), Personalization (was Nudges; Adobe Target), Journeys (was Loops; Adobe Journey Optimizer), Audiences (was Cohorts; Adobe audiences) |
 | Data | Is the data arriving, joined and trusted? | Signals, Graph, Trust |
@@ -40,7 +40,7 @@ Four places, named the way analytics tools name them, in the top bar beside the 
 
 The design system (colours, type, controls, charts and the rules for using them) is a live page at `/app/design`, under Help.
 
-**Improvements** lists opportunities by EX Index gain: the points the EX Index would rise if that measure reached its target. Pick one and the panel beside it shows the cause; "Create a nudge" or "Track a process change" starts tracking. Tracking compares the measure in the 28 days before with the latest 28 days since (`src/ex/fixes.ts`): "Improved" or "Got worse" only when the change is bigger than chance, and "Collecting data: 17 of 30" until there is enough.
+**Improvements** lists opportunities by Flow gain: the points Flow would rise if every moment that missed only that promise had kept it. Pick one and the panel beside it shows the cause; "Create a nudge" or "Track a process change" starts tracking. Tracking compares the measure in the 28 days before with the latest 28 days since (`src/ex/fixes.ts`): "Improved" or "Got worse" only when the change is bigger than chance, and "Collecting data: 17 of 30" until there is enough.
 
 **Names.** The method's seven dimensions are shown as Steps (effort), Success rate (completion), Turnaround (speed), Error rate (reliability), App switches (continuity), Satisfaction (sentiment) and Group gap (inclusion), always in their own units with the target beside them. The key names in code and the API stay the method's.
 
@@ -61,14 +61,14 @@ npm run workspace -- sandbox msil/demo                        # add a sandbox
 npm run configure -- packs/msil-orbit.json --space msil/demo  # signals, groups, nudges, loops
 npm run ex -- method methods/msil.json --space msil/demo      # publish the scoring method
 npm run ex -- demo --space msil/demo                          # make the synthetic data
-npm run ex -- score --space msil/demo                         # print the index
+npm run ex -- score --space msil/demo                         # print Flow, Delivery, Ease and losses
 ```
 
 ## Rules that must not break
 
 - **Groups only, except People.** `src/ex/guard.ts` refuses every route about one person and blanks counts under 10. The one exception is People (`/api/ex/people`): users a platform admin gives profile access (Data, Access) can open one employee's profile, and every profile opened goes in the audit log.
 - **Employee IDs are never stored.** `src/identity.ts` turns each ID into a pseudonym (HMAC-SHA-256 with `IDENTITY_SECRET`) the moment it arrives. Someone with profile access types an ID; the server works out the same pseudonym and finds the profile.
-- **No data is no score.** Never a zero, never a default. A missing dimension drops out and evidence falls.
+- **No data is no score.** Never a zero, never a default. A check with no reading is left out of that moment, never counted as a miss.
 - **A published method never changes.** Edit `methods/msil.json`, raise its version, publish again.
 - **A write key belongs to one sandbox.** A key found in two is refused in both.
 - **Two ambers.** `#F7A21B` only in the logo, `#FCBE62` only for "now".

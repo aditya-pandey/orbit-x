@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLOW: how orbit measures employee experience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=block">
+<style>
+@page { size: 1920px 1080px; margin: 0; }
+:root {
+  --ink: #0C0E2A; --text-2: #2E3352; --muted: #555A78; --muted-2: #6C7191;
+  --line: #E6E9F3; --soft: #F7F8FC; --tint: #EEF0FB; --indigo: #171C8F; --indigo-2: #3D43C9; --indigo-3: #8D93EC; --bar: #CDD1F3;
+  /* The four letters. Base hues for fills and bars; the -d steps carry white text. */
+  --f: #257de0; --l: #00b894; --o: #6a4ce2; --w: #ee7fac;
+  --f-d: #257de0; --l-d: #0E9E80; --o-d: #6a4ce2; --w-d: #D9548C;
+  --f-t: #EAF2FD; --l-t: #E3F7F2; --o-t: #F0ECFD; --w-t: #FDEFF5;
+  --word: #8A8FAB; --poor: #DE6758;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Inter, system-ui, sans-serif; color: var(--ink); background: #fff; counter-reset: page; font-feature-settings: "cv11" 1; }
+.slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; padding: 92px 120px 0; break-after: page; counter-increment: page; background: #fff; }
+.slide:last-child { break-after: auto; }
+
+/* Type */
+.kicker { font: 600 22px/1 Inter; letter-spacing: .14em; text-transform: uppercase; color: var(--indigo-2); margin-bottom: 26px; display: flex; align-items: center; gap: 14px; }
+.kicker::before { content: ""; width: 28px; height: 3px; border-radius: 2px; background: var(--indigo-2); }
+h1, h2, h3 { font-family: Manrope, Inter, sans-serif; letter-spacing: -0.02em; }
+h2 { font-weight: 800; font-size: 62px; line-height: 1.08; max-width: 1680px; text-wrap: pretty; }
+h3 { font-weight: 700; font-size: 30px; line-height: 1.2; }
+.lede { font-size: 29px; line-height: 1.45; color: var(--text-2); max-width: 1680px; margin-top: 22px; text-wrap: balance; }
+.small { font-size: 21px; line-height: 1.45; color: var(--muted); }
+b, strong { font-weight: 600; color: var(--ink); }
+.num { font-family: Manrope, Inter, sans-serif; font-weight: 800; letter-spacing: -0.03em; }
+.tag { display: inline-flex; align-items: center; gap: 8px; font: 600 18px/1 Inter; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1.5px solid var(--line); border-radius: 999px; padding: 9px 16px; background: #fff; white-space: nowrap; }
+.lbl { font: 600 18px/1 Inter; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Footer */
+.foot { position: absolute; left: 120px; right: 120px; bottom: 40px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; color: var(--muted-2); border-top: 1.5px solid var(--line); padding-top: 18px; }
+.foot .who { display: flex; align-items: center; gap: 12px; font-weight: 500; }
+.foot .who img { height: 22px; }
+.foot .pn::before { content: counter(page, decimal-leading-zero) " / 18"; font-weight: 600; color: var(--muted); }
+
+/* Letter tiles: always paired with a written name */
+.lt { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; font: 800 24px/1 Manrope; color: #fff; flex: none; font-style: normal; letter-spacing: 0; }
+.lt.f { background: var(--f-d); } .lt.l { background: var(--l-d); } .lt.o { background: var(--o-d); } .lt.w { background: var(--w-d); }
+.lt.word { background: var(--indigo); }
+.lt.sm { width: 34px; height: 34px; font-size: 18px; border-radius: 9px; }
+.lt.lg { width: 60px; height: 60px; font-size: 32px; border-radius: 16px; }
+.lt.xs { width: 30px; height: 30px; font-size: 16px; border-radius: 8px; }
+.mk { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.mk.done { background: var(--indigo); }
+.mk.no { background: #FCEBE8; }
+.mk.next { border: 3px dashed var(--indigo-3); }
+
+/* Ring */
+.ring { position: relative; }
+.ring svg { width: 100%; height: 100%; display: block; }
+.ring .track { fill: none; stroke: var(--tint); }
+.ring .fill { fill: none; stroke: var(--indigo); stroke-linecap: round; }
+.ring .val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: Manrope; font-weight: 800; letter-spacing: -0.04em; color: var(--ink); }
+
+/* 1 Cover */
+.cover { padding: 84px 120px; background: radial-gradient(1100px 900px at 80% 46%, #EEF0FB 0%, #F7F8FC 42%, #FFFFFF 72%); }
+.cover .lockup { height: 58px; }
+.cover .text { position: absolute; left: 120px; top: 238px; width: 1060px; }
+.cover .mega { font: 800 250px/.86 Manrope; letter-spacing: -0.03em; display: flex; gap: 22px; }
+.cover .mega span { display: block; padding-bottom: 34px; position: relative; }
+.cover .mega span::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 14px; border-radius: 7px; background: var(--c); }
+.cover .sub { font-size: 44px; line-height: 1.3; color: var(--text-2); margin-top: 44px; font-weight: 500; }
+.cover .legend4 { display: flex; gap: 34px; margin-top: 40px; }
+.cover .legend4 span { display: flex; align-items: center; gap: 12px; font-size: 25px; font-weight: 600; color: var(--text-2); }
+.cover .ring { position: absolute; right: 150px; top: 250px; width: 560px; height: 560px; }
+.cover .ring .val { font-size: 150px; flex-direction: column; }
+.cover .ring .val small { font: 500 26px/1.3 Inter; letter-spacing: 0; color: var(--muted); margin-top: 6px; text-align: center; }
+.cover .meta { position: absolute; left: 120px; bottom: 84px; display: flex; gap: 16px; }
+
+/* 2 Problem */
+.prob { display: grid; grid-template-columns: 1000px 1fr; gap: 70px; margin-top: 52px; }
+.oldcard { background: var(--soft); border: 1.5px solid var(--line); border-radius: 26px; padding: 36px 40px; }
+.oldcard .cap { font: 700 28px/1.2 Manrope; }
+.oldcard .lbl { margin-top: 30px; }
+.oldcard .body { margin-top: 34px; font-size: 25px; line-height: 1.45; color: var(--text-2); max-width: 880px; }
+.oldcard .body b { color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.chip { font-size: 21px; font-weight: 500; padding: 10px 18px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line); color: var(--text-2); white-space: nowrap; }
+.chip i { font-style: normal; color: var(--muted-2); margin-left: 6px; font-weight: 600; }
+.formula { margin-top: 16px; background: #fff; border-radius: 18px; border: 1.5px solid var(--line); padding: 22px 26px; }
+.formula div { display: grid; grid-template-columns: 170px 1fr; gap: 14px; font-size: 22px; line-height: 1.95; color: var(--text-2); }
+.formula div span:first-child { font-weight: 600; color: var(--ink); }
+.qs .lbl { margin-bottom: 8px; }
+.qcard.ask { border-left-color: var(--indigo); }
+.qcard { border-left: 4px solid var(--poor); padding: 6px 0 6px 30px; margin-top: 30px; }
+.qcard p { font: 800 34px/1.2 Manrope; letter-spacing: -0.02em; }
+.qcard span { display: block; font-size: 23px; line-height: 1.4; color: var(--text-2); margin-top: 8px; }
+.bottomline { position: absolute; left: 120px; right: 120px; bottom: 112px; display: flex; align-items: center; gap: 22px; font-size: 30px; font-weight: 600; }
+.bottomline .pill { background: var(--indigo); color: #fff; font-weight: 600; padding: 14px 26px; border-radius: 999px; font-size: 26px; white-space: nowrap; }
+
+/* 3 Moment */
+.tl { position: relative; margin-top: 64px; height: 300px; }
+.tl .brace { position: absolute; left: 60px; right: 60px; top: 22px; height: 44px; border: 3px solid var(--indigo-3); border-bottom: 0; border-radius: 18px 18px 0 0; }
+.tl .brace span { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); background: #fff; padding: 0 22px; font: 800 30px/1.5 Manrope; color: var(--indigo); white-space: nowrap; }
+.tl .track { position: absolute; left: 60px; right: 60px; top: 150px; height: 6px; border-radius: 3px; background: var(--indigo); }
+.tl .ev { position: absolute; top: 88px; width: 320px; transform: translateX(-50%); text-align: center; }
+.tl .ev .t { font: 600 20px/1 Inter; color: var(--muted); letter-spacing: .04em; height: 20px; }
+.tl .ev .d { width: 52px; height: 52px; border-radius: 50%; margin: 19px auto 0; background: #fff; border: 4px solid var(--indigo); display: flex; align-items: center; justify-content: center; }
+.tl .ev .d.solid { background: var(--indigo); }
+.tl .ev .d.bad { border-color: var(--poor); }
+.tl .ev b { display: block; margin-top: 20px; font: 800 28px/1.15 Manrope; letter-spacing: -0.01em; }
+.tl .ev .s { display: block; font-size: 21px; color: var(--text-2); margin-top: 8px; line-height: 1.35; }
+.rules3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 42px; }
+.rcard { border-radius: 22px; background: var(--soft); padding: 28px 32px; }
+.rcard .n { font: 800 22px/1 Manrope; color: var(--indigo-2); letter-spacing: .02em; }
+.rcard h3 { font-size: 29px; margin-top: 12px; }
+.rcard p { font-size: 22px; line-height: 1.45; color: var(--text-2); margin-top: 10px; }
+.rcard.key { background: var(--f-t); }
+
+/* 4 Sentence */
+.sentence { font: 800 74px/1.2 Manrope; letter-spacing: -0.03em; max-width: 1680px; margin-top: 10px; }
+.sentence u { text-decoration: underline; text-decoration-thickness: 9px; text-underline-offset: 14px; text-decoration-skip-ink: none; }
+.sentence u.f { text-decoration-color: var(--f); } .sentence u.l { text-decoration-color: var(--l); } .sentence u.o { text-decoration-color: var(--o); } .sentence u.w { text-decoration-color: var(--w); }
+.sentence sup { display: inline-flex; vertical-align: 34px; margin-left: 6px; }
+.sentence .nw { white-space: nowrap; }
+.word4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 56px; border-top: 1.5px solid var(--line); padding-top: 30px; }
+.word4 .big { font: 800 190px/.9 Manrope; letter-spacing: -0.04em; display: block; }
+.word4 .big.f { color: var(--f-d); } .word4 .big.l { color: var(--l-d); } .word4 .big.o { color: var(--o-d); } .word4 .big.w { color: var(--w-d); }
+.word4 b { display: block; font: 800 34px/1.15 Manrope; margin-top: 10px; letter-spacing: -0.02em; }
+.tagline { margin-top: 44px; font-size: 30px; color: var(--text-2); }
+.tagline strong { font-weight: 700; }
+
+/* 5 Letters */
+.l4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; margin-top: 40px; }
+.lcol { border-radius: 24px; padding: 30px 30px 26px; border-top: 6px solid; min-height: 560px; }
+.lcol.f { border-color: var(--f); background: var(--f-t); } .lcol.l { border-color: var(--l); background: var(--l-t); }
+.lcol.o { border-color: var(--o); background: var(--o-t); } .lcol.w { border-color: var(--w); background: var(--w-t); }
+.lhead { display: flex; gap: 16px; align-items: center; }
+.lhead h3 { font-size: 31px; }
+.lq { font: 800 33px/1.2 Manrope; letter-spacing: -0.02em; margin-top: 26px; min-height: 80px; }
+.lcol .lbl { margin-top: 20px; }
+.checks { list-style: none; margin-top: 10px; }
+.checks li { background: #fff; border-radius: 14px; padding: 15px 18px 15px 50px; margin-top: 12px; font-size: 22px; line-height: 1.32; color: var(--text-2); position: relative; box-shadow: 0 1px 0 rgba(12,14,42,.04), 0 6px 18px rgba(12,14,42,.05); }
+.checks li::before { content: ""; position: absolute; left: 18px; top: 19px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--c); }
+.lcol.f li { --c: var(--f-d); } .lcol.l li { --c: var(--l-d); } .lcol.o li { --c: var(--o-d); } .lcol.w li { --c: var(--w-d); }
+.rule { margin-top: 30px; display: flex; gap: 22px; align-items: center; font-size: 27px; color: var(--text-2); }
+.rule .pill { display: inline-flex; align-items: center; gap: 14px; background: var(--indigo); color: #fff; font-weight: 600; padding: 12px 26px 12px 14px; border-radius: 999px; white-space: nowrap; }
+.rule .pill .lt { background: rgba(255,255,255,.16); }
+
+/* 6 Two KPIs */
+.kpis { display: grid; grid-template-columns: 960px 1fr; gap: 64px; margin-top: 44px; }
+.kcard { display: grid; grid-template-columns: 200px 1fr; gap: 36px; align-items: center; border: 1.5px solid var(--line); border-radius: 26px; padding: 26px 34px; }
+.kcard + .kcard { margin-top: 24px; }
+.kcard .ring { width: 200px; height: 200px; }
+.kcard .ring .val { font-size: 56px; }
+.kname { display: flex; align-items: center; gap: 12px; font: 800 40px/1 Manrope; letter-spacing: -0.02em; }
+.kname .eq { font: 700 26px/1 Inter; color: var(--muted-2); margin-left: 8px; display: flex; align-items: center; gap: 8px; }
+.kcard .kq { font-size: 26px; line-height: 1.35; font-weight: 600; margin-top: 14px; text-wrap: balance; }
+.kcard .like { font-size: 21px; line-height: 1.45; color: var(--text-2); margin-top: 10px; }
+.kcard .own { font-size: 20px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.matrix { position: relative; padding-left: 64px; padding-bottom: 54px; }
+.matrix .grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; height: 548px; }
+.matrix .cell { border-radius: 18px; padding: 24px 26px; background: var(--soft); display: flex; flex-direction: column; }
+.matrix .cell b { font: 800 26px/1.2 Manrope; letter-spacing: -0.01em; }
+.matrix .cell p { font-size: 21px; line-height: 1.42; color: var(--text-2); margin-top: 10px; }
+.matrix .cell.top { background: var(--indigo); }
+.matrix .cell.top b, .matrix .cell.top p { color: #fff; }
+.matrix .cell.top p { color: #DFE2F9; }
+.matrix .cell .ex { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.yn { display: inline-flex; align-items: center; gap: 8px; font: 600 17px/1 Inter; padding: 7px 12px 7px 8px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line); color: var(--text-2); white-space: nowrap; }
+.yn svg { flex: none; }
+.matrix .ax-y { position: absolute; left: 0; top: 0; bottom: 54px; width: 40px; display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
+.matrix .ax-y span { font: 600 18px/1 Inter; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.matrix .ax-x { position: absolute; left: 64px; right: 0; bottom: 6px; display: grid; grid-template-columns: 1fr 1fr; text-align: center; font: 600 18px/1 Inter; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.needboth { margin-top: 18px; font-size: 26px; font-weight: 600; }
+
+/* 7 Promises */
+.lede.s { font-size: 27px; }
+table.prom { width: 100%; border-collapse: collapse; margin-top: 34px; font-variant-numeric: tabular-nums; }
+.prom th { text-align: left; padding: 0 22px 16px; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+.prom th .h { display: flex; align-items: center; gap: 12px; font: 700 22px/1.15 Manrope; color: var(--ink); }
+.prom th.task { font: 600 18px/1 Inter; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); }
+.prom td { font-size: 25px; line-height: 1.35; padding: 22px 22px; border-bottom: 1.5px solid var(--line); vertical-align: top; color: var(--text-2); }
+.prom td:first-child { font: 800 29px/1.2 Manrope; color: var(--ink); width: 330px; letter-spacing: -0.01em; }
+.prom td .q { color: var(--muted-2); font-size: 20px; display: block; margin-top: 4px; }
+.prom td b { font-weight: 700; }
+.rules4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 40px; }
+.rules4 div { border-top: 4px solid var(--indigo); padding-top: 18px; }
+.rules4 b { display: block; font: 800 26px/1.2 Manrope; letter-spacing: -0.01em; }
+.rules4 p { font-size: 21px; line-height: 1.42; color: var(--text-2); margin-top: 8px; }
+
+/* 8 Fallout */
+.fall { display: grid; grid-template-columns: 250px repeat(5, 1fr); margin-top: 34px; }
+.fcol { padding: 0 22px; position: relative; }
+.fcol + .fcol { border-left: 1.5px solid var(--line); }
+.fcol .plot { height: 296px; display: flex; flex-direction: column; justify-content: flex-end; }
+.fcol .count { font: 800 42px/1 Manrope; letter-spacing: -0.03em; margin-bottom: 10px; }
+.fcol .count small { font: 600 22px/1 Inter; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+.fcol .lost { width: 116px; border-radius: 4px 4px 2px 2px; margin-bottom: 2px; position: relative; }
+.fcol .lost em { position: absolute; left: 128px; top: 50%; transform: translateY(-50%); font: 800 24px/1 Manrope; font-style: normal; white-space: nowrap; color: var(--ink); }
+.fcol .bar { width: 116px; background: var(--bar); border-radius: 4px 4px 0 0; }
+.fcol .bar.end { background: var(--indigo); color: #fff; display: flex; align-items: flex-start; justify-content: center; padding-top: 16px; font: 800 30px/1 Manrope; }
+.fall .base { grid-column: 1 / -1; height: 2px; background: var(--ink); }
+.fcol .name { display: flex; align-items: center; gap: 10px; font: 800 22px/1.15 Manrope; margin-top: 18px; min-height: 44px; letter-spacing: -0.01em; }
+.fcol .rs { margin-top: 14px; }
+.fcol .r { display: flex; justify-content: space-between; gap: 10px; font-size: 20px; line-height: 1.3; color: var(--text-2); padding: 7px 0; border-bottom: 1px solid var(--line); }
+.fcol .r b { font-weight: 700; }
+.fcol .r:last-child { border-bottom: 0; }
+.fcol .r.tot { font-weight: 600; color: var(--ink); }
+.notes8 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 26px; }
+.notes8 div { background: var(--soft); border-radius: 18px; padding: 18px 26px; font-size: 21px; line-height: 1.45; color: var(--text-2); }
+.notes8 b { font-weight: 700; }
+
+/* 9 Count once */
+.mosaic { position: relative; margin-top: 64px; height: 270px; display: flex; gap: 4px; }
+.mosaic .seg { height: 100%; background: var(--tint); border-radius: 4px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+.mosaic .seg .fl { background: var(--indigo); border-radius: 4px 4px 0 0; }
+.mosaic .seg.crit { background: var(--w-t); }
+.mosaic .seg.crit .fl { background: var(--w-d); }
+.mosaic .ref { position: absolute; left: 0; right: 0; border-top: 3px dashed var(--indigo-3); pointer-events: none; }
+.mosaic .reflab { position: absolute; left: 20px; font: 700 20px/1 Inter; color: #fff; }
+.mosaic .crit-note { position: absolute; right: 0; top: -40px; font: 700 19px/1 Inter; color: var(--text-2); white-space: nowrap; display: flex; align-items: center; gap: 10px; }
+.mosaic .crit-note::after { content: ""; position: absolute; right: 3px; top: 24px; height: 14px; width: 2px; background: var(--w-d); }
+.mlabels { position: relative; height: 84px; margin-top: 12px; }
+.mlabels div { position: absolute; top: 0; font-size: 19px; line-height: 1.3; color: var(--text-2); }
+.mlabels div b { display: block; font: 800 22px/1.15 Manrope; color: var(--ink); letter-spacing: -0.01em; }
+.below9 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 34px; align-items: stretch; }
+.sum { background: var(--soft); border-radius: 22px; padding: 24px 32px; }
+.sum .num { font-size: 50px; color: var(--indigo); white-space: nowrap; display: block; }
+.sum p { font-size: 21px; line-height: 1.45; color: var(--text-2); margin-top: 10px; }
+.floor { border: 2px solid #E9B3CA; border-radius: 22px; padding: 24px 30px; position: relative; }
+.floor .hd { display: flex; align-items: center; gap: 12px; font: 800 25px/1.2 Manrope; }
+.floor p { font-size: 21px; line-height: 1.45; color: var(--text-2); margin-top: 10px; }
+.flag { display: inline-flex; align-items: center; gap: 8px; font: 700 16px/1 Inter; letter-spacing: .06em; text-transform: uppercase; color: #9E2F5C; background: var(--w-t); border-radius: 999px; padding: 7px 12px; margin-left: auto; white-space: nowrap; }
+.leader { position: absolute; width: 2px; background: #E9B3CA; }
+
+/* 10 Why */
+.prec4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 42px; }
+.pc { border-left: 4px solid var(--indigo-3); padding: 4px 0 4px 24px; }
+.pc .who2 { font: 600 17px/1 Inter; letter-spacing: .1em; text-transform: uppercase; color: var(--indigo-2); }
+.pc b { display: block; font: 800 26px/1.2 Manrope; margin-top: 12px; letter-spacing: -0.01em; }
+.pc p { font-size: 21px; line-height: 1.42; color: var(--text-2); margin-top: 8px; }
+table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 44px; }
+.cmp th { font: 600 18px/1.2 Inter; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); text-align: left; padding: 0 26px 16px; }
+.cmp th.us { color: var(--indigo); }
+.cmp td { font-size: 25px; line-height: 1.35; padding: 20px 26px; border-top: 1.5px solid var(--line); vertical-align: middle; color: var(--text-2); }
+.cmp td:first-child { font: 700 26px/1.3 Manrope; color: var(--ink); width: 520px; }
+.cmp td.us { background: var(--tint); color: var(--ink); font-weight: 500; }
+.cmp tr:first-child td.us { border-radius: 18px 18px 0 0; }
+.cmp tr:last-child td.us { border-radius: 0 0 18px 18px; }
+.cmp .yn2 { display: flex; align-items: center; gap: 14px; }
+.cmp .yn2 b { font-weight: 700; }
+
+/* 11 Their word + proof */
+.wp { display: grid; grid-template-columns: 820px 1fr; gap: 60px; margin-top: 46px; }
+.wcard { border-radius: 26px; background: var(--soft); padding: 34px 38px; }
+.wcard .k { font: 600 18px/1 Inter; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); }
+.wcard .task { font: 800 34px/1.2 Manrope; margin-top: 14px; }
+.passes { display: flex; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
+.passes span { display: inline-flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 10px 16px 10px 10px; font-size: 22px; font-weight: 600; color: var(--text-2); border: 1.5px solid var(--line); }
+.verdict { margin-top: 20px; display: flex; align-items: center; gap: 16px; background: #fff; border: 2px solid var(--poor); border-radius: 16px; padding: 20px 22px; font-size: 25px; font-weight: 600; }
+.verdict .arrow { margin-left: auto; font: 800 24px/1 Manrope; color: var(--poor); white-space: nowrap; }
+.wcard .big { font: 800 48px/1.15 Manrope; letter-spacing: -0.02em; margin-top: 46px; }
+.wcard .exp { font-size: 24px; line-height: 1.5; color: var(--text-2); margin-top: 20px; }
+.chart { border: 1.5px solid var(--line); border-radius: 26px; padding: 32px 38px; }
+.chart .ct { font: 800 28px/1.25 Manrope; letter-spacing: -0.01em; }
+.chart .cs { font-size: 20px; color: var(--muted); margin-top: 6px; }
+.sm2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 26px; }
+.sm2 .t { font: 700 21px/1.3 Inter; color: var(--ink); margin-bottom: 4px; }
+.hb { margin-top: 18px; }
+.hb .lab { display: flex; justify-content: space-between; font-size: 19px; color: var(--text-2); margin-bottom: 8px; }
+.hb .lab b { font: 800 24px/1 Manrope; }
+.hb .tr { height: 24px; background: var(--soft); border-radius: 0 4px 4px 0; border-left: 2px solid var(--ink); }
+.hb .fb { height: 100%; background: var(--indigo); border-radius: 0 4px 4px 0; }
+.hb.lo .fb { background: var(--indigo-3); } .hb.mid .fb { background: #5A60D6; }
+.chart .note { margin-top: 26px; font-size: 23px; line-height: 1.45; font-weight: 600; border-top: 1.5px solid var(--line); padding-top: 20px; }
+.blend { margin-top: 22px; font-size: 21px; line-height: 1.45; color: var(--text-2); }
+.blend b { font-weight: 700; }
+
+/* 12 Trace */
+.trace { margin-top: 36px; position: relative; }
+.trace::before { content: ""; position: absolute; left: 29px; top: 30px; bottom: 60px; width: 3px; background: linear-gradient(var(--indigo), var(--indigo-3)); border-radius: 2px; }
+.lvl { display: grid; grid-template-columns: 60px 400px 1fr; gap: 30px; align-items: center; height: 80px; position: relative; }
+.lvl .n { width: 60px; height: 60px; border-radius: 50%; background: #fff; border: 3px solid var(--indigo); display: flex; align-items: center; justify-content: center; font: 800 23px/1 Manrope; color: var(--indigo); z-index: 1; }
+.lvl:first-child .n { background: var(--indigo); color: #fff; }
+.lvl .q b { display: block; font: 800 26px/1.15 Manrope; letter-spacing: -0.01em; }
+.lvl .q span { font-size: 19px; color: var(--muted); }
+.lvl .a { font-size: 24px; line-height: 1.3; color: var(--text-2); background: var(--soft); border-radius: 16px; padding: 12px 22px; display: flex; align-items: center; gap: 14px; min-height: 64px; }
+.lvl .a strong { font-weight: 700; }
+.hl { background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 2px 10px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.lvl.fix { margin-top: 14px; height: 88px; }
+.lvl.fix .n { background: var(--indigo); border-color: var(--indigo); }
+.lvl.fix .a { background: var(--indigo); color: #fff; }
+.lvl.fix .a strong { color: #fff; }
+
+/* 13 Slices */
+.slices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 30px; margin-top: 44px; }
+.sp { border: 1.5px solid var(--line); border-radius: 22px; padding: 22px 28px 24px; }
+.sp .hd { display: flex; justify-content: space-between; align-items: baseline; }
+.sp .hd b { font: 800 26px/1.2 Manrope; letter-spacing: -0.01em; }
+.sp .hd span { font-size: 17px; color: var(--muted-2); }
+.srow { display: grid; grid-template-columns: 170px 1fr 64px; gap: 16px; align-items: center; margin-top: 20px; font-size: 21px; color: var(--text-2); }
+.srow .tr { height: 26px; background: var(--soft); position: relative; border-left: 2px solid var(--ink); }
+.srow .fb { height: 100%; background: var(--indigo); border-radius: 0 4px 4px 0; }
+.srow .ref { position: absolute; top: -6px; bottom: -6px; border-left: 2px dashed var(--muted-2); }
+.srow b { font: 800 22px/1 Manrope; text-align: right; }
+.srow.hid { color: var(--muted-2); }
+.srow.hid .tr { background: repeating-linear-gradient(135deg, #ECEEF6 0 6px, #fff 6px 12px); border-left-color: var(--line); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: var(--muted); }
+.srow.hid .tr span { background: #fff; padding: 0 8px; border-radius: 4px; }
+.keyrow { display: flex; gap: 34px; align-items: center; margin-top: 26px; font-size: 20px; color: var(--text-2); }
+.readacross { margin-top: 30px; display: flex; gap: 22px; align-items: center; background: var(--tint); border-radius: 20px; padding: 22px 30px; font-size: 25px; line-height: 1.4; color: var(--text-2); }
+.readacross b { font-weight: 700; }
+.keyrow span { display: flex; align-items: center; gap: 10px; }
+.keyrow .dash { width: 0; height: 22px; border-left: 2px dashed var(--muted-2); }
+.keyrow .hatch { width: 36px; height: 18px; background: repeating-linear-gradient(135deg, #E3E5F0 0 5px, #fff 5px 10px); border: 1px solid var(--line); }
+
+/* 14 Loop */
+.loopgrid { display: grid; grid-template-columns: 660px 1fr; gap: 70px; margin-top: 30px; align-items: center; }
+.loop svg { width: 660px; height: 660px; display: block; }
+.fixcase .k { font: 600 19px/1 Inter; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-2); }
+.fixcase h3 { font-size: 40px; margin-top: 14px; line-height: 1.15; }
+.ba { display: flex; align-items: center; gap: 30px; margin-top: 28px; }
+.ba .ring { width: 200px; height: 200px; }
+.ba .ring .val { font-size: 54px; }
+.ba .cap { text-align: center; font-size: 20px; color: var(--muted); margin-top: 8px; }
+.ba .arrow { font: 800 52px/1 Manrope; color: var(--indigo-3); }
+.ba .who-note { font-size: 22px; line-height: 1.45; color: var(--text-2); max-width: 320px; margin-left: 10px; }
+.facts { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+.facts div { background: var(--soft); border-radius: 18px; padding: 20px 24px; font-size: 21px; color: var(--text-2); line-height: 1.35; }
+.facts div b { display: block; font: 800 36px/1.1 Manrope; margin-bottom: 6px; color: var(--ink); letter-spacing: -0.02em; }
+.gain { margin-top: 20px; font-size: 21px; line-height: 1.45; color: var(--text-2); border-left: 3px solid var(--indigo-3); padding-left: 20px; }
+.gain b { font-weight: 700; }
+.closed { margin-top: 22px; font-size: 24px; font-weight: 600; display: flex; gap: 14px; align-items: center; }
+
+/* 15 Fair */
+.fair { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px; margin-top: 76px; }
+.fcard { border-top: 4px solid var(--indigo); padding-top: 24px; }
+.fcard .big { font: 800 62px/1 Manrope; color: var(--indigo); letter-spacing: -0.03em; white-space: nowrap; }
+.fcard h3 { font-size: 27px; margin-top: 18px; }
+.fcard p { font-size: 21px; line-height: 1.45; color: var(--text-2); margin-top: 10px; }
+.gapbox { margin-top: 84px; display: grid; grid-template-columns: 430px 1fr; gap: 50px; align-items: center; background: var(--soft); border-radius: 24px; padding: 34px 40px; }
+.gapbox .t { font: 800 30px/1.25 Manrope; letter-spacing: -0.01em; }
+.gapbox .t span { display: block; font: 400 21px/1.45 Inter; color: var(--muted); margin-top: 10px; letter-spacing: 0; }
+.gb { display: grid; grid-template-columns: 360px 1fr 260px; gap: 22px; align-items: center; font-size: 22px; color: var(--text-2); margin: 12px 0; }
+.gb .tr { height: 30px; background: #fff; border-radius: 0 6px 6px 0; position: relative; border-left: 2px solid var(--ink); }
+.gb .fl { height: 100%; background: var(--indigo); border-radius: 0 6px 6px 0; }
+.gb.w .fl { background: var(--indigo-3); }
+.gb .ci { position: absolute; top: 50%; height: 2px; background: var(--ink); }
+.gb .ci::before, .gb .ci::after { content: ""; position: absolute; top: -8px; width: 2px; height: 18px; background: var(--ink); }
+.gb .ci::before { left: 0; } .gb .ci::after { right: 0; }
+.gb b { font: 800 28px/1 Manrope; }
+.gb b small { font: 500 19px/1 Inter; color: var(--muted); margin-left: 8px; }
+.gapline { display: flex; align-items: center; gap: 16px; margin-top: 10px; font-size: 22px; font-weight: 600; }
+
+/* 16 Built */
+.built { display: grid; grid-template-columns: 1010px 1fr; gap: 60px; margin-top: 44px; }
+.cov { border: 1.5px solid var(--line); border-radius: 26px; padding: 28px 34px 20px; }
+.cov .hd { display: flex; justify-content: space-between; align-items: baseline; }
+.cov .hd b { font: 800 28px/1.2 Manrope; }
+.cov .hd span { font-size: 20px; color: var(--muted); }
+.crow { display: grid; grid-template-columns: 240px 1fr; gap: 18px; align-items: center; padding: 26px 0; border-top: 1.5px solid var(--line); margin-top: 16px; }
+.crow + .crow { margin-top: 0; }
+.crow .who3 { display: flex; align-items: center; gap: 12px; font: 800 23px/1.15 Manrope; }
+.crow .pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.cp { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 600; padding: 9px 16px 9px 9px; border-radius: 999px; white-space: nowrap; }
+.cp.on { background: var(--tint); color: var(--ink); }
+.cp.off { border: 2px dashed var(--indigo-3); color: var(--muted); padding: 7px 14px 7px 7px; }
+.cp .mk { width: 26px; height: 26px; }
+.cp.off .mk { border-width: 2px; }
+.lists h3 { font-size: 30px; }
+.lists ul { list-style: none; margin-top: 12px; }
+.lists li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; font-size: 24px; line-height: 1.38; color: var(--text-2); padding: 15px 0; border-bottom: 1.5px solid var(--line); }
+.lists li b { color: var(--ink); }
+.lists .gap { height: 44px; }
+
+/* 17 Decisions */
+.asks { margin-top: 48px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+.ask .n { font: 800 58px/1 Manrope; color: var(--indigo); letter-spacing: -0.04em; }
+.ask h3 { font-size: 31px; margin-top: 14px; }
+.ask p { font-size: 22px; line-height: 1.45; color: var(--text-2); margin-top: 10px; }
+.gantt { margin-top: 64px; }
+.gantt .wk, .gantt .row { display: grid; grid-template-columns: 380px repeat(12, 1fr); align-items: center; }
+.gantt .wk span { font: 600 17px/1 Inter; color: var(--muted-2); text-align: center; padding-bottom: 12px; border-bottom: 1.5px solid var(--line); }
+.gantt .wk span:first-child { text-align: left; letter-spacing: .1em; text-transform: uppercase; }
+.gantt .row { height: 62px; border-bottom: 1px solid var(--line); }
+.gantt .row > span:first-child { font-size: 21px; font-weight: 600; color: var(--ink); }
+.gantt .b { height: 34px; border-radius: 8px; background: var(--bar); display: flex; align-items: center; padding-left: 14px; font: 600 18px/1 Inter; color: var(--indigo); white-space: nowrap; }
+.gantt .b.dark { background: var(--indigo); color: #fff; }
+.gantt .b.wbar { background: var(--w-t); color: #9E2F5C; }
+.gantt .m { width: 24px; height: 24px; background: var(--indigo); transform: rotate(45deg); border-radius: 4px; justify-self: center; }
+
+/* 18 Close */
+.close { background: radial-gradient(1200px 900px at 50% 120%, #EEF0FB 0%, #FFFFFF 70%); display: flex; flex-direction: column; justify-content: center; padding: 0 160px 60px; }
+.close .q { font: 800 86px/1.1 Manrope; letter-spacing: -0.035em; max-width: 1500px; }
+.close .q em { font-style: normal; color: var(--indigo); }
+.close .a { font-size: 34px; line-height: 1.45; color: var(--text-2); margin-top: 40px; max-width: 1300px; }
+.close .legend4 { display: flex; gap: 40px; margin-top: 52px; }
+.close .legend4 span { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; color: var(--text-2); }
+.close .lockup { position: absolute; left: 160px; bottom: 90px; height: 46px; }
+.close .meta { position: absolute; right: 160px; bottom: 98px; font-size: 20px; color: var(--muted-2); }
+</style>
+</head>
+<body>
+
+<!-- Reusable icons are inlined; every coloured mark has a written label beside it. -->
+
+<!-- 1 Cover -->
+<section class="slide cover">
+  <img class="lockup" src="../public/app/brand/orbit-experience-lockup-light.svg" alt="orbit experience">
+  <div class="text">
+    <p class="kicker">orbit-X · a concept</p>
+    <h1 class="mega"><span style="--c:var(--f)">F</span><span style="--c:var(--l)">L</span><span style="--c:var(--o)">O</span><span style="--c:var(--w)">W</span></h1>
+    <p class="sub">How orbit measures employee experience.</p>
+    <div class="legend4">
+      <span><i class="lt f sm">F</i>First time right</span>
+      <span><i class="lt l sm">L</i>Light</span>
+      <span><i class="lt o sm">O</i>On time</span>
+      <span><i class="lt w sm">W</i>Without help</span>
+    </div>
+  </div>
+  <div class="ring">
+    <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42" stroke-width="9"/><circle class="fill" cx="50" cy="50" r="42" stroke-width="9" pathLength="100" stroke-dasharray="72 100" transform="rotate(-90 50 50)"/></svg>
+    <div class="val">72%<small>of moments flowed<br>illustrative</small></div>
+  </div>
+  <div class="meta"><span class="tag">December 2026</span><span class="tag">Draft for discussion</span><span class="tag">Concept</span></div>
+</section>
+
+<!-- 2 The question -->
+<section class="slide">
+  <p class="kicker">The question</p>
+  <h2>Every system can say it is fine, and work can still be hard.</h2>
+  <div class="prob">
+    <div class="oldcard">
+      <p class="cap">One task, many systems</p>
+      <p class="lbl">Applying for leave touches</p>
+      <div class="chips"><span class="chip">The employee app</span><span class="chip">The leave system</span><span class="chip">The approver’s inbox</span><span class="chip">Attendance</span><span class="chip">Payroll</span><span class="chip">The helpdesk</span></div>
+      <p class="body">Each one reports its own health: up time, errors, response times. None of them can say whether the <b>whole task</b> went well for the person doing it.</p>
+    </div>
+    <div class="qs">
+      <p class="lbl">Three things a headline must do</p>
+      <div class="qcard ask"><p>Mean something plain</p><span>One sentence anyone can repeat.</span></div>
+      <div class="qcard ask"><p>Explain its own moves</p><span>Any change traces back to the moments behind it.</span></div>
+      <div class="qcard ask"><p>Price a fix</p><span>Say what a fix is worth before it, and prove it after.</span></div>
+    </div>
+  </div>
+  <div class="bottomline"><span class="pill">The test</span>If nobody can say it in one sentence, nobody can steer by it.</div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Draft for discussion</span><span class="pn"></span></div>
+</section>
+
+<!-- 3 A moment -->
+<section class="slide">
+  <p class="kicker">The unit we count</p>
+  <h2>A moment is one person trying to get one thing done.</h2>
+  <p class="lede">From the first tap until it’s done, or until they leave it for a day.</p>
+  <div class="tl">
+    <div class="brace"><span>One moment · Apply for leave</span></div>
+    <div class="track"></div>
+    <div class="ev" style="left:60px"><p class="t">09:12</p><div class="d solid"></div><b>First tap</b><span class="s">Opens Apply for leave</span></div>
+    <div class="ev" style="left:450px"><p class="t">09:14</p><div class="d bad"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="#DE6758" stroke-width="3.2" stroke-linecap="round"/></svg></div><b>Error shown</b><span class="s">The form won’t submit</span></div>
+    <div class="ev" style="left:840px"><p class="t">09:20</p><div class="d"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95" fill="none" stroke="#171C8F" stroke-width="2.6" stroke-linecap="round"/><path d="M17.5 3.5v4h-4" fill="none" stroke="#171C8F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><b>Tries again</b><span class="s">Same day, same moment</span></div>
+    <div class="ev" style="left:1230px"><p class="t">09:22</p><div class="d"></div><b>Submitted</b><span class="s">Waits for the approver</span></div>
+    <div class="ev" style="left:1620px"><p class="t">13:40</p><div class="d solid"><svg width="22" height="22" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><b>Approved: done</b><span class="s">The moment ends</span></div>
+  </div>
+  <div class="rules3">
+    <div class="rcard"><p class="n">STARTS</p><h3>At the first tap</h3><p>One person, one task: apply for leave, claim an expense, view a payslip.</p></div>
+    <div class="rcard"><p class="n">ENDS</p><h3>When it’s done, or left for a day</h3><p>Done means done in full: approved, paid, opened.</p></div>
+    <div class="rcard key"><p class="n">TRYING AGAIN</p><h3>Inside the day, it’s the same moment</h3><p>And it fails <b>F</b>, first time right. So a broken task can’t make itself look busier.</p></div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Times are illustrative</span><span class="pn"></span></div>
+</section>
+
+<!-- 4 One sentence -->
+<section class="slide">
+  <p class="kicker">The idea in one sentence</p>
+  <p class="sentence">Flow is the share of moments where someone got a thing done <span class="nw"><u class="f">right first time</u><sup><i class="lt xs f">F</i></sup>,</span> <span class="nw"><u class="l">with little effort</u><sup><i class="lt xs l">L</i></sup>,</span> <span class="nw"><u class="o">on time</u><sup><i class="lt xs o">O</i></sup>,</span> and <span class="nw"><u class="w">without needing help</u><sup><i class="lt xs w">W</i></sup>.</span></p>
+  <div class="word4">
+    <div><span class="big f">F</span><b>First time right</b></div>
+    <div><span class="big l">L</span><b>Light</b></div>
+    <div><span class="big o">O</span><b>On time</b></div>
+    <div><span class="big w">W</span><b>Without help</b></div>
+  </div>
+  <p class="tagline"><strong>The name is the definition.</strong> The four letters are the four goals, read left to right.</p>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Draft for discussion</span><span class="pn"></span></div>
+</section>
+
+<!-- 5 Four letters -->
+<section class="slide">
+  <p class="kicker">The four goals</p>
+  <h2>Each letter is a plain question, with a menu of checks.</h2>
+  <div class="l4">
+    <div class="lcol f">
+      <div class="lhead"><span class="lt f lg">F</span><h3>First time right</h3></div>
+      <p class="lq">“Did it work in one go?”</p>
+      <p class="lbl">Checks</p>
+      <ul class="checks"><li>Finished, not given up</li><li>No error shown</li><li>Not tried again within the day</li><li>Not sent back by the approver</li></ul>
+    </div>
+    <div class="lcol l">
+      <div class="lhead"><span class="lt l lg">L</span><h3>Light</h3></div>
+      <p class="lq">“Was it easy to do?”</p>
+      <p class="lbl">Checks</p>
+      <ul class="checks"><li>Steps within the promise</li><li>Stayed in one app</li><li>Little typing: pre-filled</li><li>No more approvers than promised</li></ul>
+    </div>
+    <div class="lcol o">
+      <div class="lhead"><span class="lt o lg">O</span><h3>On time</h3></div>
+      <p class="lq">“Did it take long?”</p>
+      <p class="lbl">Checks</p>
+      <ul class="checks"><li>Time on task within the promise</li><li>Finished (approved, paid) within the promise</li></ul>
+    </div>
+    <div class="lcol w">
+      <div class="lhead"><span class="lt w lg">W</span><h3>Without help</h3></div>
+      <p class="lq">“Could I do it alone?”</p>
+      <p class="lbl">Checks</p>
+      <ul class="checks"><li>No IT or HR ticket about it within 2 days</li><li>No helpdesk call</li><li>Didn’t need the help page or chatbot</li></ul>
+    </div>
+  </div>
+  <div class="rule"><span class="pill"><i class="lt sm"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4.5z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></i>One rule on top: the person’s word wins</span>A moment rated unhappy didn’t flow, whatever the numbers say.</div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>A moment flows when it passes every check its task uses</span><span class="pn"></span></div>
+</section>
+
+<!-- 6 Two KPIs -->
+<section class="slide">
+  <p class="kicker">Two KPIs under Flow</p>
+  <h2>Did we deliver it, and was it easy?</h2>
+  <div class="kpis">
+    <div>
+      <div class="kcard">
+        <div class="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42" stroke-width="10"/><circle class="fill" cx="50" cy="50" r="42" stroke-width="10" pathLength="100" stroke-dasharray="81 100" transform="rotate(-90 50 50)"/></svg><div class="val">81%</div></div>
+        <div>
+          <p class="kname">Delivery <span class="eq"><i class="lt sm f">F</i>+<i class="lt sm o">O</i></span></p>
+          <p class="kq">“Did we give them what they asked for, right and on time?”</p>
+          <p class="like">Like <b>OTIF</b>, on time in full, which factories already run on.</p>
+          <p class="own">The company’s side. Owned by process owners, such as HR and finance operations.</p>
+        </div>
+      </div>
+      <div class="kcard">
+        <div class="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42" stroke-width="10"/><circle class="fill" cx="50" cy="50" r="42" stroke-width="10" pathLength="100" stroke-dasharray="85 100" transform="rotate(-90 50 50)"/></svg><div class="val">85%</div></div>
+        <div>
+          <p class="kname">Ease <span class="eq"><i class="lt sm l">L</i>+<i class="lt sm w">W</i></span></p>
+          <p class="kq">“What did it cost them to get it?”</p>
+          <p class="like">Like Gartner’s <b>Customer Effort Score</b>.</p>
+          <p class="own">The employee’s side. Owned by whoever builds the app and runs the help desk.</p>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="matrix">
+        <div class="ax-y"><span>Delivered</span><span>Not delivered</span></div>
+        <div class="grid">
+          <div class="cell"><b>Delivered, not easy</b><p>Leave approved on time, after 25 clicks.</p><div class="ex"><span class="yn"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#171C8F"/><path d="M5.5 10.5l3 3 6-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Delivery</span><span class="yn"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#FCEBE8"/><path d="M6.5 6.5l7 7M13.5 6.5l-7 7" stroke="#DE6758" stroke-width="2.2" stroke-linecap="round"/></svg>Ease</span></div></div>
+          <div class="cell top"><b>Flowed</b><p>Right, on time, little effort, no help needed.</p><div class="ex"><span class="yn"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#171C8F"/><path d="M5.5 10.5l3 3 6-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Delivery</span><span class="yn"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#171C8F"/><path d="M5.5 10.5l3 3 6-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ease</span></div></div>
+          <div class="cell"><b>Neither</b><p>Sent back, slow, and needed a call to the helpdesk.</p></div>
+          <div class="cell"><b>Easy, not delivered</b><p>Expense claimed in 3 clicks, then waits 9 days to be paid.</p><div class="ex"><span class="yn"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#FCEBE8"/><path d="M6.5 6.5l7 7M13.5 6.5l-7 7" stroke="#DE6758" stroke-width="2.2" stroke-linecap="round"/></svg>Delivery</span><span class="yn"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#171C8F"/><path d="M5.5 10.5l3 3 6-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ease</span></div></div>
+        </div>
+        <div class="ax-x"><span>Not easy</span><span>Easy</span></div>
+      </div>
+      <p class="needboth">Flow needs both, so it is never above either.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative figures · each KPI is also a share of moments</span><span class="pn"></span></div>
+</section>
+
+<!-- 7 Promises -->
+<section class="slide">
+  <p class="kicker">Promises</p>
+  <h2>Each task picks the checks that fit, and sets its promise.</h2>
+  <p class="lede s">The checks are a menu. A promise is like a service level objective (SLO) in Google’s site reliability practice: a clear line between good and not good.</p>
+  <table class="prom">
+    <thead><tr>
+      <th class="task">Task</th>
+      <th><span class="h"><i class="lt sm f">F</i>First time right</span></th>
+      <th><span class="h"><i class="lt sm l">L</i>Light</span></th>
+      <th><span class="h"><i class="lt sm o">O</i>On time</span></th>
+      <th><span class="h"><i class="lt sm w">W</i>Without help</span></th>
+    </tr></thead>
+    <tbody>
+      <tr><td>Apply for leave</td><td>Finished, no error</td><td><b>≤ 6 steps</b>, one app</td><td><b>≤ 2 min</b> on task<br>approved <b>≤ 1 day</b></td><td>No ticket</td></tr>
+      <tr><td>Claim an expense</td><td>Finished, not sent back</td><td><b>≤ 12 steps</b></td><td><b>≤ 6 min</b> on task<br>paid <b>≤ 5 days</b></td><td>No ticket</td></tr>
+      <tr><td>View payslip</td><td>Opened, no error</td><td><b>≤ 3 steps</b></td><td><b>≤ 30 sec</b> on task<span class="q">Nothing to approve</span></td><td>No ticket</td></tr>
+    </tbody>
+  </table>
+  <div class="rules4">
+    <div><b>Owned by the task owner</b><p>The person who answers for the task sets its promise.</p></div>
+    <div><b>Starts from today’s data</b><p>The first promise is the baseline, not a wish.</p></div>
+    <div><b>Tightens as fixes land</b><p>A better task earns a harder promise.</p></div>
+    <div><b>Every change is dated</b><p>And shown on the trend, so a jump is never a mystery.</p></div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative promises</span><span class="pn"></span></div>
+</section>
+
+<!-- 8 Work it out on paper -->
+<section class="slide">
+  <p class="kicker">Work it out on paper</p>
+  <h2>200 moments in, 144 flowed: 72%.</h2>
+  <p class="lede s">Read the word left to right. A moment that fails several letters counts once, at the first letter it fails, so the losses always add up to the gap.</p>
+  <div class="fall">
+    <div class="fcol">
+      <div class="plot"><p class="count">200</p><div class="bar" style="height:240px"></div></div>
+    </div>
+    <div class="fcol">
+      <div class="plot"><p class="count">176</p><div class="lost" style="height:29px;background:var(--f)"><em>−24</em></div><div class="bar" style="height:211px"></div></div>
+    </div>
+    <div class="fcol">
+      <div class="plot"><p class="count">158</p><div class="lost" style="height:22px;background:var(--l)"><em>−18</em></div><div class="bar" style="height:190px"></div></div>
+    </div>
+    <div class="fcol">
+      <div class="plot"><p class="count">150</p><div class="lost" style="height:10px;background:var(--o)"><em>−8</em></div><div class="bar" style="height:180px"></div></div>
+    </div>
+    <div class="fcol">
+      <div class="plot"><p class="count">146</p><div class="lost" style="height:5px;background:var(--w)"><em>−4</em></div><div class="bar" style="height:175px"></div></div>
+    </div>
+    <div class="fcol">
+      <div class="plot"><p class="count" style="margin-bottom:30px">144 <small>flowed</small></p><div class="lost" style="height:3px;background:var(--word)"><em>−2</em></div><div class="bar end" style="height:173px">72%</div></div>
+    </div>
+    <div class="base"></div>
+    <div class="fcol">
+      <p class="name">All moments</p>
+      <div class="rs"><div class="r"><span>Every attempt, start to done</span></div></div>
+    </div>
+    <div class="fcol">
+      <p class="name"><i class="lt sm f">F</i>First time right</p>
+      <div class="rs"><div class="r"><span>Not finished</span><b>10</b></div><div class="r"><span>Error shown</span><b>8</b></div><div class="r"><span>Tried again</span><b>6</b></div></div>
+    </div>
+    <div class="fcol">
+      <p class="name"><i class="lt sm l">L</i>Light</p>
+      <div class="rs"><div class="r"><span>Too many steps</span><b>12</b></div><div class="r"><span>Switched apps</span><b>6</b></div></div>
+    </div>
+    <div class="fcol">
+      <p class="name"><i class="lt sm o">O</i>On time</p>
+      <div class="rs"><div class="r"><span>Slow on task</span><b>3</b></div><div class="r"><span>Waited too long</span><b>5</b></div></div>
+    </div>
+    <div class="fcol">
+      <p class="name"><i class="lt sm w">W</i>Without help</p>
+      <div class="rs"><div class="r"><span>Needed help</span><b>4</b></div></div>
+    </div>
+    <div class="fcol">
+      <p class="name"><i class="lt sm word"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4.5z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg></i>Their word</p>
+      <div class="rs"><div class="r"><span>Rated unhappy</span><b>2</b></div></div>
+    </div>
+  </div>
+  <div class="notes8">
+    <div><b>The losses add up.</b> 24 + 18 + 8 + 4 + 2 = 56, and 200 − 56 = 144. Like a fallout report in Adobe Analytics: nothing is averaged away.</div>
+    <div><b>In the same moments, Delivery is 81% and Ease is 85%.</b> Each is worked out on its own, so they don’t add up with the losses. Flow is never above either.</div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative figures</span><span class="pn"></span></div>
+</section>
+
+<!-- 9 Count once -->
+<section class="slide">
+  <p class="kicker">One count</p>
+  <h2>Every moment counts once.</h2>
+  <p class="lede s">Busy tasks count for more because more people live them. Width is moments in a month; the dark part flowed.</p>
+  <div class="mosaic" id="mosaic">
+    <div class="seg" style="width:664px"><div class="fl" style="height:76%"></div></div>
+    <div class="seg" style="width:415px"><div class="fl" style="height:72%"></div></div>
+    <div class="seg" style="width:249px"><div class="fl" style="height:63%"></div></div>
+    <div class="seg" style="width:207px"><div class="fl" style="height:76%"></div></div>
+    <div class="seg" style="width:116px"><div class="fl" style="height:62%"></div></div>
+    <div class="seg crit" style="width:9px"><div class="fl" style="height:62%"></div></div>
+    <div class="ref" style="bottom:194px"></div>
+    <div class="reflab" style="bottom:164px">All tasks: 72%</div>
+    <div class="crit-note">Claim hospitalisation · 50 moments</div>
+  </div>
+  <div class="mlabels tnum">
+    <div style="left:0"><b>View payslip</b>4,000 moments · 76%</div>
+    <div style="left:668px"><b>Apply for leave</b>2,500 · 72%</div>
+    <div style="left:1087px"><b>Claim an expense</b>1,500 · 63%</div>
+    <div style="left:1340px"><b>Book a room</b>1,250 · 76%</div>
+    <div style="left:1551px;width:130px"><b>Regularise attendance</b>700 · 62%</div>
+  </div>
+  <div class="below9">
+    <div class="sum"><span class="num">7,200 ÷ 10,000 = 72%</span><p>The headline is a count anyone can redo by hand: the moments that flowed, divided by all moments.</p></div>
+    <div class="floor">
+      <div class="hd"><i class="lt sm w">!</i>Claim hospitalisation<span class="flag">Below its floor</span></div>
+      <p>50 moments, 62% flowed: too rare to move the headline, too important to miss. Rare but critical tasks get a floor of their own (here 90%) and are flagged when they fall below it.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative figures</span><span class="pn"></span></div>
+</section>
+
+<!-- 10 Why this way -->
+<section class="slide">
+  <p class="kicker">Why this is a sound way</p>
+  <h2>Not new maths: the shape trusted measures use.</h2>
+  <div class="prec4">
+    <div class="pc"><p class="who2">Firebase Crashlytics</p><b>Crash-free sessions</b><p>The share of app sessions with no crash.</p></div>
+    <div class="pc"><p class="who2">Google SRE</p><b>Good events ÷ valid events</b><p>How reliability targets (SLOs) are counted.</p></div>
+    <div class="pc"><p class="who2">Factories</p><b>OTIF and first-time-right</b><p>The share of orders on time, in full, and right first time.</p></div>
+    <div class="pc"><p class="who2">Adobe Analytics</p><b>Fallout</b><p>Where people drop out, step by step, adding up to the whole.</p></div>
+  </div>
+  <table class="cmp">
+    <thead><tr><th>Four tests for a headline</th><th class="us">How Flow meets it</th></tr></thead>
+    <tbody>
+      <tr><td>Can you say it in one sentence?</td><td class="us"><span class="yn2"><span class="mk done"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Yes.</b> The share of moments that flowed.</span></span></td></tr>
+      <tr><td>Can you work it out on paper?</td><td class="us"><span class="yn2"><span class="mk done"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Yes.</b> 144 ÷ 200 = 72%.</span></span></td></tr>
+      <tr><td>Does it open onto real moments?</td><td class="us"><span class="yn2"><span class="mk done"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Yes.</b> Every number is a count of moments.</span></span></td></tr>
+      <tr><td>Does it tell you what a fix is worth?</td><td class="us"><span class="yn2"><span class="mk done"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Yes.</b> 180 of 10,000 moments fixed = up to +1.8 points.</span></span></td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative figures</span><span class="pn"></span></div>
+</section>
+
+<!-- 11 Their word, proof outside -->
+<section class="slide">
+  <p class="kicker">The person’s word, and the proof</p>
+  <h2>Their word wins. The proof sits outside the score.</h2>
+  <div class="wp">
+    <div class="wcard">
+      <p class="k">One moment</p>
+      <p class="task">Apply for leave</p>
+      <div class="passes">
+        <span><i class="lt sm f">F</i>Passed</span><span><i class="lt sm l">L</i>Passed</span><span><i class="lt sm o">O</i>Passed</span><span><i class="lt sm w">W</i>Passed</span>
+      </div>
+      <div class="verdict"><i class="lt sm word"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4.5z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg></i>They rated it unhappy<span class="arrow">→ didn’t flow</span></div>
+      <p class="big">A moment rated unhappy didn’t flow, whatever the numbers say.</p>
+      <p class="exp">When the clock and the person disagree, the person is right, and the promise is probably wrong. Every unhappy rating that passed all four letters is a clue for the task owner.</p>
+    </div>
+    <div class="chart">
+      <p class="ct">Pulse answers should be better where Flow is higher</p>
+      <p class="cs">Illustrative · groups of 10 or more, by their Flow</p>
+      <div class="sm2">
+        <div>
+          <p class="t">eNPS</p>
+          <div class="hb lo"><div class="lab"><span>Flow under 60%</span><b>+4</b></div><div class="tr"><div class="fb" style="width:8%"></div></div></div>
+          <div class="hb mid"><div class="lab"><span>Flow 60–75%</span><b>+17</b></div><div class="tr"><div class="fb" style="width:34%"></div></div></div>
+          <div class="hb"><div class="lab"><span>Flow over 75%</span><b>+31</b></div><div class="tr"><div class="fb" style="width:62%"></div></div></div>
+          <p class="small" style="font-size:17px;margin-top:8px">Scale 0 to +50</p>
+        </div>
+        <div>
+          <p class="t">“How easy is it to get things done here?”</p>
+          <div class="hb lo"><div class="lab"><span>Flow under 60%</span><b>41%</b></div><div class="tr"><div class="fb" style="width:41%"></div></div></div>
+          <div class="hb mid"><div class="lab"><span>Flow 60–75%</span><b>58%</b></div><div class="tr"><div class="fb" style="width:58%"></div></div></div>
+          <div class="hb"><div class="lab"><span>Flow over 75%</span><b>72%</b></div><div class="tr"><div class="fb" style="width:72%"></div></div></div>
+          <p class="small" style="font-size:17px;margin-top:8px">Share answering easy, 0 to 100%</p>
+        </div>
+      </div>
+      <p class="note">If they aren’t better, the promises are wrong. Fix the promises, not the people.</p>
+      <p class="blend"><b>Why not blend pulses into the score?</b> A pulse arrives once a quarter; moments arrive every minute. Blended, Flow would jump whenever a survey landed, and nobody could trace why.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative figures</span><span class="pn"></span></div>
+</section>
+
+<!-- 12 Trace -->
+<section class="slide">
+  <p class="kicker">Trace to a fix</p>
+  <h2>Seven levels from the headline to a fix with an owner.</h2>
+  <div class="trace">
+    <div class="lvl"><span class="n">1</span><div class="q"><b>Flow</b><span>How often do moments flow?</span></div><div class="a"><span class="hl">72%</span> of all moments this month.</div></div>
+    <div class="lvl"><span class="n">2</span><div class="q"><b>KPI</b><span>Delivery or Ease?</span></div><div class="a"><span><strong>Ease:</strong> the loss is on the employee’s side, what it cost them.</span></div></div>
+    <div class="lvl"><span class="n">3</span><div class="q"><b>Letter</b><span>Which goal breaks?</span></div><div class="a"><i class="lt sm l">L</i><span><strong>Light:</strong> too much effort.</span></div></div>
+    <div class="lvl"><span class="n">4</span><div class="q"><b>Check</b><span>Which promise fails?</span></div><div class="a"><span class="hl">≤ 6 steps</span><span>is the check that fails most often.</span></div></div>
+    <div class="lvl"><span class="n">5</span><div class="q"><b>Task</b><span>Where?</span></div><div class="a"><span><strong>Regularise attendance:</strong> <span class="hl">11 steps</span> against a promise of 6.</span></div></div>
+    <div class="lvl"><span class="n">6</span><div class="q"><b>Step</b><span>At which screen?</span></div><div class="a"><span>“Pick a reason” adds <span class="hl">+5 steps</span> on its own.</span></div></div>
+    <div class="lvl"><span class="n">7</span><div class="q"><b>Group</b><span>For whom?</span></div><div class="a"><span><strong>Manesar shopfloor, on the kiosk:</strong> <span class="hl">58%</span> against 72% overall.</span></div></div>
+    <div class="lvl fix"><span class="n"><svg width="24" height="24" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="q"><b>Fix</b><span>What fixes it, and who owns it?</span></div><div class="a"><span><strong>Pre-fill the reason.</strong> Owner: the attendance task owner.</span></div></div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative · every level splits by location, grade, worker type, shift, device, language</span><span class="pn"></span></div>
+</section>
+
+<!-- 13 Every slice -->
+<section class="slide">
+  <p class="kicker">Every slice</p>
+  <h2>Every level splits the same six ways.</h2>
+  <p class="lede s">Flow, a KPI, a letter, a check, a task or a step: each one breaks down by who lived it. Groups of 10 or more people only.</p>
+  <div class="slices">
+    <div class="sp"><div class="hd"><b>Location</b><span>Flow</span></div>
+      <div class="srow"><span>Head office</span><div class="tr"><div class="fb" style="width:79%"></div><span class="ref" style="left:72%"></span></div><b>79%</b></div>
+      <div class="srow"><span>Field sales</span><div class="tr"><div class="fb" style="width:71%"></div><span class="ref" style="left:72%"></span></div><b>71%</b></div>
+      <div class="srow"><span>Manesar plant</span><div class="tr"><div class="fb" style="width:66%"></div><span class="ref" style="left:72%"></span></div><b>66%</b></div>
+    </div>
+    <div class="sp"><div class="hd"><b>Grade</b><span>Flow</span></div>
+      <div class="srow"><span>Senior leaders</span><div class="tr"><div class="fb" style="width:81%"></div><span class="ref" style="left:72%"></span></div><b>81%</b></div>
+      <div class="srow"><span>Managers</span><div class="tr"><div class="fb" style="width:76%"></div><span class="ref" style="left:72%"></span></div><b>76%</b></div>
+      <div class="srow"><span>Staff</span><div class="tr"><div class="fb" style="width:70%"></div><span class="ref" style="left:72%"></span></div><b>70%</b></div>
+    </div>
+    <div class="sp"><div class="hd"><b>Worker type</b><span>Flow</span></div>
+      <div class="srow"><span>Office</span><div class="tr"><div class="fb" style="width:78%"></div><span class="ref" style="left:72%"></span></div><b>78%</b></div>
+      <div class="srow"><span>Field</span><div class="tr"><div class="fb" style="width:70%"></div><span class="ref" style="left:72%"></span></div><b>70%</b></div>
+      <div class="srow"><span>Shopfloor</span><div class="tr"><div class="fb" style="width:63%"></div><span class="ref" style="left:72%"></span></div><b>63%</b></div>
+    </div>
+    <div class="sp"><div class="hd"><b>Shift</b><span>Flow</span></div>
+      <div class="srow"><span>Day</span><div class="tr"><div class="fb" style="width:75%"></div><span class="ref" style="left:72%"></span></div><b>75%</b></div>
+      <div class="srow"><span>Evening</span><div class="tr"><div class="fb" style="width:70%"></div><span class="ref" style="left:72%"></span></div><b>70%</b></div>
+      <div class="srow"><span>Night</span><div class="tr"><div class="fb" style="width:64%"></div><span class="ref" style="left:72%"></span></div><b>64%</b></div>
+    </div>
+    <div class="sp"><div class="hd"><b>Device</b><span>Flow</span></div>
+      <div class="srow"><span>Laptop</span><div class="tr"><div class="fb" style="width:79%"></div><span class="ref" style="left:72%"></span></div><b>79%</b></div>
+      <div class="srow"><span>Phone</span><div class="tr"><div class="fb" style="width:73%"></div><span class="ref" style="left:72%"></span></div><b>73%</b></div>
+      <div class="srow"><span>Kiosk</span><div class="tr"><div class="fb" style="width:59%"></div><span class="ref" style="left:72%"></span></div><b>59%</b></div>
+    </div>
+    <div class="sp"><div class="hd"><b>Language</b><span>Flow</span></div>
+      <div class="srow"><span>English</span><div class="tr"><div class="fb" style="width:76%"></div><span class="ref" style="left:72%"></span></div><b>76%</b></div>
+      <div class="srow"><span>Hindi</span><div class="tr"><div class="fb" style="width:68%"></div><span class="ref" style="left:72%"></span></div><b>68%</b></div>
+      <div class="srow hid"><span>Gujarati</span><div class="tr"><span>8 people: not shown</span></div><b></b></div>
+    </div>
+  </div>
+  <div class="keyrow"><span><i class="dash"></i>All moments: 72%</span><span><i class="hatch"></i>Fewer than 10 people: no number shown</span></div>
+  <p class="readacross"><span><b>Read across:</b> kiosk (59%), shopfloor (63%) and night shift (64%) trail the 72% overall, so the trace looks there first.</span></p>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative figures</span><span class="pn"></span></div>
+</section>
+
+<!-- 14 Loop -->
+<section class="slide">
+  <p class="kicker">The loop</p>
+  <h2>Measure, find, fix, prove. Then go round again.</h2>
+  <div class="loopgrid">
+    <div class="loop">
+      <svg viewBox="0 0 720 720" role="img" aria-label="Measure, find, fix, prove, in a loop">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8D93EC"/></marker></defs>
+        <circle cx="360" cy="360" r="250" fill="none" stroke="#EEF0FB" stroke-width="44"/>
+        <path d="M448 126 A250 250 0 0 1 594 272" fill="none" stroke="#8D93EC" stroke-width="5" stroke-linecap="round" marker-end="url(#ah)"/>
+        <path d="M594 448 A250 250 0 0 1 448 594" fill="none" stroke="#8D93EC" stroke-width="5" stroke-linecap="round" marker-end="url(#ah)"/>
+        <path d="M272 594 A250 250 0 0 1 126 448" fill="none" stroke="#8D93EC" stroke-width="5" stroke-linecap="round" marker-end="url(#ah)"/>
+        <path d="M126 272 A250 250 0 0 1 272 126" fill="none" stroke="#8D93EC" stroke-width="5" stroke-linecap="round" marker-end="url(#ah)"/>
+        <g font-family="Manrope" text-anchor="middle">
+          <circle cx="360" cy="110" r="80" fill="#171C8F"/><text x="360" y="104" fill="#fff" font-size="31" font-weight="800">Measure</text><text x="360" y="136" fill="#DFE2F9" font-size="18" font-family="Inter">every moment</text>
+          <circle cx="610" cy="360" r="80" fill="#fff" stroke="#171C8F" stroke-width="4"/><text x="610" y="354" fill="#0C0E2A" font-size="31" font-weight="800">Find</text><text x="610" y="386" fill="#555A78" font-size="18" font-family="Inter">trace the loss</text>
+          <circle cx="360" cy="610" r="80" fill="#fff" stroke="#171C8F" stroke-width="4"/><text x="360" y="604" fill="#0C0E2A" font-size="31" font-weight="800">Fix</text><text x="360" y="636" fill="#555A78" font-size="18" font-family="Inter">gain stated first</text>
+          <circle cx="110" cy="360" r="80" fill="#fff" stroke="#171C8F" stroke-width="4"/><text x="110" y="354" fill="#0C0E2A" font-size="31" font-weight="800">Prove</text><text x="110" y="386" fill="#555A78" font-size="18" font-family="Inter">before / after</text>
+          <text x="360" y="352" fill="#0C0E2A" font-size="40" font-weight="800">Flow</text><text x="360" y="390" fill="#555A78" font-size="21" font-family="Inter">rises one fix at a time</text>
+        </g>
+      </svg>
+    </div>
+    <div class="fixcase">
+      <p class="k">Closing the loop on the trace</p>
+      <h3>The fix: pre-fill the reason.</h3>
+      <div class="ba">
+        <div><div class="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42" stroke-width="10"/><circle class="fill" cx="50" cy="50" r="42" stroke-width="10" pathLength="100" stroke-dasharray="62 100" transform="rotate(-90 50 50)" style="stroke:#8D93EC"/></svg><div class="val">62%</div></div><p class="cap">Before</p></div>
+        <span class="arrow">→</span>
+        <div><div class="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42" stroke-width="10"/><circle class="fill" cx="50" cy="50" r="42" stroke-width="10" pathLength="100" stroke-dasharray="84 100" transform="rotate(-90 50 50)"/></svg><div class="val">84%</div></div><p class="cap">Six weeks after</p></div>
+        <p class="who-note"><b>Flow for Regularise attendance</b>, 700 moments a month, everyone.</p>
+      </div>
+      <div class="facts">
+        <div><b>11 → 5</b>steps to regularise attendance</div>
+        <div><b>Up to +1.8</b>points on overall Flow, stated before the fix started</div>
+        <div><b>+1.5</b>points on overall Flow, measured after it</div>
+      </div>
+      <p class="gain"><b>A fix states its expected gain before it starts:</b> failed moments at that check × the share it should fix. Here 200 × 9 in 10 = 180 of 10,000 moments = 1.8 points. Measured: 22 points better on 700 moments = 154 more flowed = 1.5 points.</p>
+      <p class="closed"><span class="mk done"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>A fix is closed only when its own moments improve.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative figures</span><span class="pn"></span></div>
+</section>
+
+<!-- 15 Fair and private -->
+<section class="slide">
+  <p class="kicker">Trust</p>
+  <h2>Fair and private by design.</h2>
+  <div class="fair">
+    <div class="fcard"><p class="big">10+</p><h3>Groups, never people</h3><p>No number is shown for a group of fewer than 10 people.</p></div>
+    <div class="fcard"><p class="big">0</p><h3>Names</h3><p>Employee IDs become a code. Nobody is shown by name.</p></div>
+    <div class="fcard"><p class="big">Yes</p><h3>Consent first</h3><p>Signals are collected only with the employee’s consent.</p></div>
+    <div class="fcard"><p class="big">71–73%</p><h3>A likely range</h3><p>Shown with every number: a Wilson 95% interval for a share. 72% of 10,000 moments is likely 71–73%; of 200, <span style="white-space:nowrap">65–78%.</span></p></div>
+    <div class="fcard"><p class="big">30+</p><h3>Enough moments</h3><p>No number shows until at least 30 moments are behind it.</p></div>
+  </div>
+  <div class="gapbox">
+    <p class="t">The gap between groups<span>The group served worst, against everyone, in plain points. Shown beside the score, not hidden inside it.</span></p>
+    <div>
+      <div class="gb"><span>Everyone</span><div class="tr"><div class="fl" style="width:72%"></div><span class="ci" style="left:71%;width:2%"></span></div><b>72%<small>likely 71–73</small></b></div>
+      <div class="gb w"><span>Manesar shopfloor, on the kiosk</span><div class="tr"><div class="fl" style="width:58%"></div><span class="ci" style="left:53%;width:10%"></span></div><b>58%<small>likely 53–63</small></b></div>
+      <p class="gapline">Gap: 14 points <span class="small" style="font-weight:400">· the whiskers show each likely range</span></p>
+    </div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Illustrative figures</span><span class="pn"></span></div>
+</section>
+
+<!-- 16 Built now vs next -->
+<section class="slide">
+  <p class="kicker">Where we are</p>
+  <h2>Most of FLOW already runs in orbit-X.</h2>
+  <div class="built">
+    <div class="cov">
+      <div class="hd"><b>The checks</b><span>8 of 13 run today</span></div>
+      <div class="crow"><span class="who3"><i class="lt f">F</i>First time right</span><div class="pills">
+        <span class="cp on"><span class="mk done"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Finished</span>
+        <span class="cp on"><span class="mk done"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>No error</span>
+        <span class="cp on"><span class="mk done"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Not tried again</span>
+        <span class="cp on"><span class="mk done"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Not sent back</span>
+      </div></div>
+      <div class="crow"><span class="who3"><i class="lt l">L</i>Light</span><div class="pills">
+        <span class="cp on"><span class="mk done"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Steps</span>
+        <span class="cp on"><span class="mk done"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>One app</span>
+        <span class="cp off"><span class="mk next"></span>Little typing</span>
+        <span class="cp off"><span class="mk next"></span>Approvers</span>
+      </div></div>
+      <div class="crow"><span class="who3"><i class="lt o">O</i>On time</span><div class="pills">
+        <span class="cp on"><span class="mk done"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Time on task</span>
+        <span class="cp on"><span class="mk done"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Turnaround</span>
+      </div></div>
+      <div class="crow"><span class="who3"><i class="lt w">W</i>Without help</span><div class="pills">
+        <span class="cp off"><span class="mk next"></span>No ticket</span>
+        <span class="cp off"><span class="mk next"></span>No helpdesk call</span>
+        <span class="cp off"><span class="mk next"></span>No help page or chatbot</span>
+      </div></div>
+      <div class="keyrow" style="margin-top:12px"><span><span class="mk done" style="width:24px;height:24px"><svg width="12" height="12" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Built</span><span><span class="mk next" style="width:24px;height:24px;border-width:2px"></span>Next</span></div>
+    </div>
+    <div class="lists">
+      <h3>Also built</h3>
+      <ul>
+        <li><span class="mk done"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Moments</b>, the person’s word (ratings), Delivery and Ease</span></li>
+        <li><span class="mk done"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Left-to-right losses</b>, every slice, likely ranges</span></li>
+        <li><span class="mk done"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>The fix loop</b>, with before and after</span></li>
+      </ul>
+      <div class="gap"></div>
+      <h3>Next</h3>
+      <ul>
+        <li><span class="mk next"></span><span><b>Link the IT and HR ticket system</b>, to switch on W</span></li>
+        <li><span class="mk next"></span><span><b>New signals</b> for typing and approvers</span></li>
+        <li><span class="mk next"></span><span><b>Ratings from the phone app</b></span></li>
+        <li><span class="mk next"></span><span><b>Pulse questions</b>, for the proof</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Status as of December 2026</span><span class="pn"></span></div>
+</section>
+
+<!-- 17 Decisions -->
+<section class="slide">
+  <p class="kicker">What we’re asking for</p>
+  <h2>Four decisions, then twelve weeks.</h2>
+  <div class="asks">
+    <div class="ask"><span class="n">1</span><h3>Approve FLOW</h3><p>The share of moments that flowed becomes the headline, with Delivery and Ease beneath it.</p></div>
+    <div class="ask"><span class="n">2</span><h3>Task owners set promises</h3><p>From each task’s baseline, dated, and tightened as fixes land.</p></div>
+    <div class="ask"><span class="n">3</span><h3>Link the ticket system</h3><p>IT and HR tickets joined to their moments switch on W, without help.</p></div>
+    <div class="ask"><span class="n">4</span><h3>Review after 12 weeks</h3><p>Check the promises against the pulse answers. Fix the promises, not the people.</p></div>
+  </div>
+  <div class="gantt">
+    <div class="wk"><span>Week</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
+    <div class="row"><span>1 · Approve FLOW</span><span class="m" style="grid-column:2"></span></div>
+    <div class="row"><span>2 · Baseline and promises</span><span class="b" style="grid-column:2 / span 4">Task owners set promises</span></div>
+    <div class="row"><span>3 · Ticket system linked</span><span class="b wbar" style="grid-column:4 / span 6">Link tickets, then switch on W</span></div>
+    <div class="row"><span>Run the loop</span><span class="b dark" style="grid-column:6 / span 8">Measure, find, fix, prove</span></div>
+    <div class="row"><span>4 · Review promises</span><span class="m" style="grid-column:13"></span></div>
+  </div>
+  <div class="foot"><span class="who"><img src="../public/app/brand/orbit-symbol.svg" alt="">FLOW · orbit-X concept</span><span>Draft for discussion</span><span class="pn"></span></div>
+</section>
+
+<!-- 18 Close -->
+<section class="slide close">
+  <p class="q">When someone tries to get something done, it should <em>flow</em>.</p>
+  <p class="a">FLOW counts how often it does, and shows exactly what to fix when it doesn’t.</p>
+  <div class="legend4">
+    <span><i class="lt f">F</i>First time right</span>
+    <span><i class="lt l">L</i>Light</span>
+    <span><i class="lt o">O</i>On time</span>
+    <span><i class="lt w">W</i>Without help</span>
+  </div>
+  <img class="lockup" src="../public/app/brand/orbit-experience-lockup-light.svg" alt="orbit experience">
+  <p class="meta">FLOW · orbit-X · December 2026</p>
+</section>
+
+</body>
+</html>

@@ -66,7 +66,7 @@ function tracked(fixes, changed) {
       { key: "how", name: "Change made", extra: true, sort: (f) => f.startedAt, cell: (f) => { const s = el("span", "", f.how === "nudge" ? "Nudge" : "Process change"); s.append(el("small", "", `Since ${dated(f.startedAt)}`)); return s; } },
       { key: "before", name: "Before", num: true, about: "The 28 days before it started", cell: (f) => measureText(f.dimension, f.before.dims[f.dimension].value) },
       { key: "after", name: "After", num: true, about: "The latest 28 days since it started", cell: (f) => (f.early ? null : el("strong", "", measureText(f.dimension, f.after.dims[f.dimension].value))) },
-      { key: "target", name: "Target", num: true, extra: true, cell: (f) => targetText(f.dimension, f.targets) },
+      { key: "target", name: "Promise", num: true, extra: true, cell: (f) => targetText(f.dimension, f.promise) },
       { key: "result", name: "Result", sort: (f) => f.result, cell: result },
       { key: "open", name: "", cell: (f) => {
         const b = el("button", "ghost sm", "Chart");
@@ -111,7 +111,7 @@ withFilters(async (filters, go, current) => {
     };
     const draw = () => {
       list.replaceChildren(dataTable({
-        caption: "Opportunities, largest EX Index gain first", rows: all ? todo : todo.slice(0, SHORT), sortBy: "gain", descending: true,
+        caption: "Opportunities, largest Flow gain first", rows: all ? todo : todo.slice(0, SHORT), sortBy: "gain", descending: true,
         columns: [
           { key: "what", name: "Opportunity", sort: (f) => frictionWords(f).title, cell: (f) => {
             const b = el("button", "pick", frictionWords(f).title);
@@ -122,9 +122,9 @@ withFilters(async (filters, go, current) => {
             return b;
           } },
           { key: "now", name: "Current", num: true, cell: (f) => frictionWords(f).now },
-          { key: "target", name: "Target", num: true, extra: true, cell: (f) => frictionWords(f).target },
+          { key: "target", name: "Promise", num: true, extra: true, cell: (f) => frictionWords(f).target },
           { key: "affected", name: "Tasks affected", num: true, extra: true, high: true, sort: (f) => f.affected, cell: (f) => formatNumber(f.affected) },
-          { key: "gain", name: "EX Index gain", num: true, high: true, about: "How many points the EX Index would rise if this measure reached its target", sort: gainOf, cell: (f) => el("strong", "", `+${gainOf(f).toFixed(1)} pts`) },
+          { key: "gain", name: "Flow gain", num: true, high: true, term: "gain", sort: gainOf, cell: (f) => el("strong", "", `+${gainOf(f).toFixed(1)} pts`) },
         ],
       }));
       if (!all && todo.length > SHORT) {
@@ -146,7 +146,7 @@ withFilters(async (filters, go, current) => {
   }
   if (running.length) parts.push(card("Changes being tracked", "Everyone, 28 days before against the latest 28 days", tracked(running, again)));
   if (done.length) parts.push(card("Finished", null, tracked(done, again)));
-  if (!parts.length) return blank(content, "Nothing to improve right now", report.runs ? "Every scored task is close to its target." : "No tasks were recorded in this period.");
+  if (!parts.length) return blank(content, "Nothing to improve right now", report.runs ? "Every task keeps its promises for most moments." : "No tasks were recorded in this period.");
   content.className = "board";
   content.replaceChildren(...parts);
 }, ["task", "measure"]);

@@ -10,7 +10,7 @@
 import { el, fetchJson, icon } from "/app/console.js";
 
 const KEEP_MS = 5 * 60_000;
-const DIMENSIONS = { effort: "Steps", completion: "Success rate", speed: "Turnaround", reliability: "Error rate", continuity: "App switches", sentiment: "Satisfaction", inclusion: "Group gap" };
+const DIMENSIONS = { effort: "Steps", time: "Time on task", completion: "Success rate", speed: "Turnaround", reliability: "Error rate", continuity: "App switches", sentiment: "Satisfaction", inclusion: "Group gap" };
 const pts = (n) => `${Math.abs(Math.round(n))} ${Math.abs(Math.round(n)) === 1 ? "pt" : "pts"}`;
 
 async function work() {
@@ -24,13 +24,13 @@ async function work() {
   // Week of the newest data, so an alert about the same change keeps its id.
   if (index && !index.hidden) {
     const c = index.index?.change;
-    if (clear(c)) out.push({ id: `index:${Math.sign(c.diff)}`, tone: c.diff > 0 ? "good" : "poor", title: `EX Index ${c.diff > 0 ? "rose" : "fell"} ${pts(c.diff)}`, text: "Against the previous 28 days, more than normal variation", href: "/app" });
+    if (clear(c)) out.push({ id: `index:${Math.sign(c.diff)}`, tone: c.diff > 0 ? "good" : "poor", title: `Flow ${c.diff > 0 ? "rose" : "fell"} ${pts(c.diff)}`, text: "Against the previous 28 days, more than normal variation", href: "/app" });
     for (const j of index.journeys ?? []) {
       if (!clear(j.change)) continue;
       out.push({
         id: `journey:${j.id}:${Math.sign(j.change.diff)}`, tone: j.change.diff > 0 ? "good" : "poor",
         title: `${j.name} ${j.change.diff > 0 ? "rose" : "fell"} ${pts(j.change.diff)}`,
-        text: `Now ${Math.round(j.score)}, against the previous 28 days`, href: `/app/journeys?id=${encodeURIComponent(j.id)}`,
+        text: `Now ${Math.round(j.score)}% of moments flowed, against the previous 28 days`, href: `/app/journeys?id=${encodeURIComponent(j.id)}`,
       });
     }
   }

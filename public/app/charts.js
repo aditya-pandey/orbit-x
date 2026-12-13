@@ -21,13 +21,13 @@ export function appColour(id) {
   return "#7A7F9C";
 }
 
-// The three ways people reach an app, and the seven things each score is made of.
+// The three ways people reach an app, and the measures behind the FLOW checks.
 export const CHANNELS = [{ key: "web", name: "Web" }, { key: "mobile", name: "Phone" }, { key: "kiosk", name: "Kiosk" }].map((c) => ({ ...c, colour: appColour(c.key) }));
 // The keys are the method's; the names are the ones analytics tools use.
-export const DIMENSIONS = { effort: "Steps", completion: "Success rate", speed: "Turnaround", reliability: "Error rate", continuity: "App switches", sentiment: "Satisfaction", inclusion: "Group gap" };
+export const DIMENSIONS = { effort: "Steps", time: "Time on task", completion: "Success rate", speed: "Turnaround", reliability: "Error rate", continuity: "App switches", sentiment: "Satisfaction", inclusion: "Group gap" };
 export const ABOUT = {
-  effort: "Average steps to finish (the score also counts time)", completion: "Tasks finished, and not sent back or rejected", speed: "Request to decision. 3 in 4 are answered within this",
-  reliability: "Tasks where an error was shown", continuity: "Moves to another app or system on the way", sentiment: "Said yes when asked if it went smoothly", inclusion: "How far the lowest-scoring group is behind the average",
+  effort: "Average steps to finish", time: "Active time to finish", completion: "Finished in one go: not sent back, not tried again", speed: "Request to decision. 3 in 4 are answered within this",
+  reliability: "Tasks where an error was shown", continuity: "Moves to another app or system on the way", sentiment: "Said yes when asked if it went smoothly", inclusion: "How far the group that flows least is behind everyone",
 };
 
 // ---------- Colour for a score: coral through grey to indigo ----------
@@ -120,7 +120,7 @@ export function scoreGrid({ corner, columns, rows, totalName = "Score", totalUni
         cell.classList.add("is-yes");
         cell.replaceChildren(icon("check"), el("span", "visually-hidden", "measured"));
       } else paintScore(cell, score);
-      hint(cell, () => tip?.(row, i, score) ?? [`${row.name}: ${columns[i]}`, score === null || score === undefined ? "Not measured" : `${whole(score)} out of 100`]);
+      hint(cell, () => tip?.(row, i, score) ?? [`${row.name}: ${columns[i]}`, score === null || score === undefined ? "Not measured" : `${whole(score)}%`]);
       td.append(cell);
       tr.append(td);
     });
@@ -592,7 +592,10 @@ export function tile({ name, value, change, line, href, note }) {
 export const card = (title, note, ...children) => {
   const box = el("section", "block");
   const head = el("div", "block-head");
-  head.append(el("h2", "", title));
+  // A title is text, or text and nodes (such as a term with its "i").
+  const h = el("h2");
+  h.append(...[].concat(title));
+  head.append(h);
   if (note) head.append(typeof note === "string" ? el("span", "block-note", note) : note);
   box.append(head, ...children);
   return box;

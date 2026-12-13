@@ -38,7 +38,7 @@ const ABOUT = {
   task: "What people were trying to do", journey: "The group of tasks a task belongs to", persona: "Shopfloor, office, manager and so on", location: "The plant or office",
   shift: "Shift A, B, C or general", grade: "Job grade", language: "The app's language", channel: "Web, phone or kiosk", week: "The week the task started",
   weekday: "Monday to Sunday", hour: "When the task started, local time", result: "Finished, stopped part way, or still open", step: "For tasks not finished: the last step reached",
-  tasks: "Times someone started a task", people: "Different people", score: "0 to 100 against the targets", success: "Finished, and not sent back or rejected",
+  tasks: "Times someone started a task", people: "Different people", score: "Share of moments that flowed", success: "Finished, and not sent back or rejected",
   dropoff: "Stopped part way", minutes: "Active time to finish (ACTT: average time per task)", steps: "Taps to finish (ACT: average clicks per task)", turnaround: "Request to decision, 3 in 4 within this",
   errors: "Tasks where an error was shown", satisfaction: "Said yes when asked if it went smoothly",
 };
