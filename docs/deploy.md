@@ -89,7 +89,7 @@ Running it again is safe. It adds what is missing and keeps keys that already wo
 
 ### 5b. Point One App at it
 
-Mostly settings. One App needs one code fix first: its phone app never sends anything, even after the person agrees (step D1 of [test-demo.md](test-demo.md)). One App's own changes for task timing must also be committed and pushed, or Turnaround and Avg. time stay empty.
+Settings only. The phone app's consent bug (step 1 of the phone section in [test-demo.md](test-demo.md)) is fixed in One App. One App's own changes for task timing must also be committed and pushed, or Turnaround and Avg. time stay empty.
 
 **One App server (`apps/bff`)**
 

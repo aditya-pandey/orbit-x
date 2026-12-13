@@ -253,12 +253,10 @@ Then send this to your testers:
 
 The website is the easiest way to share. If you also want the APK to send signals:
 
-1. **Fix a bug first.** One App's phone app never sends anything today, even after the person says yes. In `apps/mobile/src/lib/experience.ts`:
-   - add `import { prefsStore } from "./prefs.ts";` under the `./api.ts` import;
-   - in `postEvent`, change `if (!consent) return;` to `if (!consent && !prefsStore.get().analyticsConsent) return;`.
-2. **Point the build at orbit experience.** In `apps/mobile/eas.json`, under `build.preview.env`, add:
-   - `"EXPO_PUBLIC_EXPERIENCE_URL": "ORBIT_URL"`, the bare address with no `/collect`;
-   - `"EXPO_PUBLIC_EXPERIENCE_KEY": "orb_mobile_…"`.
+1. **Consent bug: already fixed in One App.** The phone used to send nothing even after the person said yes. `postEvent` in `apps/mobile/src/lib/experience.ts` now reads the saved choice.
+2. **Point the build at orbit experience.** In `apps/mobile/eas.json`, under `build.preview.env`:
+   - `"EXPO_PUBLIC_EXPERIENCE_URL": "ORBIT_URL"`, the bare address with no `/collect` (already set to the Cloud Run address);
+   - `"EXPO_PUBLIC_EXPERIENCE_KEY": "orb_mobile_…"`, the Live mobile key from go-live. **Not set yet.** Without it the phone sends a laptop-only key that the hosted orbit rejects. You can also keep it out of the file as an EAS environment variable (`npx eas-cli env:create`); the APK carries it either way.
 3. **Commit, push, then build:**
 
    ```sh
