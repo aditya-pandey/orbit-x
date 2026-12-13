@@ -14,10 +14,11 @@ const DIMENSIONS = { effort: "Steps", time: "Time on task", completion: "Success
 const pts = (n) => `${Math.abs(Math.round(n))} ${Math.abs(Math.round(n)) === 1 ? "pt" : "pts"}`;
 
 async function work() {
-  const [index, fixes, signals] = await Promise.all([
+  const [index, fixes, signals, unmapped] = await Promise.all([
     fetchJson("/api/ex/index?days=28").catch(() => null),
     fetchJson("/api/ex/fixes").catch(() => null),
     fetchJson("/api/ex/signals?days=7").catch(() => null),
+    fetchJson("/api/ex/unmapped?days=7").catch(() => null),
   ]);
   const out = [];
   const clear = (c) => c?.clear && Math.abs(c.diff) >= 0.5;
@@ -50,6 +51,19 @@ async function work() {
       if (a.total || a.id === "csv-import") continue;
       out.push({ id: `silent:${a.id}`, tone: "warn", title: `${a.name} sent nothing this week`, text: "Check its key and that the kit is switched on", href: "/app/connect" });
     }
+  }
+  // Tasks apps send that no journey lists: stored, but in no score. The id
+  // holds the keys, so a new one shows again even after this was seen.
+  const loose = unmapped?.tasks ?? [];
+  if (loose.length) {
+    const keys = loose.map((t) => t.task).sort();
+    const names = keys.slice(0, 3).join(", ") + (keys.length > 3 ? ` and ${keys.length - 3} more` : "");
+    out.push({
+      id: `unmapped:${keys.join(",")}`, tone: "warn",
+      title: `${keys.length} ${keys.length === 1 ? "task" : "tasks"} arriving that no journey lists`,
+      text: `${names}. Add ${keys.length === 1 ? "it" : "them"} to a journey so ${keys.length === 1 ? "it counts" : "they count"} in Flow`,
+      href: "/app/method#unmapped",
+    });
   }
   // Problems first, then good news.
   const rank = { poor: 0, warn: 1, good: 2 };

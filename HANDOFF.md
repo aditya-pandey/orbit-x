@@ -194,6 +194,12 @@ Every signal about one attempt carries the same `taskRunId`. In One App, see `pa
 
 **Built on 14 December 2026**
 
+- **Method editor** (Data, Method: `public/app/method.js`, `/app/method`). Owners edit journeys, tasks, promises, the floor and retry hours. Edits sit in a draft on the browser (`localStorage` key `orbit-method-draft:<workspace>/<sandbox>`). "Review and publish" lists every change and needs a note. The server gives the next number (2.0 → 2.1, `nextVersion`) and refuses with 409 if the live version moved since the draft began (`publishEdit` with `base`, under a table lock). Versions can be made live again (`POST /api/ex/method/restore`); 1.x versions can't, as they have no promises. Who published is in the audit log. Viewers and editors see it read-only.
+- **Unmapped tasks alert.** `GET /api/ex/unmapped?days=` lists tasks in `ex_instances` that the live method doesn't list (runs, people, last seen, apps). The bell warns (7 days), Method shows them first with "Add to a journey" (28 days), and Overview's map line counts them.
+- **Stricter method checks** (`methodProblem`): task keys and journey ids are plain lower case, names are required, journey ids are unique, and promises have upper bounds (`PROMISE_MAX`). Tests: `test/method.test.ts`.
+- **Command line vs console.** `npm run ex -- method <file>` now refuses a version older than the newest published one, so the file can't quietly undo a console change. Use "Download" on Method to bring the file up to date, or make the old version live from Method. The CLI's note is "from <file>".
+- `smoke/dev` now has method 2.0 live and a test 2.1 in its history (from trying the editor).
+
 - **Words that explain themselves.** `TERMS`, `term()` and `explain()` in `ex.js` give Flow, FLOW, Delivery, Ease, moment, promise and Flow gain one wording each. A small "i" sits after the word and a tooltip opens on hover or focus. They are used on Overview, the measures card, table headings (`term:` on a column in `table.js`) and the centre of the ring.
 - **First-visit tour** (`public/app/tour.js`): 8 steps on Overview, with a spotlight and "try it" tasks that tick when done. It is shown once per browser (`localStorage` key `ox-tour`) and again from Help, "Take the tour" (`/app?tour=1`). Esc ends it and the arrow keys move.
 - The FLOW tiles and the ring's names no longer underline on hover.

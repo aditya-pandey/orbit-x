@@ -178,12 +178,14 @@ export const TERMS = {
 };
 
 // A word with a small "i" after it. Hover or focus it to read what it means.
-export function term(text, key) {
+export const term = (text, key) => aside(text, TERMS[key]);
+// The same "i" for any word with its own explanation: [title, ...lines].
+export function aside(text, lines) {
   const node = el("span", "term", text);
   node.tabIndex = 0;
   node.append(svg("svg", { class: "term-i", viewBox: "0 0 16 16", "aria-hidden": "true" }, svg("circle", { cx: 8, cy: 8, r: 6.5 }), svg("path", { d: "M8 7.2v4M8 4.9v.1" })));
-  node.setAttribute("aria-label", `${text}: ${TERMS[key].slice(1).join(" ")}`);
-  explain(node, key);
+  node.setAttribute("aria-label", `${text}: ${lines.slice(1).join(" ")}`);
+  hint(node, () => lines);
   return node;
 }
 // The same explanation on something that already exists, like a tab.

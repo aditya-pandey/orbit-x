@@ -113,6 +113,10 @@ function findings(report, filters, session) {
     },
     graph: { plain: "The same people across apps" },
     trust: { plain: `Nothing is shown for fewer than ${report.method.kMin} people` },
+    method: {
+      plain: `Version ${report.method.version}: the journeys, their tasks and what each promises`,
+      later: fetchJson("/api/ex/unmapped?days=28").then(({ tasks }) => tasks?.length && `${plural(tasks.length, "task")} arriving that no journey lists`),
+    },
     connect: { plain: "Keys and set-up for each app that sends signals" },
     destinations: { plain: "Send audiences to other systems" },
     admin: { plain: "People, roles, the audit log and your account" },

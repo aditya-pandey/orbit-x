@@ -59,7 +59,7 @@ The look follows `../one-app/docs/orbit-design-system.html`. Shared parts: `filt
 ```bash
 npm run workspace -- sandbox msil/demo                        # add a sandbox
 npm run configure -- packs/msil-orbit.json --space msil/demo  # signals, groups, nudges, loops
-npm run ex -- method methods/msil.json --space msil/demo      # publish the scoring method
+npm run ex -- method methods/msil.json --space msil/demo      # publish the scoring method (first time; then edit it in Data, Method)
 npm run ex -- demo --space msil/demo                          # make the synthetic data
 npm run ex -- score --space msil/demo                         # print Flow, Delivery, Ease and losses
 ```

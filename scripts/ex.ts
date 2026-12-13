@@ -18,7 +18,7 @@ async function main(): Promise<void> {
   const [command, file] = process.argv.slice(2);
   if (command === "method" && file && !file.startsWith("--")) {
     const method = JSON.parse(await readFile(file, "utf8")) as Method;
-    console.log(`Method ${method.version}: ${await publishMethod(method)}`);
+    console.log(`Method ${method.version}: ${await publishMethod(method, `from ${file}`)}`);
   } else if (command === "demo") {
     const made = await seedDemo();
     console.log(`Synthetic data: ${made.people} people, ${made.runs} task runs, ${made.events} events`);

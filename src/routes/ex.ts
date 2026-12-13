@@ -12,6 +12,10 @@
 //   POST /api/ex/fixes       start one: { task, dimension, how }
 //   POST /api/ex/fixes/:id/end, DELETE /api/ex/fixes/:id
 //   GET  /api/ex/method      the published method, in full
+//   GET  /api/ex/method/versions   every version, newest first
+//   POST /api/ex/method      publish a console edit: { method, base, note } (owners)
+//   POST /api/ex/method/restore    make an earlier version live: { version } (owners)
+//   GET  /api/ex/unmapped    tasks apps send that no journey lists: ?days=28
 //   GET  /api/ex/trust       privacy rules in force, data readiness, erasures
 //   POST /api/ex/erase       delete everything held about one employee
 //   GET  /api/ex/explore     build-your-own table: ?rows=&split=&metrics=&where= (Explore)
@@ -26,7 +30,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { currentSpace, pool } from "../db.ts";
-import { liveMethod } from "../ex/method.ts";
+import { liveMethod, methodVersions, publishEdit, restoreVersion, unmappedTasks, type Method } from "../ex/method.ts";
 import { frictionReport, indexReport, journeyReport, readinessReport } from "../ex/report.ts";
 import { readScope } from "../ex/scope.ts";
 import { endFix, fixesReport, fixProblem, removeFix, startFix } from "../ex/fixes.ts";
@@ -84,6 +88,38 @@ export async function exRoutes(app: FastifyInstance): Promise<void> {
     (UUID.test(request.params.id) && await removeFix(request.params.id)) ? reply.code(204).send() : refuse(reply, 404, "FIX_NOT_FOUND", "no fix with that id"));
 
   app.get("/api/ex/method", async (_request, reply) => (await liveMethod()) ?? noMethod(reply));
+
+  // Changing the method changes every score, so only owners may. Every
+  // publish and restore also lands in the audit log (src/audit.ts), which
+  // is where "who changed it" lives.
+  const owner = (request: FastifyRequest) => request.role === "admin" || request.role === "owner";
+  const ownersOnly = (reply: FastifyReply) => refuse(reply, 403, "OWNER_ONLY", "only a workspace owner can change the method");
+  app.get("/api/ex/method/versions", async (request) => ({ versions: await methodVersions(), canEdit: owner(request) }));
+  app.post<{ Body: { method?: unknown; base?: unknown; note?: unknown } }>("/api/ex/method", async (request, reply) => {
+    if (!owner(request)) return ownersOnly(reply);
+    const { method, base, note } = request.body ?? {};
+    const said = typeof note === "string" ? note.trim() : "";
+    if (!said || said.length > 300) return refuse(reply, 400, "NOTE_NEEDED", "say in a line why the method is changing (up to 300 characters)");
+    if (typeof base !== "string" || !method || typeof method !== "object") return refuse(reply, 400, "INVALID_METHOD", "send { method, base, note }");
+    const done = await publishEdit(method as Method, base, said);
+    if ("conflict" in done) return refuse(reply, 409, "METHOD_CHANGED", `someone published ${done.conflict} while you were editing. Reload to see it, then make your change again`);
+    if ("problem" in done) return refuse(reply, 400, "INVALID_METHOD", done.problem);
+    return reply.code(201).send(done);
+  });
+  app.post<{ Body: { version?: unknown } }>("/api/ex/method/restore", async (request, reply) => {
+    if (!owner(request)) return ownersOnly(reply);
+    const version = typeof request.body?.version === "string" ? request.body.version : "";
+    const done = await restoreVersion(version);
+    if (done === "not found") return refuse(reply, 404, "VERSION_NOT_FOUND", `no version ${version}`);
+    if (done !== "restored" && done !== "already live") return refuse(reply, 400, "CANNOT_RESTORE", done);
+    return { version, result: done };
+  });
+  app.get<{ Querystring: Query }>("/api/ex/unmapped", async (request, reply) => {
+    const days = Number(request.query.days ?? 28);
+    if (![7, 28, 84].includes(days)) return refuse(reply, 400, "INVALID_DAYS", "days must be 7, 28 or 84");
+    const tasks = await unmappedTasks(days);
+    return tasks ? { days, tasks } : noMethod(reply);
+  });
 
   app.get("/api/ex/trust", async (_request, reply) => {
     const readiness = await readinessReport();

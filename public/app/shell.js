@@ -42,6 +42,7 @@ export const PLACES = [
       { id: "signals", name: "Signals", path: "/app/signals", mark: "signals" },
       { id: "graph", name: "Graph", path: "/app/graph", mark: "graph" },
       { id: "trust", name: "Trust", path: "/app/trust", mark: "trust" },
+      { id: "method", name: "Method", path: "/app/method", mark: "method" },
     ],
   },
   // Setup, used now and then: behind the gear in the top bar, not on the rail.

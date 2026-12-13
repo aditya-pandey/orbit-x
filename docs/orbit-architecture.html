@@ -234,7 +234,7 @@ td[data-l]::before{content:attr(data-l);display:block;font-weight:600;font-size:
 <div class="scroll" style="margin-top:10px"><table><thead><tr><th>If you want to…</th><th>You change</th><th>In practice</th></tr></thead><tbody>
 <tr><th>Create a group or a message</th><td><span class="tag">A screen</span></td><td>Done in the console by anyone with edit rights.</td></tr>
 <tr><th>Connect another app</th><td><span class="tag">A screen</span></td><td>Create a key in the console, then that app’s team adds the script or request. Measuring tasks well means marking their start and end in that app.</td></tr>
-<tr><th>Add a journey, or change a task’s promise</th><td><span class="tag file">A settings file</span></td><td>All journeys and the promise of each task sit in one method file. Each version is kept.</td></tr>
+<tr><th>Add a journey, or change a task’s promise</th><td><span class="tag">A screen</span></td><td>Data, Method in the console, by a workspace owner. Each change is a new numbered version with a note, and any earlier one can be made live again. Tasks that apps send but no journey lists are flagged.</td></tr>
 <tr><th>Accept a new kind of signal</th><td><span class="tag file">A settings file</span></td><td>Describe its fields once. Anything that doesn’t match is refused.</td></tr>
 <tr><th>Add a new check to the score, such as IT tickets</th><td><span class="tag code">New code</span></td><td>The way each check is worked out is written in code.</td></tr>
 <tr><th>Send real emails, texts or push messages</th><td><span class="tag code">New code</span></td><td>Needs a sending provider. Today those steps are only simulated.</td></tr>
@@ -316,7 +316,8 @@ const stages=[
 ['9 Dec','Many companies, many users','Separate workspaces, roles, a change log, and one script any site can add.','Needed before anyone else can use it.'],
 ['10 Dec','Files in, other tools out','CSV import, and groups sent to other systems.','Older systems can’t send live signals.'],
 ['10 Dec','orbit experience','Copy the engine, remove the shop parts, add tasks with targets, the score, before and after, and the groups-only rule.','The part that is made for employees.'],
-['13 Dec','A score of its own','Flow: the share of moments that went well, checked against each task’s promises.','Easy to explain, and every lost moment points to one fix.']];
+['13 Dec','A score of its own','Flow: the share of moments that went well, checked against each task’s promises.','Easy to explain, and every lost moment points to one fix.'],
+['14 Dec','Method in the console','Journeys, tasks and promises edited on a screen, with a note and a version for each change. New tasks that no journey lists raise an alert.','A new task or journey needs no developer.']];
 $('build').innerHTML=stages.map((s,i)=>`<li><time>${s[0]}</time><div class="cells" aria-hidden="true">${stages.map((_,k)=>`<i class="${k<i?'f':k===i?'new':''}"></i>`).join('')}</div><p><b>${s[1]}.</b> ${s[2]}</p><p class="soft">${s[3]}</p></li>`).join('');
 
 const cmp=[

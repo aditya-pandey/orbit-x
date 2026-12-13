@@ -433,7 +433,7 @@ const flow = 100 * moments.filter(flowed).length / moments.length;</pre>
     "transactions": [{ "task": "apply_leave",
       "promise": { "steps": 9, "minutes": 4.5, "hours": 48, "switches": 2 } }] }] }</pre>
 <div class="box"><h3>Check</h3><code>npm test</code> runs the Flow tests: a step over the promise is a miss, losses add up to every moment that didn’t flow, a retry within a day is one moment, and too little data gives no number.</div>
-<div class="box"><h3>In our code</h3><code>src/ex/score.ts</code> (moments, checks, losses, Wilson ranges), <code>src/ex/method.ts</code> (loads and checks the method), <code>src/ex/report.ts</code> (one report for the console), <code>methods/msil.json</code>, <code>test/score.test.ts</code>.</div>
+<div class="box"><h3>In our code</h3><code>src/ex/score.ts</code> (moments, checks, losses, Wilson ranges), <code>src/ex/method.ts</code> (loads and checks the method, versions, console edits, tasks no journey lists), <code>public/app/method.js</code> (the editor on Data, Method), <code>src/ex/report.ts</code> (one report for the console), <code>methods/msil.json</code>, <code>test/score.test.ts</code>.</div>
 </div>
 </div>
 </div></section>

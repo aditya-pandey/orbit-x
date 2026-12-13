@@ -100,7 +100,7 @@ app.get("/orbit.js", (_request, reply) => reply.sendFile("sdk/v1/orbit.js"));
 
 // The orbit Experience console: one page per place under /app. Clean
 // addresses (no .html) need their own routes.
-const PAGES = ["journeys", "explore", "people", "friction", "pulse", "traffic", "signals", "graph", "profiles", "groups", "nudges", "loops", "trust", "connect", "destinations", "design"];
+const PAGES = ["journeys", "explore", "people", "friction", "pulse", "traffic", "signals", "graph", "profiles", "groups", "nudges", "loops", "trust", "method", "connect", "destinations", "design"];
 app.get("/app", (_request, reply) => reply.sendFile("app/today.html"));
 // Admin: workspaces, people and roles, the audit log, and your own password.
 app.get("/app/admin", (_request, reply) => reply.sendFile("app/admin.html"));
