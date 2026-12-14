@@ -228,7 +228,7 @@ function unmappedCard() {
     tr.append(key, el("td", "", t.apps.join(", ") || "Unknown app"), el("td", "num", formatNumber(t.runs)), el("td", "num", formatNumber(t.people)), el("td", "", formatRelative(t.lastSeen)), add);
     table.tBodies[0].append(tr);
   }
-  const wrap = el("div", "table-scroll");
+  const wrap = el("div", "table-wrap");
   wrap.append(table);
   box.append(wrap);
   return box;

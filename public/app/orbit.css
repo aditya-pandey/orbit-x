@@ -799,7 +799,9 @@ main.page section { scroll-margin-top: 84px; }
    Ours, not the browser's: the same look on every computer and phone. The
    original <select> or date input stays in the page, hidden, holding the value. */
 
-select[data-ox], input[type="date"][data-ox] { position: absolute !important; width: 1px !important; height: 1px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; clip-path: inset(50%); }
+/* left: 0 keeps the hidden original at the left of its box: left where it
+   falls, inside a scrolling table it escapes the scroll and widens the page. */
+select[data-ox], input[type="date"][data-ox] { position: absolute !important; left: 0; width: 1px !important; height: 1px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; clip-path: inset(50%); }
 button.ox-select { position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; max-width: 100%; padding: 8px 12px 8px 13px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: 500 14.5px/1.35 var(--sans); text-align: left; white-space: nowrap; }
 /* As wide as its longest choice (controls.js measures it). A filter sets its
    own width below, and wins. */

@@ -340,11 +340,16 @@ if (views.childElementCount && !aside) main.prepend(views);
 document.body.prepend(rail);
 // On a phone the current view can sit past the edge of the row: bring it to
 // the middle. Only the row scrolls, never the page.
+// When the tabs don't fit (phones), scroll just far enough to show the
+// current one, and start the row on a whole tab, never half of one.
 const showCurrentView = () => {
   const now = views.querySelector("[aria-current]");
   if (!now || views.scrollWidth <= views.clientWidth) return;
-  const tab = now.getBoundingClientRect(), row = views.getBoundingClientRect();
-  views.scrollLeft += tab.left - row.left - (row.width - tab.width) / 2;
+  const row = views.getBoundingClientRect();
+  const at = (tab) => tab.getBoundingClientRect().left - row.left + views.scrollLeft;
+  const tabs = [...views.children];
+  const need = at(now) + now.offsetWidth - views.clientWidth;
+  views.scrollLeft = need <= 0 ? 0 : Math.min(at(now), at(tabs.find((t) => at(t) >= need) ?? now));
 };
 showCurrentView();
 
